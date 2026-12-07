@@ -147,7 +147,7 @@ def main():
     try:  # an older SeaSTAR makes one EcoTaxa acquisition per trigger, and no acq_ column of the .hdr
         from seastartool.jobs.ifcb_to_ecotaxa.job import HDR_SETTINGS  # noqa: F401
     except ImportError:
-        sys.exit("The SeaSTAR installed is too old (one EcoTaxa acquisition per trigger). Update it in ifcb_app with:\n"
+        sys.exit("The SeaSTAR installed is too old (one EcoTaxa acquisition per trigger). Update it, in the folder of the app, with:\n"
                  "  pip install --force-reinstall --no-deps -r requirements.txt")
 
     root = os.path.abspath(args.project)

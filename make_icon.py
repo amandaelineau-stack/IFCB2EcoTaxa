@@ -52,4 +52,4 @@ d.ellipse([835, 675, 905, 745], fill=(46, 160, 90, 255))
 d.line([(852, 712), (866, 726), (890, 696)], fill=W, width=12)
 
 im.save("ifcb_app.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-im.resize((256, 256), Image.LANCZOS).save("../docs/ifcb_app_icon.png")  # the icon shown in the README
+im.resize((256, 256), Image.LANCZOS).save("docs/ifcb_app_icon.png")  # the icon shown in the README
