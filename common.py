@@ -28,6 +28,17 @@ bins_without_features = st.cache_data(ttl=600, show_spinner="Looking for the bin
     project.bins_without_features)
 complete_bins = st.cache_data(ttl=600, show_spinner="Listing the bins (up to a minute on a network drive)…")(project.complete_bins)
 bins_with_blobs = st.cache_data(ttl=600, show_spinner="Listing the blobs (up to a minute on a network drive)…")(project.bins_with_blobs)
+latest_whoi_release = st.cache_data(ttl=24 * 3600, show_spinner=False)(project.latest_whoi_release)  # GitHub asked once a day
+
+
+def whoi_release_notice():
+    """Blue box when WHOI published an ifcb-features release newer than the installed one (Status page and step 4)"""
+    installed, latest = project.whoi_version(), latest_whoi_release()
+    if installed and latest and installed.split(" ")[0] != latest[0]:
+        st.info(f"WHOI published ifcb-features **{latest[0]}** on {latest[1]} "
+                f"([what changed](https://github.com/WHOIGit/ifcb-features/releases/tag/{latest[0]})); this app uses "
+                f"{installed}. To use it, change the tag in `requirements.txt` and copy the new "
+                "`extract_slim_features.py` into `whoi/`. Keep one version for all the bins of a cruise.")
 
 
 def rescan():

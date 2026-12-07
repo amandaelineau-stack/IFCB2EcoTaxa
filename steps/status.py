@@ -12,6 +12,7 @@ st.title("Current status")
 st.caption("For each project chosen: the bins, the raw data check, the metadata, the features and the EcoTaxa tables, "
            "with their dates, and what was done out of order (e.g. EcoTaxa tables made before the last metadata). "
            "Reads the folder listings only; nothing is written.")
+common.whoi_release_notice()
 
 timeline = st.cache_data(ttl=600, show_spinner=False)(project.timeline)
 current = common.chosen_project()
