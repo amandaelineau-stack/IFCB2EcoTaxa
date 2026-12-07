@@ -11,7 +11,7 @@ import common
 import make_ecotaxa
 import project
 
-st.header("5 · EcoTaxa tables")
+st.header("5 · EcoTaxa TSV and images")
 folder = common.current_project()
 
 
@@ -139,7 +139,7 @@ def ecotaxa_panel():
     st.markdown(f"**{n} bin{'s' if n > 1 else ''}** to make into EcoTaxa {kind}s"
                 + (f" ({len(done)} already made)" if done and names is None else "")
                 + (" · bins without features are left out" if names is not None and without else ""))
-    st.button("Make the EcoTaxa tables", type="primary", disabled=not ok_name, on_click=start_ecotaxa,
+    st.button("Make the EcoTaxa TSV and images", type="primary", disabled=not ok_name, on_click=start_ecotaxa,
               args=(folder, {"operator": operator.strip(), "qcdby": qcdby, "project_name": project_name, "ship": ship,
                              "cruise": cruise, "workers": int(workers),
                              "blobs": blobs if not tables_only else saved.get("blobs", True), "tables_only": tables_only},

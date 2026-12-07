@@ -7,10 +7,10 @@
 Each zip has the images, the WHOI features, the metadata of step 3 (03_metadata/metadata_ecotaxa.csv) and the
 feature extractor version; with --blobs, the blob of each image as a second image (img_rank 1).
 Bins that already have their zip are skipped. With --bins, only those bins (or all the bins of a day, e.g.
-D20260729) are made, even if they have their zip: the new zip replaces the old one once complete. Zips: 06_ecotaxa/zips/<cruise name>_<bin>.zip (e.g. pap2025new_D20250810T164958_IFCB225.zip).
+D20260729) are made, even if they have their zip: the new zip replaces the old one once complete. Zips: 06_ecotaxa_tsv_images/zips/<cruise name>_<bin>.zip (e.g. pap2025new_D20250810T164958_IFCB225.zip).
 The bad bins of the raw data check (acq_qc_flag 4 in 02_raw_check/qc_bins.csv) are left out, unless --include-bad.
 With --tables-only, only the EcoTaxa table of each bin, without images and blobs (much faster), in
-06_ecotaxa/tables/ecotaxa_<cruise name>_<bin>.tsv: to update the metadata and QC columns of objects already in
+06_ecotaxa_tsv_images/tables/ecotaxa_<cruise name>_<bin>.tsv: to update the metadata and QC columns of objects already in
 EcoTaxa (an import of tables only updates the objects it finds by object_id). The zips are not touched.
 Progress is written to log/ecotaxa_status.json (read by the app) and log/ecotaxa_<date>.log.
 """

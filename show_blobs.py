@@ -4,7 +4,7 @@
 
 The blob is the outline WHOI ifcb-features found in the image: the features are measured on it. Check that it
 covers the particle, not the background or a bubble. Without a bin, the first bin that has blobs is shown and the
-bins with blobs are listed. --seed 1, 2… picks other images. Writes 05_features/figures/blobs_<bin>_seed<seed>.png.
+bins with blobs are listed. --seed 1, 2… picks other images. Writes 05_blobs_features/figures/blobs_<bin>_seed<seed>.png.
 """
 import argparse
 import os

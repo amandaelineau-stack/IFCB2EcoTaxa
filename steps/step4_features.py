@@ -120,4 +120,4 @@ else:
                 col.image(blob, caption="blob", width="stretch")
             else:
                 col.caption("no blob")
-st.page_link(common.STEP_PAGES[5], label="Next: 5 · EcoTaxa tables", icon="➡️")
+st.page_link(common.STEP_PAGES[5], label="Next: 5 · EcoTaxa TSV and images", icon="➡️")

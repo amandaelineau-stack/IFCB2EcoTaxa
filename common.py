@@ -15,7 +15,7 @@ MINUTES_PER_BIN = 2  # measured: ~2 min for a bin of ~5000 ROIs on one core
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
 STEP_PAGES = {1: "steps/step1_project.py", 2: "steps/step2_raw_check.py", 3: "steps/step3_metadata.py",
               4: "steps/step4_features.py", 5: "steps/step5_ecotaxa.py"}
-STEP_TITLES = {1: "1 · Project", 2: "2 · Raw data check", 3: "3 · Metadata", 4: "4 · Blobs and features extraction", 5: "5 · EcoTaxa tables"}
+STEP_TITLES = {1: "1 · Project", 2: "2 · Raw data check", 3: "3 · Metadata", 4: "4 · Blobs and features extraction", 5: "5 · EcoTaxa TSV and images"}
 ICONS = {"done": "✅", "check": "⚠️", "todo": ":material/check_box_outline_blank:", "running": ":material/hourglass_top:"}
 
 

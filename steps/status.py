@@ -53,7 +53,7 @@ for i, name in enumerate(chosen):
                  "Metadata": meta, "Last metadata check": t["metadata_check"],
                  "Features": done(t["features"], t["good_bins"], t["bad_features"], t["bad_bins"]),
                  "Features made": t["features_made"],
-                 "EcoTaxa tables": done(t["zips"], t["good_bins"], t["bad_zips"], t["bad_bins"]),
+                 "EcoTaxa TSV and images": done(t["zips"], t["good_bins"], t["bad_zips"], t["bad_bins"]),
                  "Tables made": t["zips_made"],
                  "Order of the steps": f"⚠️ {len(t['order'])} to look at" if t["order"] else "✅",
                  "_order": t["order"]})
@@ -62,7 +62,7 @@ bar.empty()
 table = pd.DataFrame(rows)
 st.dataframe(table.drop(columns="_order"), width="stretch", hide_index=True,
              column_config={"Project": st.column_config.TextColumn(pinned=True)})
-st.caption("✅ done · ⚠️ to look at · ☐ not done. *Features* and *EcoTaxa tables*: bins done / complete bins, without "
+st.caption("✅ done · ⚠️ to look at · ☐ not done. *Features* and *EcoTaxa TSV and images*: bins done / complete bins, without "
            "the bad bins of the raw data check (flag 4, not processed unless asked), counted apart. Dates: "
            "when the files were written (oldest → newest). *Metadata flagged*: bins not in the spreadsheet or with an "
            "empty or doubtful value (`sample_metadata_flag` 3 or 9 in the EcoTaxa tables).")

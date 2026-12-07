@@ -11,13 +11,13 @@ RAW = "01_raw"                          # the bins of the IFCB, one folder per d
 RAW_CHECK = "02_raw_check"              # step 2: bin_stats.csv, qc_bins.csv, bins_check_<date>.txt, figures/
 METADATA = "03_metadata"                # the cruise spreadsheet and metadata_ecotaxa.csv/.json (step 3)
 METADATA_CHECK = "04_metadata_check"    # step 3: metadata_check_<date>.txt, figures/
-FEATURES_DIR = "05_features"            # step 4: features/, blobs/, feature_extractor_versions.csv, figures/
-ECOTAXA = "06_ecotaxa"                  # step 5: zips/, tables/
+FEATURES_DIR = "05_blobs_features"            # step 4: features/, blobs/, feature_extractor_versions.csv, figures/
+ECOTAXA = "06_ecotaxa_tsv_images"                  # step 5: zips/, tables/
 ZIP_DIR = os.path.join(ECOTAXA, "zips")
 TABLE_DIR = os.path.join(ECOTAXA, "tables")
 BODC = "07_bodc"
 LOG = "log"
-STANDARD_DIRS = [RAW, RAW_CHECK, METADATA, METADATA_CHECK, FEATURES_DIR, ZIP_DIR, BODC, LOG]  # 06_ecotaxa/zips makes 06_ecotaxa
+STANDARD_DIRS = [RAW, RAW_CHECK, METADATA, METADATA_CHECK, FEATURES_DIR, ZIP_DIR, BODC, LOG]  # 06_ecotaxa_tsv_images/zips makes 06_ecotaxa_tsv_images
 REPORT_DIRS = {"bins_check": RAW_CHECK, "metadata_check": METADATA_CHECK}
 
 

@@ -30,7 +30,7 @@ flowchart LR
     SHEET --> S4["3 · Sample metadata<br/>same EcoTaxa columns<br/>for every cruise, checks,<br/>map and figures"]
     IFCB --> S4
     S4 --> META["metadata_ecotaxa.csv<br/>one row per bin"]
-    FEAT --> S5["5 · EcoTaxa tables<br/>SeaSTAR"]
+    FEAT --> S5["5 · EcoTaxa TSV and images<br/>SeaSTAR"]
     META --> S5
     IFCB --> S5
     S5 --> ZIP["One zip per bin<br/>images + blobs + table"]
@@ -43,7 +43,7 @@ flowchart LR
 | 2 · Raw data check | From the `.adc` and `.hdr` only: ROIs and volume of each bin, failed bins, gaps, the instrument (ROIs and triggers of the `.hdr`, humidity), the position of the ROIs of a bin | ✅ | `make_figures.py`, `show_positions.py` |
 | 3 · Sample metadata | Turns the sample spreadsheet into `metadata_ecotaxa.csv`, with the shared EcoTaxa column names, lists the errors; map and environmental values against time and depth | ✅ | `make_metadata.py`, then `make_figures.py` |
 | 4 · Blobs and features extraction | Measures 30 morphological features of every image and saves its blob (WHOI MATLAB-compatible); images above their blobs | ✅ | `extract_features.py`, `show_blobs.py` |
-| 5 · EcoTaxa tables | What is still to check, then one zip per bin with images, blobs, features, metadata and versions | ✅ | `make_ecotaxa.py` |
+| 5 · EcoTaxa TSV and images | What is still to check, then one zip per bin with images, blobs, features, metadata and versions | ✅ | `make_ecotaxa.py` |
 | Compare | Compares the column names and types of the EcoTaxa tables of several projects | ✅ | Python one-liner |
 
 ### What each step writes and which step reads it
@@ -60,12 +60,12 @@ flowchart LR
     S3 --> META[("03_metadata/metadata_ecotaxa.csv + .json<br/>values and their types")]
     RAW --> S4["4 · Blobs and features extraction"]
     QC -->|"bad bins left out"| S4
-    S4 --> FEAT[("05_features/<br/>features, blobs, WHOI version")]
-    FEAT --> S5["5 · EcoTaxa tables"]
+    S4 --> FEAT[("05_blobs_features/<br/>features, blobs, WHOI version")]
+    FEAT --> S5["5 · EcoTaxa TSV and images"]
     META -->|"sample_ and object_ columns"| S5
     QC -->|"acq_qc_ columns,<br/>bad bins left out"| S5
     RAW -->|"images"| S5
-    S5 --> ZIP[("06_ecotaxa/zips/<br/>one zip per bin")]
+    S5 --> ZIP[("06_ecotaxa_tsv_images/zips/<br/>one zip per bin")]
 ```
 
 When a file changes after a step that reads it, that step must be done again: for example, the EcoTaxa tables after
@@ -101,12 +101,12 @@ ifcb_sn225_ce26008_ar7e/
 ├── 04_metadata_check/                        step 3
 │   ├── metadata_check_<date>.txt             the points to check, with their spreadsheet rows
 │   └── figures/sample_qc_*.png               map and environmental values
-├── 05_features/                              step 4
+├── 05_blobs_features/                              step 4
 │   ├── features/D<yyyymmdd>/<bin>_features_v4.csv        (+ multiblob/)
 │   ├── blobs/D<yyyymmdd>/<bin>_blobs_v4.zip
 │   ├── feature_extractor_versions.csv        WHOI version used for each bin
 │   └── figures/blobs_<bin>_seed<n>.png       images above their blobs (show_blobs.py)
-├── 06_ecotaxa/                               step 5
+├── 06_ecotaxa_tsv_images/                               step 5
 │   ├── zips/<name>_<bin>.zip                 the files to import into EcoTaxa
 │   └── tables/ecotaxa_<name>_<bin>.tsv       tables only (--tables-only)
 ├── 07_bodc/                                  iFDO submission
@@ -155,7 +155,7 @@ flowchart TD
     E --> F{"Points to check?<br/>a point far from the others?"}
     F -->|yes| F1["Correct the spreadsheet<br/>(typos in bin names, values…)"] --> E
     F -->|no| D["4 · Run the feature extraction<br/>(background, ~2 min per bin per core),<br/>look at the images and their blobs"]
-    D --> I["5 · Before the tables: nothing left?<br/>Operator, project, ship, cruise,<br/>blobs box → Make the EcoTaxa tables"]
+    D --> I["5 · Before the tables: nothing left?<br/>Operator, project, ship, cruise,<br/>blobs box → Make the EcoTaxa TSV and images"]
     I --> J["Compare: check the tables<br/>against the other cruises"]
     J --> K([Import the zips into EcoTaxa])
 ```
@@ -293,7 +293,7 @@ The figures of steps 2 and 3 are saved automatically in `02_raw_check/figures/` 
   run can simply be started again.
 - Then look at **Images and their blobs**: the blob should cover the particle, not the background or a bubble.
 
-### Step 5 · EcoTaxa tables
+### Step 5 · EcoTaxa TSV and images
 
 - **Before the tables** lists the warnings (bins left out, no metadata, runs that failed) and every bin still
   flagged in steps 2 and 3, with its reasons. Correct what can be corrected first.
@@ -304,7 +304,7 @@ The figures of steps 2 and 3 are saved automatically in `02_raw_check/figures/` 
 - **Bins**: *All bins, skipping those that already have their EcoTaxa zip* (the default), or *Chosen days or bins, done again*, for example the bins
   whose row of the spreadsheet was corrected (save the metadata of step 3 again first). The new zip replaces the old one only once
   it is complete.
-- **Make the EcoTaxa tables.** It runs in the background like step 4. Zips already made are skipped, unless chosen.
+- **Make the EcoTaxa TSV and images.** It runs in the background like step 4. Zips already made are skipped, unless chosen.
 - Before SeaSTAR, each feature file is checked: a `roi_number` column and one row per image. A bin that fails gets
   no zip and is listed with the reason: extract its features again. (SeaSTAR itself would make a zip without any
   feature: [issue #19](https://github.com/NOC-OI/seastar/issues/19).)
@@ -370,7 +370,7 @@ flowchart LR
     R --> C["3 · python make_metadata.py<br/>&lt;project&gt; &lt;spreadsheet&gt;<br/>then make_figures.py"]
     C --> B["4 · python extract_features.py<br/>&lt;project&gt; --workers N"]
     B --> D["5 · python make_ecotaxa.py &lt;project&gt;<br/>--operator … --blobs"]
-    D --> E["06_ecotaxa/zips/*.zip"]
+    D --> E["06_ecotaxa_tsv_images/zips/*.zip"]
     F["Zips made earlier with<br/>seastar ifcb_to_ecotaxa"] --> G["python ecotaxa.py --blobs<br/>&lt;project&gt; &lt;zips&gt;"]
 ```
 
@@ -487,7 +487,7 @@ python extract_features.py Y:\ifcb_sn225_jc278_pap2025new --workers 14
 python show_blobs.py Y:\ifcb_sn225_jc278_pap2025new D20250810T164958_IFCB225 --seed 1
 ```
 
-- Saves 12 images of the bin above their blob in `05_features/figures/blobs_<bin>_seed<seed>.png` and opens it. Check that each
+- Saves 12 images of the bin above their blob in `05_blobs_features/figures/blobs_<bin>_seed<seed>.png` and opens it. Check that each
   blob covers the particle, not the background or a bubble.
 - Without a bin, shows the first bin with blobs and gives the range of bins. `--seed 2`, `3`… picks other images,
   `--n 18` shows more. All images have the same scale, so their sizes can be compared.
@@ -507,7 +507,7 @@ python make_ecotaxa.py Y:\ifcb_sn225_jc278_pap2025new ^
 
 - Without `--blobs`, the zips have no blobs.
 - `--tables-only` (in the app: *Tables only, without images*): only the EcoTaxa table of each bin, without images
-  (much faster), in `06_ecotaxa/tables/ecotaxa_<cruise>_<bin>.tsv`; the zips are not touched. Imported in
+  (much faster), in `06_ecotaxa_tsv_images/tables/ecotaxa_<cruise>_<bin>.tsv`; the zips are not touched. Imported in
   EcoTaxa as an update, a table changes the metadata and QC columns of the objects already there (found by their
   `object_id`): for a corrected spreadsheet or a new QC, without uploading the images again.
 - Skips the bins that already have their zip; a failed bin leaves no zip. The bad bins of step 2 (`acq_qc_flag` 4 in `02_raw_check/qc_bins.csv`: incomplete run, images lost) are left out, unless `--include-bad` (in the app: the box *Include the bad bins*, unchecked by default). Each feature file is checked first (a
@@ -521,13 +521,13 @@ python make_ecotaxa.py Y:\ifcb_sn225_jc278_pap2025new ^
 ### Blobs for zips made with SeaSTAR directly
 
 ```bash
-python ecotaxa.py --blobs Y:\ifcb_sn225_ce26008_ar7e "Y:\ifcb_sn225_ce26008_ar7e\06_ecotaxa\zips\*.zip"
+python ecotaxa.py --blobs Y:\ifcb_sn225_ce26008_ar7e "Y:\ifcb_sn225_ce26008_ar7e\06_ecotaxa_tsv_images\zips\*.zip"
 ```
 
 Only for zips made outside this pipeline, by running `seastar ifcb_to_ecotaxa` by hand (as for AR7E): those zips
 have the images but not their blobs. `make_ecotaxa.py --blobs` (or the box in step 5) already adds them, so this is
 not needed for its zips. For each image, the script takes its WHOI blob (the mask of the particle, step 4, in
-`05_features/blobs/`) and adds it to the zip as a second image of the same object: same `object_id` and
+`05_blobs_features/blobs/`) and adds it to the zip as a second image of the same object: same `object_id` and
 values, `img_file_name` `<id>_blob.png`, `img_rank` 1. In EcoTaxa the blob is then shown next to the image, to check
 the segmentation. A zip that already has its blobs is left as it is.
 
@@ -574,15 +574,15 @@ files.
 
 | File | Written by | Content |
 |---|---|---|
-| `05_features/…` | step 4 | features, blobs, WHOI version per bin |
+| `05_blobs_features/…` | step 4 | features, blobs, WHOI version per bin |
 | `log/features_<date>.log`, `log/features_status.json` | step 4 | each bin done or failed |
 | `02_raw_check/bin_stats.csv` | step 2 (or 3) | images, mL analysed and concentration per bin |
 | `03_metadata/metadata_ecotaxa.csv` / `.json` | step 3 | metadata with the EcoTaxa names, types and choices |
 | `02_raw_check/qc_bins.csv` | step 2 | the result of the raw data check per bin, put in the EcoTaxa tables (`acq_qc_` columns) |
 | `04_metadata_check/metadata_check_<date>.txt` | step 3 | the points to check, with their spreadsheet rows |
 | `04_metadata_check/figures/sample_qc_*.png`, `02_raw_check/figures/acquisition_qc_*.png` | steps 2 and 3 | the sampling metadata figures (map, environmental values) and the acquisition figures (concentration, ROIs, triggers, humidity); the older `qc_*.png` are removed when they are made again |
-| `05_features/figures/blobs_<bin>_seed<n>.png` | `show_blobs.py` | images above their blobs |
-| `06_ecotaxa/zips/<NAME>_<bin>.zip` | step 5 | the files to import into EcoTaxa |
+| `05_blobs_features/figures/blobs_<bin>_seed<n>.png` | `show_blobs.py` | images above their blobs |
+| `06_ecotaxa_tsv_images/zips/<NAME>_<bin>.zip` | step 5 | the files to import into EcoTaxa |
 | `log/ecotaxa_<date>.log`, `log/ecotaxa_settings.json` | step 5 | each zip done or failed, the names typed |
 
 In EcoTaxa, `process_feature_extractor` (e.g. `whoi_v4_release131`) and `process_feature_extractor_release`
