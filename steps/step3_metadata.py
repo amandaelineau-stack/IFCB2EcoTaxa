@@ -79,7 +79,13 @@ if ok:
                               index=columns.index(bin_guess) if bin_guess in columns else 0,
                               help="Links each row to the images of that bin")
 
-    fields = metadata.load_fields()
+    saved_mode = metadata.saved_mode(saved)
+    mode = st.radio("Sampling", list(metadata.MODES), index=list(metadata.MODES).index(saved_mode), horizontal=True,
+                    format_func=metadata.MODES.get, key=f"sampling_mode_{folder}",
+                    help="One mode per project: a cruise with both is two projects. Continuous: the fields of discrete "
+                         "samples (Niskin, CTD, station, volumes, concentration factor, net) are not asked for and get "
+                         "'not applicable' (concentration factor 1).")
+    fields = metadata.fields_for(mode)
     old = saved.get("mapping", {}) if same_file else {}
     # The choices made in the three tables below, per spreadsheet, until the metadata are saved:
     # field -> column ("" = left out; one column per field) and field -> value if empty
@@ -88,7 +94,11 @@ if ok:
     sources = {f["field"]: chosen[f["field"]] if f["field"] in chosen else
                old.get(f["field"], {}).get("source", metadata.guess_source(f, columns) or "") or "" for f in fields}
     defaults = {f["field"]: chosen_defaults.get(f["field"], old.get(f["field"], {}).get("default", f["default"])) for f in fields}
-    new = metadata.new_columns(columns, rows, bin_column, set(sources.values()))
+    new, discrete = metadata.discrete_columns(metadata.new_columns(columns, rows, bin_column, set(sources.values())),
+                                              rows, mode)
+    if discrete:
+        st.info("Continuous sampling: these columns of discrete samples are left out: "
+                + ", ".join(f"`{c}`" for c in discrete) + ". Choose *Discrete sampling* if the project is Niskin or net samples.")
     TYPES = {"f": "number [f]", "t": "text [t]"}
     state = hash((tuple(new), tuple(sources.items()), tuple(defaults.items()), Path(metadata.FIELDS_CSV).stat().st_mtime))
     YELLOW = "background-color: #fff3b0"
@@ -191,7 +201,7 @@ if ok:
     mapping = {f["field"]: {"source": sources[f["field"]], "default": defaults[f["field"]]} for f in fields}
 
     bins = common.complete_bins(str(folder))
-    out_columns, out, problems = metadata.build(rows, bin_column, mapping, bins)
+    out_columns, out, problems = metadata.build(rows, bin_column, mapping, bins, mode)
     st.markdown(f"**{len(out)} bins** · EcoTaxa columns: " + ", ".join(f"`{c}`" for c in out_columns if c != "bin"))
     if problems:
         summary = pd.Series([p["check"] for p in problems]).value_counts()
@@ -208,7 +218,7 @@ if ok:
     if st.button("Save the metadata for the EcoTaxa tables", type="primary", disabled=not out,
                  help=f"Writes metadata/{metadata.OUTPUT_CSV}, used by step 5. Nothing is saved before this click: "
                       "click again after correcting the spreadsheet, then make the zips of the corrected bins again."):
-        metadata.write(meta_dir, out_columns, out, mapping, str(sheet_path), bin_column)
+        metadata.write(meta_dir, out_columns, out, mapping, str(sheet_path), bin_column, mode)
         report = metadata.write_report(str(folder / "log"), problems, len(out), str(sheet_path))
         common.progress.clear()
         st.success(f"Saved: `metadata/{metadata.OUTPUT_CSV}`, {len(out)} bins, {len(out_columns) - 1} columns, used by "

@@ -1,12 +1,15 @@
 """Step 3 on the command line: the sample spreadsheet -> metadata/metadata_ecotaxa.csv, with the checks.
 
-    python make_metadata.py <project folder> [<spreadsheet>] [--sheet NAME] [--bin-column COLUMN]
+    python make_metadata.py <project folder> [<spreadsheet>] [--mode continuous|discrete] [--sheet NAME] [--bin-column COLUMN]
                             [--map FIELD=COLUMN ...] [--default FIELD=VALUE ...] [--add-field ...] [--remove-field FIELD ...] [--check-only]
 
 Which spreadsheet column fills each field, in this order of priority:
   1. --map and --default given here;
   2. the choices saved by the app (or by an earlier run) for the same spreadsheet;
   3. the columns whose names look like the field, as the app proposes them, and the field's value if empty.
+--mode continuous (underway intake, in situ: the default) or discrete (Niskin bottles, nets); a cruise with both is two
+projects. In continuous mode the fields of discrete samples (Niskin, CTD, station, volumes, concentration factor, net)
+are not asked for: they get "not applicable" (or their value if empty: concentration factor 1). Saved with the choices.
 The columns used are printed, so check them. The points to check are printed and saved in
 log/metadata_check_<date>.txt. With --check-only nothing is written.
 
@@ -68,6 +71,9 @@ def main():
                              "e.g. oxygen:sample_oxygen:f:umol/kg:0:500; then --map it")
     parser.add_argument("--remove-field", action="append", metavar="FIELD",
                         help="remove a field from the list shared by every project")
+    parser.add_argument("--mode", choices=list(metadata.MODES),
+                        help="continuous (underway, in situ) or discrete (Niskin, net) sampling; default: the mode "
+                             "saved for this project, else continuous")
     parser.add_argument("--check-only", action="store_true",
                         help="print the checks, write nothing (except the fields of --add-field)")
     args = parser.parse_args()
@@ -92,7 +98,8 @@ def main():
         print(f"Removed the field {name} from {metadata.FIELDS_CSV}.")
     for spec in args.add_field or []:
         add_field(spec)
-    fields = {f["field"]: f for f in metadata.load_fields()}
+    mode = args.mode or metadata.saved_mode(saved)
+    fields = {f["field"]: f for f in metadata.fields_for(mode)}
     maps, defaults = pairs(args.map, "--map"), pairs(args.default, "--default")
     for name in list(maps) + list(defaults):
         if name not in fields:
@@ -108,11 +115,15 @@ def main():
         mapping[name] = {"source": source or "", "default": default or ""}
 
     print(f"Spreadsheet: {sheet_path} ({len(rows)} rows), bin names in column {bin_column!r}")
+    print(f"Mode: {metadata.MODES[mode]}" + ("" if args.mode else "  (--mode to change it)"))
     print(f"{'field':14s} {'EcoTaxa column(s)':40s} {'from column':24s} if empty")
     for name, m in mapping.items():
         if m["source"] or m["default"]:
             print(f"{name:14s} {fields[name]['ecotaxa_columns'].replace(';', ', '):40s} {m['source'] or '-':24s} {m['default'] or '-'}")
-    new = metadata.new_columns(columns, rows, bin_column, {m["source"] for m in mapping.values()})
+    new, discrete = metadata.discrete_columns(
+        metadata.new_columns(columns, rows, bin_column, {m["source"] for m in mapping.values()}), rows, mode)
+    if discrete:
+        print(f"\nLeft out, columns of discrete samples (continuous mode): {', '.join(discrete)}")
     competing = metadata.competing_columns(new, rows, list(fields.values()), {k: m["source"] for k, m in mapping.items()})
     for name, cols in competing.items():
         print(f"\nWARNING: several columns for {fields[name]['ecotaxa_columns'].replace(';', ', ')}: {cols[0]!r} is used, "
@@ -130,7 +141,7 @@ def main():
                 print(f"  --add-field {p['field']}:{p['ecotaxa_column']}:{p['type']}" + (f":{p['unit']}" if p["unit"] else "")
                       + f' --map {p["field"]}="{c}"')
 
-    out_columns, out, problems = metadata.build(rows, bin_column, mapping, project.complete_bins(root))
+    out_columns, out, problems = metadata.build(rows, bin_column, mapping, project.complete_bins(root), mode)
     counts = {}
     for p in problems:
         counts[p["check"]] = counts.get(p["check"], 0) + 1
@@ -143,7 +154,7 @@ def main():
         print(f"  … and {len(problems) - 50} more in the report")
     if args.check_only:
         return
-    metadata.write(meta_dir, out_columns, out, mapping, sheet_path, bin_column)
+    metadata.write(meta_dir, out_columns, out, mapping, sheet_path, bin_column, mode)
     report = metadata.write_report(os.path.join(root, "log"), problems, len(out), sheet_path)
     print(f"\nWritten: {os.path.join(meta_dir, metadata.OUTPUT_CSV)}\nReport:  {report}")
 

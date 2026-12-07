@@ -187,7 +187,7 @@ other pages; each page shows it at the top, with a **Rescan** button.
   values (ROIs, volume, humidity) are given without a flag; the NOC IFCB QC
   procedure, in development, will add checks. *Gap in the sampling* is not a flag, and means nothing for discrete
   samples (Niskin bottles analysed in batches). *Why each bin is flagged* gives each reason with its values.
-- The result of the checks is saved in `metadata/qc_bins.csv` and goes into the EcoTaxa tables. Since 2026-12-07 (structure of Emilie Houliez, NOC IFCB QC) SeaSTAR makes one EcoTaxa acquisition per bin: `sample_` = the sampling (position, depth, Niskin or in situ, environment), `acq_` = how the instrument was set up for the run (the 18 settings and counts of the `.hdr`: `acq_sample_type`, `acq_camera_gain`, `acq_syringe_sample_volume`, PMT voltages and thresholds and their `alt_` versions, `acq_trigger_count`, `acq_roi_count`) and the checks of the run, `object_` = each image with the values of its trigger (`object_peak_a`, `object_time_of_flight`…).
+- The result of the checks is saved in `metadata/qc_bins.csv` and goes into the EcoTaxa tables. Since 2026-12-07 (structure of Emilie Houliez, NOC IFCB QC) SeaSTAR makes one EcoTaxa acquisition per bin: `sample_` = the sampling (position, depth, continuous, Niskin or net, environment), `acq_` = how the instrument was set up for the run (the 18 settings and counts of the `.hdr`: `acq_sample_type`, `acq_camera_gain`, `acq_syringe_sample_volume`, PMT voltages and thresholds and their `alt_` versions, `acq_trigger_count`, `acq_roi_count`) and the checks of the run, `object_` = each image with the values of its trigger (`object_peak_a`, `object_time_of_flight`…).
   The check columns: the volume analysed (`acq_volume_analyzed_ml`, for concentrations); the run time
   (`acq_qc_run_time_s`) with its flag; the flag of the images per trigger (`acq_qc_images_per_trigger_flag`: the ratio
   is `acq_roi_count` / `acq_trigger_count` of the same table, so it is not repeated); the worst flag of the bin
@@ -218,10 +218,18 @@ other pages; each page shows it at the top, with a **Rescan** button.
      bin (5 m for the depth of the underway intake) → **Apply the values if empty**.
    `make_metadata.py` prints the unused columns with a ready `--map` (or `--add-field`) line.
 
-   **Niskin or in situ**: a bin whose spreadsheet row has no Niskin or CTD value (Niskin date, time, bottle, CTD
-   cast) is an in situ sample (underway intake): `sample_sampling_type` = `in situ`, and its Niskin and CTD columns
-   are `not applicable` (not counted as missing). Otherwise `niskin`. Empty for a bin not in the spreadsheet. `make_metadata.py` prints the same columns with a ready `--map` (or
-   `--add-field`) line.
+   **Sampling mode** (above the tables, saved with the choices; `make_metadata.py --mode continuous|discrete`). One
+   mode per project: a cruise with both continuous and discrete samples is two projects.
+   - *Continuous sampling* (underway intake, in situ; the default): the fields of discrete samples are not asked for
+     (column `sampling` of `metadata_columns.csv`: Niskin date, time, bottle, CTD cast, Niskin salinity, station,
+     initial and final volumes, concentration factor, net name and mesh). They are written anyway, so every cruise
+     has the same columns: `not applicable` for text, `sample_concentration_factor` = 1, other numbers empty; never
+     counted as missing. Spreadsheet columns that look like them are left out (listed). `sample_sampling_type` =
+     `continuous`.
+   - *Discrete sampling (Niskin, net)*: every field is asked for. A row with a net value (`sample_net_name`,
+     `sample_net_mesh_um`) is a net sample (`sample_sampling_type` = `net`), its Niskin fields `not applicable`;
+     otherwise a Niskin sample (`niskin`), its net fields `not applicable`. Empty for a bin not in the spreadsheet.
+   Choices saved before the modes: discrete if a Niskin field had a column, else continuous.
    A field added by mistake, or to correct: see **Edit the list** below.
 3. Read the **points to check** (also in `log/metadata_check_<date>.txt` once written). They do not stop the EcoTaxa
    tables: every bin gets its row, and two columns say how complete it is, `sample_metadata_flag` (1 every field
@@ -419,8 +427,11 @@ What it does: the sample spreadsheet of the cruise (CSV or Excel, one row per bi
 columns. Step 5 joins this file to the EcoTaxa table of each bin.
 
 ```bash
-python make_metadata.py Y:\ifcb_sn225_jc278_pap2025new Y:\ifcb_sn225_jc278_pap2025new\metadata\jc278_metadata.xlsx
+python make_metadata.py Y:\ifcb_sn225_jc278_pap2025new Y:\ifcb_sn225_jc278_pap2025new\metadata\jc278_metadata.xlsx --mode continuous
 ```
+
+`--mode continuous` (underway intake, in situ: the default) or `--mode discrete` (Niskin bottles, nets): one mode per
+project, saved with the choices (see the app protocol, step 3). A cruise with both is two projects.
 
 1. The first run guesses the spreadsheet column of each field from its name, writes the file and prints, field by
    field, the column used (or the default value), then the columns of the spreadsheet not used, with a ready

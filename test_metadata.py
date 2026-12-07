@@ -30,7 +30,7 @@ def test_build():
     mapping = {"lat": {"source": "Latitude", "default": ""}, "depth_min": {"source": "Depth min (m)", "default": "5"},
                "niskin_date": {"source": "Niskin date", "default": ""}, "niskin_time": {"source": "Niskin time", "default": ""},
                "niskin_id": {"source": "Niskin", "default": ""}, "salinity": {"source": "Salinity", "default": ""}}
-    columns, out, problems = metadata.build(rows, "File", mapping, [B1, B2, B3])
+    columns, out, problems = metadata.build(rows, "File", mapping, [B1, B2, B3], "discrete")
     assert columns["sample_depth_min"] == columns["object_depth_min"] == "f"
     assert columns["sample_date"] == columns["sample_time"] == columns["sample_niskin_time"] == "t"
     r1, r2, r3 = out
@@ -43,11 +43,30 @@ def test_build():
     assert r1["sample_niskin_id"] == "21"
     assert r2["sample_salinity_pss"] == ""
     assert (r1["sample_metadata_flag"], r1["sample_metadata_missing"]) == (1, "ok")
-    # B2 has no Niskin value: an in situ sample, its Niskin fields do not apply (and are not missing)
-    assert (r1["sample_sampling_type"], r2["sample_sampling_type"], r3["sample_sampling_type"]) == ("niskin", "in situ", "")
-    assert r2["sample_niskin_id"] == r2["sample_niskin_date"] == r2["sample_niskin_time"] == metadata.NOT_APPLICABLE
-    assert "niskin" not in r2["sample_metadata_missing"] and columns["sample_sampling_type"] == "t"
-    assert (r2["sample_metadata_flag"], r2["sample_metadata_missing"]) == (9, "salinity")  # Niskin fields: in situ
+    # discrete mode: no net value, so Niskin samples; B2 has no Niskin value: missing (one mode per project)
+    assert (r1["sample_sampling_type"], r2["sample_sampling_type"], r3["sample_sampling_type"]) == ("niskin", "niskin", "")
+    assert (r2["sample_metadata_flag"], r2["sample_metadata_missing"]) == (9, "niskin_date; niskin_time; salinity; niskin_id")
+    assert columns["sample_sampling_type"] == "t"
+    # a net sample: its Niskin fields do not apply
+    net_rows = [{"File": B1, "Latitude": 48.97, "Net": "WP2", "Mesh": "200", "Niskin": None}]
+    net_map = {"lat": {"source": "Latitude", "default": ""}, "net_name": {"source": "Net", "default": ""},
+               "net_mesh": {"source": "Mesh", "default": ""}, "niskin_id": {"source": "Niskin", "default": ""}}
+    _, (n1,), _ = metadata.build(net_rows, "File", net_map, [B1], "discrete")
+    assert (n1["sample_sampling_type"], n1["sample_net_name"], n1["sample_net_mesh_um"]) == ("net", "WP2", "200")
+    assert n1["sample_niskin_id"] == metadata.NOT_APPLICABLE and n1["sample_metadata_missing"] == "ok", n1
+    # continuous mode (the default): every field of discrete samples written, not applicable, not missing, even if
+    # the spreadsheet has such a column; concentration factor 1
+    c_columns, (c1, c2, c3), _ = metadata.build(rows, "File", mapping, [B1, B2, B3])
+    assert c1["sample_sampling_type"] == c3["sample_sampling_type"] == "continuous"
+    assert c1["sample_niskin_id"] == c1["sample_station"] == c1["sample_net_name"] == metadata.NOT_APPLICABLE
+    assert c1["sample_concentration_factor"] == "1" and c1["sample_net_mesh_um"] == "" and c1["sample_metadata_missing"] == "ok"
+    assert c2["sample_metadata_missing"] == "salinity" and c_columns["sample_niskin_salinity_pss"] == "f"
+    assert [f["field"] for f in metadata.fields_for("continuous") if f["field"].startswith(("niskin", "net", "ctd"))] == []
+    assert metadata.saved_mode({"mapping": mapping}) == "discrete" and metadata.saved_mode({}) == "continuous"
+    assert metadata.saved_mode({"mode": "continuous", "mapping": mapping}) == "continuous"
+    assert metadata.guess_source(fields["niskin_salinity"], cols) is None  # not the Niskin column
+    assert metadata.discrete_columns(["Niskin date", "Niskin", "Salinity"], rows, "continuous") == (["Salinity"], ["Niskin date", "Niskin"])
+    assert metadata.discrete_columns(["Niskin"], rows, "discrete") == (["Niskin"], [])
     assert r3["sample_metadata_flag"] == 9 and r3["sample_metadata_missing"].startswith("not in the spreadsheet; lat")
     assert columns["sample_metadata_flag"] == "f"
     checks = {p["check"] for p in problems}
@@ -95,7 +114,7 @@ def test_checks():
             {"bin": B3, "lat": "84.9", "lon": "-16.5", "sal": "35.4", "nd": "2025-06-11", "nt": "06:00"}]  # lat typo: jump
     mapping = {"lat": {"source": "lat"}, "lon": {"source": "lon"}, "salinity": {"source": "sal"},
                "niskin_date": {"source": "nd"}, "niskin_time": {"source": "nt"}}
-    columns, out, problems = metadata.build(rows, "bin", mapping, bins)
+    columns, out, problems = metadata.build(rows, "bin", mapping, bins, "discrete")
     by_check = {p["check"]: p for p in problems}
     assert "probably " + B1 in by_check["Bin name typo?"]["detail"] and "3 min" in by_check["Bin name typo?"]["detail"]
     assert "Bin without metadata" not in by_check  # B1 is explained by the typo, not reported twice

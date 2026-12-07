@@ -16,7 +16,7 @@ import re
 import project
 
 FIELDS_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), "metadata_columns.csv")
-FIELD_KEYS = ["field", "ecotaxa_columns", "type", "unit", "default", "min", "max", "description"]
+FIELD_KEYS = ["field", "ecotaxa_columns", "type", "unit", "default", "min", "max", "description", "sampling"]
 COLUMN_RE = re.compile(r"(sample|object|acq|process)_[a-z0-9_]+")
 OUTPUT_CSV, OUTPUT_JSON = "metadata_ecotaxa.csv", "metadata_ecotaxa.json"
 # From the bin name, as SeaSTAR writes object_date/object_time: the time the IFCB analysed the sample
@@ -24,11 +24,31 @@ BIN_COLUMNS = {"sample_date": "t", "sample_time": "t"}
 # Per bin, on the IODE scale of the QC: 1 every field filled, 3 a value out of range, 9 a value missing (or the bin not in
 # the spreadsheet); and which fields are missing. A bin without metadata still gets its EcoTaxa table, flagged.
 FLAG_COLUMNS = {"sample_metadata_flag": "f", "sample_metadata_missing": "t"}
-# Niskin or in situ (underway intake) sample: a spreadsheet row without any Niskin or CTD value is in situ, and its
-# Niskin fields get NOT_APPLICABLE instead of counting as missing (Amanda, 2026-11-26)
+# One sampling mode per project (Amanda, 2026-12-07; a cruise with both is two projects): continuous (underway
+# intake, in situ: the most frequent) or discrete (Niskin bottles, nets). The column "sampling" of metadata_columns.csv
+# tells which fields are of discrete samples only: niskin, net, or discrete (both). In continuous mode they are not
+# asked for and every bin gets NOT_APPLICABLE (text), their value if empty (concentration factor 1) or nothing; in
+# discrete mode a row with a net value is a net sample and its Niskin fields do not apply, and the other way round.
+# Either way a field that does not apply is not counted as missing. sample_sampling_type: continuous, niskin or net.
 SAMPLING_COLUMNS = {"sample_sampling_type": "t"}
-NISKIN_FIELDS = ("niskin_date", "niskin_time", "niskin_id", "ctd_id")
+MODES = {"continuous": "Continuous sampling (underway, in situ)", "discrete": "Discrete sampling (Niskin, net)"}
+SAMPLING_TAGS = ("", "niskin", "net", "discrete")
 NOT_APPLICABLE = "not applicable"
+
+
+def fields_for(mode, fields=None):
+    """The fields asked for in this mode: all of them in discrete mode, the ones of every sample in continuous mode."""
+    fields = load_fields() if fields is None else fields
+    return [f for f in fields if mode == "discrete" or not f.get("sampling")]
+
+
+def saved_mode(saved):
+    """The mode of the choices saved (metadata_ecotaxa.json); for choices saved before the modes: discrete if a Niskin
+    or net field had a column, else continuous."""
+    if saved.get("mode") in MODES:
+        return saved["mode"]
+    tags = {f["field"]: f.get("sampling") for f in load_fields()}
+    return "discrete" if any(m.get("source") and tags.get(k) for k, m in saved.get("mapping", {}).items()) else "continuous"
 
 
 def read_spreadsheet(path, sheet=None):
@@ -47,7 +67,8 @@ def load_fields(path=FIELDS_CSV):
         return list(csv.DictReader(f))
 
 
-def add_field(field, ecotaxa_column, type_, unit="", default="", description="", min_="", max_="", path=FIELDS_CSV):
+def add_field(field, ecotaxa_column, type_, unit="", default="", description="", min_="", max_="", path=FIELDS_CSV,
+              sampling=""):
     """Add a field to the list kept for every future project. Returns the new list."""
     fields = load_fields(path)
     field, ecotaxa_column = field.strip().lower(), ecotaxa_column.strip().lower()
@@ -66,8 +87,10 @@ def add_field(field, ecotaxa_column, type_, unit="", default="", description="",
     for bound in (min_, max_):
         if bound.strip():
             float(bound)  # ValueError if the bound is not a number
+    if sampling not in SAMPLING_TAGS:
+        raise ValueError("The sampling must be empty (every sample), niskin, net or discrete")
     fields.append(dict(zip(FIELD_KEYS, [field, ecotaxa_column, type_, unit.strip(), default.strip(),
-                                        min_.strip(), max_.strip(), description.strip()])))
+                                        min_.strip(), max_.strip(), description.strip(), sampling])))
     return save_fields(fields, path)
 
 
@@ -107,6 +130,9 @@ def save_fields(fields, path=FIELDS_CSV):
                 float(f[bound] or 0)
             except ValueError:
                 problems.append(f"{name}: the {bound} must be a number")
+        f["sampling"] = f["sampling"].lower()
+        if f["sampling"] not in SAMPLING_TAGS:
+            problems.append(f"{name}: the sampling must be empty (every sample), niskin, net or discrete")
         clean.append(f)
     missing = REQUIRED_COLUMNS - seen_columns
     if missing:
@@ -160,7 +186,10 @@ def guess_source(field, columns):
         if n.startswith(f) or f in n.split("_"):
             return c
     # The field's first word alone or with a short unit: 'Depth (m)' for depth_min, 'Niskin' for niskin_id;
-    # never a column named after another field ('niskin_id' is not a niskin_date)
+    # never a column named after another field ('niskin_id' is not a niskin_date), and only for a field whose other
+    # words are short ('Niskin' is not a niskin_salinity)
+    if any(len(t) > 3 for t in f.split("_")[1:]):
+        return None
     taken = {g["field"] for g in load_fields()} - {f}
     same_word = [c for c, n in norm.items() if n.split("_")[0] == f.split("_")[0] and n not in taken
                  and all(len(t) <= 3 for t in n.split("_")[1:])]
@@ -231,6 +260,17 @@ def propose_field(column, rows, fields=None):
             "unit": unit.group(1).strip() if unit else "", "existing": False}
 
 
+def discrete_columns(columns, rows, mode):
+    """In continuous mode, the spreadsheet columns that belong to a field of discrete samples (Niskin, net…): not used
+    and not proposed as new fields. Returns (columns kept, columns left out)."""
+    if mode != "continuous":
+        return list(columns), []
+    every = load_fields()
+    out = [c for c in columns if (p := propose_field(c, rows, every))["existing"]
+           and any(f["field"] == p["field"] and f.get("sampling") for f in every)]
+    return [c for c in columns if c not in out], out
+
+
 def competing_columns(unused, rows, fields, sources):
     """{field: [the column used, then the unused columns that look like the same field]}, e.g. lat: ['latitude',
     'lat_corrected']: one spreadsheet with two latitudes, only one goes to EcoTaxa. sources: {field: column used}."""
@@ -242,11 +282,16 @@ def competing_columns(unused, rows, fields, sources):
     return out
 
 
-def build(rows, bin_column, mapping, bins):
+def build(rows, bin_column, mapping, bins, mode="continuous"):
     """One output row per bin of `bins`.
-    rows: spreadsheet rows (dicts); mapping: {field name: {"source": column or "", "default": text}}.
+    rows: spreadsheet rows (dicts); mapping: {field name: {"source": column or "", "default": text}}; mode: see MODES.
     Returns (columns {name: type}, output rows, problems)."""
-    fields = [f for f in load_fields() if mapping.get(f["field"], {}).get("source") or mapping.get(f["field"], {}).get("default")]
+    every = load_fields()
+    if mode == "continuous":  # the fields of discrete samples are written anyway, so every cruise has the same columns
+        mapping = {**mapping, **{f["field"]: {"source": "", "default": f["default"] or ("" if f["type"] == "f" else NOT_APPLICABLE)}
+                                 for f in every if f.get("sampling")}}
+    fields = [f for f in every if mapping.get(f["field"], {}).get("source") or mapping.get(f["field"], {}).get("default")
+              or (mode == "continuous" and f.get("sampling"))]
     columns = {"bin": "t", **BIN_COLUMNS, **SAMPLING_COLUMNS}
     for f in fields:
         for c in f["ecotaxa_columns"].split(";"):
@@ -287,15 +332,21 @@ def build(rows, bin_column, mapping, bins):
         row = {"bin": b, "sample_date": dt.strftime("%Y-%m-%d"), "sample_time": dt.strftime("%H:%M:%S")}
         line, r = by_bin.get(b, (None, {}))
         missing, doubtful = ([] if line else ["not in the spreadsheet"]), False
-        # A row without any Niskin or CTD value is an in situ sample (underway intake): its Niskin fields do not apply
-        in_situ = bool(line) and not any(as_text(r.get(mapping[f["field"]].get("source"))) for f in fields
-                                          if f["field"] in NISKIN_FIELDS and mapping[f["field"]].get("source"))
-        row["sample_sampling_type"] = "" if not line else "in situ" if in_situ else "niskin"
+        # Discrete mode: a row with a net value is a net sample, else a Niskin sample; the fields of the other kind
+        # do not apply. Continuous mode: no field of discrete samples applies.
+        if mode == "continuous":
+            kind, other = "continuous", ("niskin", "net", "discrete")
+        else:
+            net = any(as_text(r.get(mapping[f["field"]]["source"])) for f in fields
+                      if f.get("sampling") == "net" and mapping[f["field"]].get("source"))
+            kind, other = ("net", ("niskin",)) if net else ("niskin", ("net",))
+        row["sample_sampling_type"] = kind if line or mode == "continuous" else ""  # a bin not in the sheet: unknown
         for f in fields:
             m = mapping[f["field"]]
-            if in_situ and f["field"] in NISKIN_FIELDS and f["type"] == "t":
+            if f.get("sampling") in other:
+                v = m.get("default", "").strip() if mode == "continuous" else ""
                 for c in f["ecotaxa_columns"].split(";"):
-                    row[c] = NOT_APPLICABLE
+                    row[c] = v if v or f["type"] == "f" else NOT_APPLICABLE
                 continue
             v = as_text(r.get(m["source"])) if m.get("source") else ""
             if v == "":
@@ -417,7 +468,7 @@ def read_report(path):
     return problems
 
 
-def write(metadata_dir, columns, out, mapping, source_file, bin_column):
+def write(metadata_dir, columns, out, mapping, source_file, bin_column, mode="continuous"):
     """metadata_ecotaxa.csv, and metadata_ecotaxa.json with the column types (for SeaSTAR's --bindcol) and the
     choices made, so that the page can show them again."""
     with open(os.path.join(metadata_dir, OUTPUT_CSV), "w", newline="", encoding="utf-8") as f:
@@ -425,7 +476,7 @@ def write(metadata_dir, columns, out, mapping, source_file, bin_column):
         w.writeheader()
         w.writerows(out)
     with open(os.path.join(metadata_dir, OUTPUT_JSON), "w", encoding="utf-8") as f:
-        json.dump({"columns": columns, "mapping": mapping, "source_file": source_file, "bin_column": bin_column,
+        json.dump({"columns": columns, "mapping": mapping, "source_file": source_file, "bin_column": bin_column, "mode": mode,
                    "written": datetime.datetime.now().isoformat(timespec="seconds")}, f, indent=1)
 
 

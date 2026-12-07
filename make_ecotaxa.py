@@ -81,7 +81,8 @@ def metadata_csv(root, folder, bin_name):
     choices = metadata.read_choices(os.path.join(root, "metadata"))
     if path or not choices.get("mapping"):
         return path
-    columns, out, _ = metadata.build([], choices.get("bin_column", ""), choices["mapping"], [bin_name])
+    columns, out, _ = metadata.build([], choices.get("bin_column", ""), choices["mapping"], [bin_name],
+                                     metadata.saved_mode(choices))
     path = os.path.join(folder, "metadata.csv")
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, list(columns))
