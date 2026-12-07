@@ -72,7 +72,7 @@ def frame(stats, meta_rows, problems):
     df["to check"] = [" | ".join(every.get(b, [])) for b in df["bin"]]
     for key, by_bin in reasons_by_figure(problems).items():
         df[f"why {key}"] = [by_bin.get(b, "") for b in df["bin"]]
-    depth = "sample_depth_min" if "sample_depth_min" in df.columns and df["sample_depth_min"].notna().any() else None
+    depth = next((c for c in ("object_depth_min", "sample_depth_min") if c in df.columns and df[c].notna().any()), None)
     variables = [("rois_per_ml", "Particle concentration (ROIs mL-1)", True)] + [
         (c, labels[c], True) for c in df.columns if c in numeric and c.startswith("sample_") and "depth" not in c and c not in POSITION
         and df[c].notna().any()] + [(c, t, False) for c, t in INSTRUMENT if c in df.columns and df[c].notna().any()]

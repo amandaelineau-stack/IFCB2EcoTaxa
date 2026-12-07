@@ -135,7 +135,7 @@ def items(root, bins):
         with open(ref_path(root, b), encoding="utf-8") as f:
             set_uuid = json.load(f)["set_uuid"]
         m = meta.get(b, {})
-        lat, lon, depth = number(m.get("object_lat")), number(m.get("object_lon")), number(m.get("sample_depth_min"))
+        lat, lon, depth = number(m.get("object_lat")), number(m.get("object_lon")), number(m.get("object_depth_min", m.get("sample_depth_min")))
         if lat is None or lon is None:
             no_position.append(b)
         rows.append({"image-datetime": b.split("_")[0], "image-handle": f"{REFS}/{b}.json", "image-latitude": lat,

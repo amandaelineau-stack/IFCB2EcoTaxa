@@ -23,7 +23,7 @@ def test_make_bodc():
                 with open(os.path.join(day, b + ext), "wb") as f:
                     f.write((b + ext).encode())
         with open(os.path.join(root, "metadata", "metadata_ecotaxa.csv"), "w", encoding="utf-8") as f:
-            f.write(f"bin,object_lat,object_lon,sample_depth_min\n{A},48.97,-16.5,30\n")
+            f.write(f"bin,object_lat,object_lon,object_depth_min\n{A},48.97,-16.5,30\n")
         run = [sys.executable, make_bodc.__file__, root]
         subprocess.run(run, check=True, capture_output=True)
 

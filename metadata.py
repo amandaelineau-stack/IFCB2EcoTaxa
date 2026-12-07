@@ -95,7 +95,12 @@ def add_field(field, ecotaxa_column, type_, unit="", default="", description="",
 
 
 # The app needs these columns (map, position jumps, BODC, depth): they cannot be removed from the list.
-REQUIRED_COLUMNS = {"object_lat", "object_lon", "sample_depth_min"}
+REQUIRED_COLUMNS = {"object_lat", "object_lon", "object_depth_min"}
+# A number column has its unit at the end of its name (sample_depth_min_m, sample_chla_mg_m3; Amanda, 2026-12-07),
+# except the fixed EcoTaxa columns (object_lat/lon, object_depth_min/max, sample_lat/lon: degrees and metres) and
+# numbers without a unit (counts, ratios such as sample_concentration_factor, flags).
+# The concentration factor of a sample is its initial volume / its final volume (the spreadsheet gives all three)
+CONCENTRATION_TOLERANCE = 0.01
 
 
 def save_fields(fields, path=FIELDS_CSV):
@@ -369,6 +374,18 @@ def build(rows, bin_column, mapping, bins, mode="continuous"):
                 row[c] = v
         row["sample_metadata_flag"] = 9 if missing else 3 if doubtful else 1
         row["sample_metadata_missing"] = "; ".join(missing) or "ok"
+        try:  # a typo in one of the three values of a concentrated sample
+            factor, initial, final = (float(row[c]) for c in ("sample_concentration_factor", "sample_initial_volume_ml",
+                                                               "sample_final_volume_ml"))
+        except (KeyError, TypeError, ValueError):
+            pass  # not all three given: nothing to compare
+        else:
+            if final > 0 and abs(factor - initial / final) > CONCENTRATION_TOLERANCE * max(abs(factor), initial / final):
+                problem("Concentration factor", b, f"concentration_factor = {row['sample_concentration_factor']}, but "
+                        f"initial / final volume = {row['sample_initial_volume_ml']} / {row['sample_final_volume_ml']} "
+                        f"= {initial / final:.4g}", line)
+                doubtful = True
+                row["sample_metadata_flag"] = 9 if row["sample_metadata_missing"] != "ok" else 3
         niskin = parse_datetime(row.get("sample_niskin_date", ""), row.get("sample_niskin_time", ""))
         if niskin and niskin > dt:
             problem("Niskin after analysis", b, f"Niskin {niskin:%Y-%m-%d %H:%M} is after the IFCB analysis {dt:%Y-%m-%d %H:%M}", line)

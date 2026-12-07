@@ -255,7 +255,7 @@ other pages; each page shows it at the top, with a **Rescan** button.
 
 Rules applied to every cruise:
 
-- Depth: 5 m by default, the spreadsheet value wins; written to `sample_depth_min/max` **and**
+- Depth: 5 m by default, the spreadsheet value wins; written to `sample_depth_min_m/max_m` **and**
   `object_depth_min/max`.
 - `object_date/time` and `sample_date/time`: the time the IFCB analysed the bin (from its name). The Niskin
   sampling time goes to `sample_niskin_date/time`. Dates and times are always text `[t]`.
@@ -423,7 +423,7 @@ python show_positions.py Y:\ifcb_sn225_jc278_pap2025new D20250810T164958_IFCB225
 
 What it does: the sample spreadsheet of the cruise (CSV or Excel, one row per bin, its own column names) becomes
 `metadata/metadata_ecotaxa.csv`, one row per bin of `raw/` with the EcoTaxa column names of the shared list
-`metadata_columns.csv` (`sample_lat`, `sample_depth_min`, `sample_niskin_time`…), so that every cruise has the same
+`metadata_columns.csv` (`sample_lat`, `sample_depth_min_m`, `sample_niskin_time`…), so that every cruise has the same
 columns. Step 5 joins this file to the EcoTaxa table of each bin.
 
 ```bash

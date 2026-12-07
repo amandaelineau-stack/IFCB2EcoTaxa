@@ -31,14 +31,14 @@ def test_build():
                "niskin_date": {"source": "Niskin date", "default": ""}, "niskin_time": {"source": "Niskin time", "default": ""},
                "niskin_id": {"source": "Niskin", "default": ""}, "salinity": {"source": "Salinity", "default": ""}}
     columns, out, problems = metadata.build(rows, "File", mapping, [B1, B2, B3], "discrete")
-    assert columns["sample_depth_min"] == columns["object_depth_min"] == "f"
+    assert columns["sample_depth_min_m"] == columns["object_depth_min"] == "f"
     assert columns["sample_date"] == columns["sample_time"] == columns["sample_niskin_time"] == "t"
     r1, r2, r3 = out
     assert (r1["sample_date"], r1["sample_time"]) == ("2025-06-10", "08:15:00")  # from the bin name
     assert (r1["sample_niskin_date"], r1["sample_niskin_time"]) == ("2025-06-10", "07:05:00")
-    assert r1["sample_depth_min"] == r1["object_depth_min"] == "30"
+    assert r1["sample_depth_min_m"] == r1["object_depth_min"] == "30"
     assert r1["sample_lat"] == r1["object_lat"] != ""  # EcoTaxa requires sample_lat/lon too
-    assert r2["sample_depth_min"] == "5"  # empty cell: the constant
+    assert r2["sample_depth_min_m"] == "5"  # empty cell: the constant
     assert r3["object_depth_min"] == "5" and r3["object_lat"] == ""  # bin not in the spreadsheet
     assert r1["sample_niskin_id"] == "21"
     assert r2["sample_salinity_pss"] == ""
@@ -61,6 +61,20 @@ def test_build():
     assert c1["sample_niskin_id"] == c1["sample_station"] == c1["sample_net_name"] == metadata.NOT_APPLICABLE
     assert c1["sample_concentration_factor"] == "1" and c1["sample_net_mesh_um"] == "" and c1["sample_metadata_missing"] == "ok"
     assert c2["sample_metadata_missing"] == "salinity" and c_columns["sample_niskin_salinity_pss"] == "f"
+    # the concentration factor must be initial / final volume
+    conc = [{"File": B1, "Latitude": 48.97, "CF": "25", "Vi": "250", "Vf": "10"},
+            {"File": B2, "Latitude": 48.97, "CF": "20", "Vi": "250", "Vf": "10"}]
+    conc_map = {"lat": {"source": "Latitude", "default": ""}, "concentration_factor": {"source": "CF", "default": "1"},
+                "initial_volume": {"source": "Vi", "default": ""}, "final_volume": {"source": "Vf", "default": ""}}
+    _, (k1, k2), conc_problems = metadata.build(conc, "File", conc_map, [B1, B2], "discrete")
+    assert [p["bin"] for p in conc_problems if p["check"] == "Concentration factor"] == [B2], conc_problems
+    assert (k1["sample_metadata_flag"], k2["sample_metadata_flag"]) == (1, 3)  # 3: doubtful value
+    # every number column of the list has its unit in its name, except the fixed EcoTaxa columns and unitless numbers
+    for f in metadata.load_fields():
+        if f["type"] == "f" and f["unit"]:
+            for c in f["ecotaxa_columns"].split(";"):
+                assert c in ("object_lat", "sample_lat", "object_lon", "sample_lon", "object_depth_min", "object_depth_max") \
+                    or c.endswith(("_m", "_pss", "_degrees", "_mg_m3", "_v", "_ml", "_umol_kg", "_ntu", "_pct", "_um")), c
     assert [f["field"] for f in metadata.fields_for("continuous") if f["field"].startswith(("niskin", "net", "ctd"))] == []
     assert metadata.saved_mode({"mapping": mapping}) == "discrete" and metadata.saved_mode({}) == "continuous"
     assert metadata.saved_mode({"mode": "continuous", "mapping": mapping}) == "continuous"

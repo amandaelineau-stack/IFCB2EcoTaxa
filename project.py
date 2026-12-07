@@ -704,6 +704,10 @@ def warnings(root, step):
             elif rows and "object_lat" in rows[0] and "sample_lat" not in rows[0]:  # sample_lat/lon added 2026-11-26
                 out.append("The metadata were saved before sample_lat and sample_lon (required by EcoTaxa) were added: "
                            "save them again (step 3, make_metadata.py), then make the EcoTaxa tables again.")
+            elif rows and "sample_depth_min" in rows[0]:  # sample_depth_min_m since 2026-12-07
+                out.append("The metadata were saved before the units were added to the depth columns "
+                           "(sample_depth_min_m, sample_depth_max_m): save them again (step 3, make_metadata.py), then "
+                           "make the EcoTaxa tables again.")
             elif rows and "sample_sampling_type" not in rows[0]:  # added 2026-11-26
                 out.append("The metadata were saved before sample_sampling_type (continuous / niskin / net, fields of "
                            "the other kind 'not applicable'): save them again (step 3, make_metadata.py), then make the "
