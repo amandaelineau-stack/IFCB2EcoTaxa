@@ -137,3 +137,70 @@ def sample_status(token, sample_ids):
         for r in _call("sample_set/taxo_stats", token, sample_ids=",".join(map(str, sample_ids[i:i + 200]))):
             out[r["sample_id"]] = {k: r.get(k) or 0 for k in STATUS}
     return out
+
+
+def validated_per_sample(token, projid, page=50000):
+    """{sampleid: {taxon id: number of validated objects}} of a project (dubious, predicted and not classified left out)."""
+    out, start = {}, 0
+    while True:
+        r = _call(f"object_set/{projid}/query", token, body={"statusfilter": "V"}, fields="obj.classif_id",
+                  window_start=start, window_size=page)
+        for sample, (taxon,) in zip(r["sample_ids"], r["details"]):
+            counts = out.setdefault(sample, {})
+            counts[taxon] = counts.get(taxon, 0) + 1
+        start += len(r["object_ids"])
+        if not r["object_ids"] or start >= r["total_ids"]:
+            return out
+
+
+def sample(token, sampleid):
+    """One sample with its free columns (samples/search does not give them)."""
+    return _call(f"sample/{sampleid}", token)
+
+
+SUMMARY_COLUMNS = ["Sample", "Cruise", "Concentration_factor", "Latitude", "Longitude"]
+
+
+def summary_per_bin(token, projects, progress=None):
+    """Summary Classification per bin (Emilie Houliez, after her Model_summary.xlsx): one row per sample (bin) of the
+    projects {projid: title}, with SUMMARY_COLUMNS then one column per taxon (EcoTaxa display name, alphabetical) =
+    the number of VALIDATED images of that taxon in the bin. Concentration_factor = the sample column
+    concentration_factor (sample_concentration_factor of the tables). progress(done, total) is called per sample."""
+    from concurrent.futures import ThreadPoolExecutor
+    counts, info = {}, {}
+    for projid, title in projects.items():
+        for s in samples(token, projid):
+            info[s["sampleid"]] = (title, s)
+        counts.update(validated_per_sample(token, projid))
+    frees = {}
+    with ThreadPoolExecutor(8) as pool:  # one call per sample: the free columns are not in samples/search
+        for sid, cols in zip(info, pool.map(lambda sid: sample(token, sid).get("free_columns") or {}, info)):
+            frees[sid] = cols
+            if progress:  # here, not in the threads: Streamlit draws only from the thread of the page
+                progress(len(frees), len(info))
+    names = taxa(token, {t for c in counts.values() for t in c}) if counts else {}
+    name = {t: names.get(t, {}).get("display_name", str(t)) for c in counts.values() for t in c}
+    columns = sorted(set(name.values()), key=str.lower)
+    rows = []
+    for sid, (title, s) in sorted(info.items(), key=lambda x: (x[1][0], x[1][1]["orig_id"])):
+        try:
+            factor = float(frees[sid].get("concentration_factor"))
+        except (TypeError, ValueError):
+            factor = None  # no such column in the tables of this project (or not a number): empty cell
+        row = {"Sample": s["orig_id"], "Cruise": title, "Concentration_factor": factor,
+               "Latitude": s.get("latitude"), "Longitude": s.get("longitude"), **dict.fromkeys(columns, 0)}
+        for t, n in counts.get(sid, {}).items():
+            row[name[t]] += n
+        rows.append(row)
+    return rows, SUMMARY_COLUMNS + columns
+
+
+def write_summary(rows, columns, path):
+    """The summary as .xlsx (or .csv if the path ends with .csv)."""
+    import pandas as pd
+    df = pd.DataFrame(rows, columns=columns)
+    if str(path).lower().endswith(".csv"):
+        df.to_csv(path, index=False)
+    else:
+        df.to_excel(path, index=False, sheet_name="Summary per bin")
+    return path

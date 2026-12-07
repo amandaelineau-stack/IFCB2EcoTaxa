@@ -1,4 +1,5 @@
 """EcoTaxa API: live statistics of the IFCB projects in EcoTaxa (read only), with each person's own account."""
+import io
 import urllib.error
 
 import altair as alt
@@ -168,6 +169,33 @@ try:
     st.caption("Group = the root of the EcoTaxa taxonomy of each validated category: living (green; with the WoRMS "
                "taxa, whose root is “Biota”), not-living (grey), temporary (yellow). "
                "Concentrations (objects per mL) per sample will use `acq_volume_analyzed_ml` of the new tables.")
+    # ---------------------------------------------------------------- 5. Summary Classification per bin
+    st.subheader("5 · Summary Classification per bin")
+    st.caption("One row per bin (EcoTaxa sample) of the projects chosen above: Sample, Cruise (the EcoTaxa project), "
+               "Concentration_factor (sample column `concentration_factor`), Latitude, Longitude, then one column per "
+               "taxon = the number of **validated** images of that taxon in the bin (dubious, predicted and not "
+               "classified left out). Each bin is asked to EcoTaxa: about 15 s per project of 250 bins. "
+               "Command line: `python summary_classification_per_bin.py`.")
+    key = ("summary_per_bin", tuple(chosen))
+    if st.button("Make the summary", type="primary"):
+        bar = st.progress(0.0, "Asking EcoTaxa…")
+        title_of = projects.set_index("projid")["title"].to_dict()
+        st.session_state[key] = api.summary_per_bin(token, {p: title_of[p] for p in chosen},
+                                                    lambda d, n: bar.progress(d / n, f"Bins read: {d} / {n}"))
+        bar.empty()
+    if key in st.session_state:
+        rows, columns = st.session_state[key]
+        summary = pd.DataFrame(rows, columns=columns)
+        st.caption(f"{len(summary)} bins, {len(columns) - len(api.SUMMARY_COLUMNS)} taxa, "
+                   f"{int(summary[columns[len(api.SUMMARY_COLUMNS):]].to_numpy().sum()):,} validated images.")
+        st.dataframe(summary, width="stretch", hide_index=True)
+        xlsx = io.BytesIO()
+        summary.to_excel(xlsx, index=False, sheet_name="Summary per bin")
+        c1, c2 = st.columns(2)
+        c1.download_button("Download (.xlsx)", xlsx.getvalue(), file_name="summary_classification_per_bin.xlsx",
+                           width="stretch")
+        c2.download_button("Download (.csv)", summary.to_csv(index=False), file_name="summary_classification_per_bin.csv",
+                           width="stretch")
 except api.NotLoggedIn:
     api.logout()
     st.cache_data.clear()

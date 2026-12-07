@@ -89,6 +89,7 @@ Then, for a cruise, in this order (`<project>` is the project folder, e.g. `Y:\i
 | 4 · Blobs | `python show_blobs.py <project> [<bin>]` | `--seed N` for other images, `--n 18` for more |
 | 5 · EcoTaxa tables | `python make_ecotaxa.py <project> --operator "Full Name" --blobs` | `--qcdby`, `--project-name`, `--ship`, `--cruise`, `--workers`; without `--blobs`, no blobs. `--bins BIN_OR_DAY …`: only those bins (or days), made again; a failure keeps the old zip `--include-bad`: also the bad bins of step 2 (left out by default). `--tables-only`: the EcoTaxa table of each bin without images, in `ecotaxa_tables_seastar/`, to update objects already in EcoTaxa (corrected metadata, new QC). |
 | BODC iFDO submission | `python make_bodc.py <project>` | Reads the header saved on the BODC page (`bodc/bodc_header.json`; the template's values the first time). `--bins BIN_OR_DAY …`: hashed again; `--include-bad`; `--workers` (files read at a time, 4) |
+| Summary Classification per bin | `python summary_classification_per_bin.py --who Clayton -o summary.xlsx` | From EcoTaxa (read only; also on the *EcoTaxa statistics* page): one row per bin with Sample, Cruise, Concentration_factor, Latitude, Longitude, then one column per taxon = number of **validated** images (dubious, predicted and not classified left out). `--projects ID …` for chosen EcoTaxa projects; `--login EMAIL` if the token has expired |
 | Blobs for zips made by `seastar ifcb_to_ecotaxa` | `python ecotaxa.py --blobs <project> <zip> [<zip> ...]` | Only for zips made without this pipeline (SeaSTAR run by hand): `make_ecotaxa.py --blobs` already adds them. Adds the WHOI blob of each image to the zip, as a second image of the same object (`img_rank` 1), so it can be seen in EcoTaxa next to the image. Running it twice adds nothing |
 
 Every script has `--help`. The protocol gives examples and what each check means: [docs/PROTOCOL.md](docs/PROTOCOL.md).
@@ -118,7 +119,7 @@ The feature extraction and the EcoTaxa tables started from the app run as their 
 | `app.py` | Starts the app: the menu on the left, in four groups, and the icon of each step |
 | `steps/status.py` | The Current status page (`project.timeline`, also printed by `project_status.py`) |
 | `steps/step1_project.py` … `steps/step5_ecotaxa.py` | The pages of steps 1 to 5 |
-| `ecotaxa_api.py`, `steps/ecotaxa_api.py` | EcoTaxa statistics, read only through the EcoTaxa API; the token is kept in `Documents/.R/ecotaxa/token`, as the R package ecotaxarapi does (the password is never saved) |
+| `ecotaxa_api.py`, `steps/ecotaxa_api.py`, `summary_classification_per_bin.py` | EcoTaxa statistics, read only through the EcoTaxa API; the token is kept in `Documents/.R/ecotaxa/token`, as the R package ecotaxarapi does (the password is never saved) |
 | `make_bodc.py`, `steps/bodc.py`, `bodc_ifdo_template.xlsx` | BODC iFDO submission: the script, its page and the empty iFDO template (from the JC282 submission) |
 | `common.py` | Pieces shared by the pages of the steps: the project chosen, the background runs, where each step stands |
 | `compare.py` | Page **Compare EcoTaxa tables**: a text report comparing the column names and types of the EcoTaxa tables of several projects, run when you click Compare |
