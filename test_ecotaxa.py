@@ -60,11 +60,11 @@ def test_add_columns():
             text = f.read()
         assert "\r" not in text and text.splitlines()[2].startswith("a_1\tCTD 3 é\t"), text
         # a value on every row (the versions of the pipeline and SeaSTAR)
-        assert ecotaxa.add_columns(table, {"process_pipeline_version": "t"},
-                                   {"process_pipeline_version": project.PIPELINE_VERSION}) == 1
+        assert ecotaxa.add_columns(table, {"process_ifcb_ecotaxa_pipeline_release": "t"},
+                                   {"process_ifcb_ecotaxa_pipeline_release": project.PIPELINE_VERSION}) == 1
         with open(table, encoding="utf-8", newline="") as f:
             lines = f.read().splitlines()
-        assert lines[0].endswith("\tprocess_pipeline_version") and lines[2].endswith("\t" + project.PIPELINE_VERSION)
+        assert lines[0].endswith("\tprocess_ifcb_ecotaxa_pipeline_release") and lines[2].endswith("\t" + project.PIPELINE_VERSION)
 
 
 def test_compare():

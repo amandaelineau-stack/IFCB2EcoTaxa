@@ -122,8 +122,8 @@ def make_one(root, bin_name, raw_path, args, bindcols, stats=None):
             raise RuntimeError(f"SeaSTAR failed: {last}")
         # QC columns empty for now (the checks of each trigger and of each image are to come); the versions that made
         # the table, next to process_feature_extractor_release (Amanda, 2026-12-07). One call: the zip is rewritten once.
-        versions = {"process_pipeline_version": project.PIPELINE_VERSION,
-                    "process_seastar_version": project.seastar_version() or ""}
+        versions = {"process_ifcb_ecotaxa_pipeline_release": project.PIPELINE_VERSION,
+                    "process_seastar_release": project.seastar_version() or ""}
         ecotaxa.add_columns(new, {**project.ACQ_QC_COLUMNS, **project.OBJECT_QC_COLUMNS, **dict.fromkeys(versions, "t")},
                             versions)
         blobs = ecotaxa.add_blobs(new, root) if args.blobs and not args.tables_only else 0
