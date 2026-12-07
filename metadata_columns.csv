@@ -20,3 +20,5 @@ oxygen,sample_oxygen_umol_kg,f,umol/kg,,0,500,Dissolved oxygen
 turbidity,sample_turbidity_ntu,f,NTU,,0,,Turbidity
 transmittance,sample_transmittance_pct,f,%,,0,100,Beam transmittance
 niskin_salinity,sample_niskin_salinity_pss,f,PSS-78,,0,42,Salinity measured on the water of the Niskin bottle
+net_name,sample_net_name,t,,,,,Name or type of the plankton net
+net_mesh,sample_net_mesh_um,f,µm,,0,5000,Mesh size of the plankton net
