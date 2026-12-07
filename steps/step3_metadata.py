@@ -319,4 +319,4 @@ try:  # every figure of steps 2 and 3 as PNG in figures/, written again only whe
                f"{saved_figures['saved'].replace('T', ' ')}).")
 except Exception as e:  # e.g. vl-convert not installed yet: the page still works
     st.caption(f":orange[The figures could not be saved in figures/: {e}]")
-st.page_link(common.STEP_PAGES[4], label="Next: 4 · Features", icon="➡️")
+st.page_link(common.STEP_PAGES[4], label="Next: 4 · Blobs and features extraction", icon="➡️")

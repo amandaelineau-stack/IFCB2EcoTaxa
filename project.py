@@ -27,6 +27,15 @@ def whoi_version():
     return dist.version
 
 
+
+def whoi_required():
+    """Tag of WHOI ifcb-features asked by requirements.txt, e.g. "v1.3.1": start_ifcb_app.bat reinstalls it when the
+    installed one differs (Emilie Houliez, 2026-12-07)."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "requirements.txt"), encoding="utf-8") as f:
+        m = re.search(r"ifcb-features\.git@(\S+)", f.read())
+    return m.group(1) if m else None
+
+
 def latest_whoi_release():
     """(tag, date) of the latest WHOI ifcb-features release on GitHub, e.g. ("v1.3.1", "2026-08-12");
     None when GitHub cannot be reached (offline, proxy, rate limit)."""
@@ -290,25 +299,13 @@ def save_stats(root, stats):
         w.writerows([b] + [s.get(k, "") for k in STATS_FIELDS] for b, s in sorted(stats.items()))
 
 
-def cut_percent(stats):
-    """{bin: % of its images touching the left or right edge of the camera field}. The field width is the largest
-    x + width of the cruise (it is not in the .hdr), so the right edge counts only for bins that reach it."""
-    frame = max((s.get("right_edge", 0) for s in stats.values()), default=0)
-    out = {}
-    for b, s in stats.items():
-        if "cut_left" in s and s.get("rois"):
-            cut = s["cut_left"] + (s["cut_right"] if s["right_edge"] >= frame else 0)
-            out[b] = round(100 * cut / s["rois"], 2)
-    return out
-
-
 # Which figure shows each check of the bins: qc.py colours a bin only in the figures of its reasons.
 # Only the well-established checks, as asked by Emilie Houliez (NOC IFCB QC, 2026-11-23): a check must not use the
 # cruise as its reference (a whole cruise with a problem would look good). Removed: few images and small volume
 # (against the cruise median; a low count is often real), high humidity (the IFCB stops above its alarm), stream
-# shifted or wide and many cut images (against the cruise median: to be developed by the NOC IFCB QC work). Their
-# values stay in the QC columns, without a flag.
-BIN_CHECKS = {"Incomplete run": "rois_per_ml", "Few images per trigger": "images_per_trigger",
+# shifted or wide and many cut images (against the cruise median: to be developed by the NOC IFCB QC work; since
+# 2026-12-07 not shown at all, their calculation is not accurate yet). Humidity stays as a value without a flag.
+BIN_CHECKS = {"Incomplete run": "rois_per_ml", "Few images per trigger": "roi_count",
               "Gap in the sampling": "rois_per_ml"}
 RUN_TIME_PER_ML = 1200 / 5  # s: a 5 mL sample takes about 1200 s
 TRIGGER_LOSS = 0.15  # roiCount / triggerCount under 0.85: bad
@@ -358,9 +355,7 @@ QC_COLUMNS = [("rois", "acq_qc_images", None, None),  # value only, no flag (see
               ("run_time", "acq_qc_run_time_s", "Incomplete run", 4),
               ("images_per_trigger", "acq_qc_images_per_trigger", "Few images per trigger", 4),
               ("humidity", "acq_qc_humidity_pct", None, None),
-              ("stream_y_median", "acq_qc_stream_y_median_px", None, None),
-              ("stream_y_spread", "acq_qc_stream_y_spread_px", None, None),
-              ("cut_percent", "acq_qc_cut_images_pct", None, None)]
+              ]  # no stream position and width nor cut images: not accurate yet (Emilie Houliez, 2026-12-07)
 # Only the checks with a flag go to EcoTaxa (Amanda, 2026-11-24), and the volume analysed (a measure, needed for
 # concentrations); the other values are shown in step 2 only. Since 2026-12-07 (Emilie's structure, SeaSTAR makes one
 # EcoTaxa acquisition per bin): acq_ columns, as checks of the run in the IFCB; sample_qc_ for the checks of the
@@ -396,7 +391,6 @@ SAMPLE_COLUMNS_MAX = 60  # EcoTaxa accepts at most 60 sample_ columns
 def qc_rows(stats, problems):
     """One dict per bin: each value, its flag (<column>_flag), the worst flag of the bin (acq_qc_flag), the reasons
     (acq_qc_flag_causes, "ok" if none; a gap before a bin is not a problem of the bin) and the procedure."""
-    cut = cut_percent(stats)
     reasons = {}
     gaps = {p["bin"]: p["hours"] for p in problems if p["check"] == "Gap in the sampling"}
     for p in problems:
@@ -406,7 +400,7 @@ def qc_rows(stats, problems):
     for b, s in sorted(stats.items()):
         row, flags = {"bin": b}, []
         for key, column, check, bad in QC_COLUMNS:
-            v = cut.get(b) if key == "cut_percent" else s.get(key)
+            v = s.get(key)
             missing = v is None or v != v  # None or NaN
             row[column] = "" if missing else int(v) if float(v).is_integer() else v  # 847, not 847.0
             if check:

@@ -9,7 +9,7 @@ import streamlit as st
 import common
 import project
 
-st.header("4 · Extract the features")
+st.header("4 · Blobs and features extraction")
 folder = common.current_project()
 
 

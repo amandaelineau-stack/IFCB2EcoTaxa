@@ -24,8 +24,8 @@ flowchart LR
     end
     SHEET["Sample spreadsheet<br/>(CSV or Excel)<br/>lat, lon, depth, Niskin…"]
 
-    IFCB --> S2["2 · Raw data check<br/>failed bins, flow,<br/>cut images, humidity"]
-    S2 -->|"failed bins moved out"| S3["4 · Features<br/>WHOI ifcb-features v1.3.1"]
+    IFCB --> S2["2 · Raw data check<br/>failed bins, ROIs,<br/>triggers, humidity"]
+    S2 -->|"failed bins moved out"| S3["4 · Blobs and features extraction<br/>WHOI ifcb-features v1.3.1"]
     S3 --> FEAT["30 features per image<br/>+ blob (outline) of each image"]
     SHEET --> S4["3 · Sample metadata<br/>same EcoTaxa columns<br/>for every cruise, checks,<br/>map and figures"]
     IFCB --> S4
@@ -40,9 +40,9 @@ flowchart LR
 | Step | What it does | App (menu Process) | Command line |
 |---|---|---|---|
 | 1 · Project | Creates or opens the project folder; per day, bins, features and zips; where each step stands | ✅ | `create_project.py`, `project_status.py` |
-| 2 · Raw data check | From the `.adc` and `.hdr` only: images and volume of each bin, failed bins, gaps, the instrument (images per trigger, stream of particles, cut images, humidity), the position of the images of a bin | ✅ | `make_figures.py`, `show_positions.py` |
+| 2 · Raw data check | From the `.adc` and `.hdr` only: ROIs and volume of each bin, failed bins, gaps, the instrument (ROIs and triggers of the `.hdr`, humidity), the position of the ROIs of a bin | ✅ | `make_figures.py`, `show_positions.py` |
 | 3 · Sample metadata | Turns the sample spreadsheet into `metadata_ecotaxa.csv`, with the shared EcoTaxa column names, lists the errors; map and environmental values against time and depth | ✅ | `make_metadata.py`, then `make_figures.py` |
-| 4 · Features | Measures 30 morphological features of every image and saves its blob (WHOI MATLAB-compatible); images above their blobs | ✅ | `extract_features.py`, `show_blobs.py` |
+| 4 · Blobs and features extraction | Measures 30 morphological features of every image and saves its blob (WHOI MATLAB-compatible); images above their blobs | ✅ | `extract_features.py`, `show_blobs.py` |
 | 5 · EcoTaxa tables | What is still to check, then one zip per bin with images, blobs, features, metadata and versions | ✅ | `make_ecotaxa.py` |
 | Compare | Compares the column names and types of the EcoTaxa tables of several projects | ✅ | Python one-liner |
 
@@ -58,7 +58,7 @@ flowchart LR
     RAW --> S3
     STATS -->|"figures"| S3
     S3 --> META[("metadata/metadata_ecotaxa.csv + .json<br/>values and their types")]
-    RAW --> S4["4 · Features"]
+    RAW --> S4["4 · Blobs and features extraction"]
     QC -->|"bad bins left out"| S4
     S4 --> FEAT[("whoi_v4_V131_features/<br/>features, blobs, WHOI version")]
     FEAT --> S5["5 · EcoTaxa tables"]
@@ -170,21 +170,21 @@ other pages; each page shows it at the top, with a **Rescan** button.
 - Read the list of the bins to look at (the checks are in section 6 below; *What each check means* on the page).
   **Move the failed acquisitions out of `raw/`** (e.g. to `Failed_acquisitions_rawdata/`) and click **Rescan**, so
   that step 4 does not spend time on them.
-- Look at the figures against time: concentration in images mL⁻¹, images per trigger, position and width of the
-  stream of particles, images cut at the edge of the camera field, humidity. **In each figure, only the bins flagged
+- Look at the figures against time: concentration in ROIs mL⁻¹, ROIs recorded (`roiCount` of the `.hdr`), triggers
+  (`triggerCount`), humidity. ROIs well under the triggers: ROIs lost (*Few images per trigger*). **In each figure, only the bins flagged
   for a reason that figure shows are coloured, and the legend names the reason** (a bin with several reasons takes
   the colour of the main one). Hover a point: *to check* lists every reason of the bin. Drag to pan, Shift + mouse
   wheel to zoom, double-click to go back.
-- Look at **Position of the images in the camera field** (ROI x against ROI y of one bin; the bins with the most cut
-  images first):
-  the images should form one compact band. Spread out or moved, the flow is bad (blocked needle, pump); orange images
-  touch the left or right edge and are cut.
+- Look at **Position of the images in the camera field** (ROI x against ROI y of one bin):
+  the ROIs should form one compact band. Spread out or moved, the flow is bad (blocked needle, pump). The cut images
+  and the position and width of the stream are not computed any more: not accurate yet (a long chain wider than the
+  camera field counted as cut), to be worked out with the NOC IFCB QC procedure.
 - The table of step 2 has one row per bin and one column per value measured; red cells are bad (flag 4), grey
   cells not checked (flag 9). The flags follow the IODE scale used by BODC: 1 good, 3 probably bad, 4 bad,
   9 missing. Only the well-established checks, none compared with the rest of the cruise (a whole cruise with a
   problem would look good): *Incomplete run* (run time < half the expected, 1200 s per 5 mL of the `SyringeSampleVolume`
   of the `.hdr`, or of `altSyringeSampleVolume` when `sampleType` is Alternative) and *Few images per trigger* (`roiCount` / `triggerCount` of the `.hdr` under 0.85), both bad (4). The other
-  values (images, volume, humidity, stream of particles, cut images) are given without a flag; the NOC IFCB QC
+  values (ROIs, volume, humidity) are given without a flag; the NOC IFCB QC
   procedure, in development, will add checks. *Gap in the sampling* is not a flag, and means nothing for discrete
   samples (Niskin bottles analysed in batches). *Why each bin is flagged* gives each reason with its values.
 - The result of the checks is saved in `metadata/qc_bins.csv` and goes into the EcoTaxa tables. Since 2026-12-07 (structure of Emilie Houliez, NOC IFCB QC) SeaSTAR makes one EcoTaxa acquisition per bin: `sample_` = the sampling (position, depth, Niskin or in situ, environment), `acq_` = how the instrument was set up for the run (the 18 settings and counts of the `.hdr`: `acq_sample_type`, `acq_camera_gain`, `acq_syringe_sample_volume`, PMT voltages and thresholds and their `alt_` versions, `acq_trigger_count`, `acq_roi_count`) and the checks of the run, `object_` = each image with the values of its trigger (`object_peak_a`, `object_time_of_flight`…).
@@ -260,7 +260,7 @@ time and depth. As in step 2, a point is coloured only in the figures that show 
 legend (e.g. *Out of range* in the salinity, *Position jump* on the map). A point far from the others is often a typo.
 The figures of steps 2 and 3 are saved in `figures/` automatically.
 
-### Step 4 · Features
+### Step 4 · Blobs and features extraction
 
 - The page shows the WHOI version installed (e.g. `v1.3.1 (commit 1d0687e)`) and tells you when WHOI has
   published a newer release. Keep one version for the whole cruise.
@@ -361,6 +361,10 @@ flowchart LR
 python create_project.py Y:\ --serial 225 --cruise-id jc278 --name pap2025new
 ```
 
+- The first argument, `Y:\` here, is the **parent folder**: the folder that holds the projects, not the project
+  itself. The project folder is made inside it, named from `--serial`, `--cruise-id` and `--name`
+  (`ifcb_sn<serial>_<cruise id>_<name>`). On a local disk: `python create_project.py D:\IFCB --serial 225 ...` makes
+  `D:\IFCB\ifcb_sn225_jc278_pap2025new\`.
 - Creates `Y:\ifcb_sn225_jc278_pap2025new\` with the standard folders (section 2). If the project already exists, only
   its missing folders are created; nothing already there is changed.
 - Then copy the day folders (`DYYYYMMDD`) of the IFCB into `raw/`.
@@ -405,21 +409,33 @@ python show_positions.py Y:\ifcb_sn225_jc278_pap2025new
 python show_positions.py Y:\ifcb_sn225_jc278_pap2025new D20250810T164958_IFCB225 D20250811
 ```
 
-- ROI x against ROI y of every image of a bin, in `figures/positions_<bin>.png`. Without a bin: the 3 bins with the
-  most cut images.
+- ROI x against ROI y of every ROI of a bin, in `figures/positions_<bin>.png`. Without a bin: the first 3 bins.
 
 ### Sample metadata (step 3)
 
+What it does: the sample spreadsheet of the cruise (CSV or Excel, one row per bin, its own column names) becomes
+`metadata/metadata_ecotaxa.csv`, one row per bin of `raw/` with the EcoTaxa column names of the shared list
+`metadata_columns.csv` (`sample_lat`, `sample_depth_min`, `sample_niskin_time`…), so that every cruise has the same
+columns. Step 5 joins this file to the EcoTaxa table of each bin.
+
 ```bash
-python make_metadata.py Y:\ifcb_sn225_jc278_pap2025new Y:\ifcb_sn225_jc278_pap2025new\metadata\jc278_metadata.xlsx --check-only
+python make_metadata.py Y:\ifcb_sn225_jc278_pap2025new Y:\ifcb_sn225_jc278_pap2025new\metadata\jc278_metadata.xlsx
 ```
 
-- Prints which spreadsheet column fills each EcoTaxa field, then the points to check (the same checks as the app).
-  `--check-only` writes nothing: correct the spreadsheet and run it again until the list is empty or explained.
+1. The first run guesses the spreadsheet column of each field from its name, writes the file and prints, field by
+   field, the column used (or the default value), then the columns of the spreadsheet not used, with a ready
+   `--map` line for each.
+2. Read that list. A field filled from the wrong column, or not filled: run again with `--map FIELD=COLUMN`
+   (`--map depth_min="Depth (m)"`), or `--default FIELD=VALUE` for a value that is the same for every bin. The choices
+   are saved: the next run, of this script or of the app, starts from them.
+3. Then read the points to check (bins of `raw/` without a row, bin-name typos, numbers out of range, position jumps,
+   Niskin time after the analysis): correct the spreadsheet and run the same command again, until the list is empty or
+   explained. Each run writes the file again, and the list in `log/metadata_check_<date>.txt`.
+
+- `--check-only` prints the same and writes nothing (to try a `--map` first).
 - The columns come from, in this order: `--map FIELD=COLUMN` and `--default FIELD=VALUE`; the choices saved by the
   app or an earlier run for the same spreadsheet; the columns whose names look like the field. For example
   `--map depth_min="Depth (m)" --map depth_max="Depth (m)" --default depth_min=5`. `--map chla=` leaves a field out.
-- Without `--check-only`, writes `metadata/metadata_ecotaxa.csv` and `log/metadata_check_<date>.txt`.
 - `--sheet NAME` for an Excel sheet other than the first, `--bin-column COLUMN` if the bin names are not found.
   Without a spreadsheet path, it uses the one of the last run.
 - A value that is not in the list of fields yet (e.g. oxygen): add it with
@@ -431,7 +447,7 @@ python make_metadata.py Y:\ifcb_sn225_jc278_pap2025new Y:\ifcb_sn225_jc278_pap20
 - Then run `python make_figures.py <project>` again: the map and the environmental values against time and
   depth, with the metadata points coloured.
 
-### Features (step 4)
+### Blobs and features extraction (step 4)
 
 ```bash
 python extract_features.py Y:\ifcb_sn225_jc278_pap2025new --workers 14
@@ -486,7 +502,12 @@ python make_ecotaxa.py Y:\ifcb_sn225_jc278_pap2025new ^
 python ecotaxa.py --blobs Y:\ifcb_sn225_ce26008_ar7e "Y:\ifcb_sn225_ce26008_ar7e\ecotaxa_import_zip_seastar\*.zip"
 ```
 
-Adds the blobs to each zip; a zip that already has its blobs is left as it is.
+Only for zips made outside this pipeline, by running `seastar ifcb_to_ecotaxa` by hand (as for AR7E): those zips
+have the images but not their blobs. `make_ecotaxa.py --blobs` (or the box in step 5) already adds them, so this is
+not needed for its zips. For each image, the script takes its WHOI blob (the mask of the particle, step 4, in
+`whoi_v4_V131_features/blobs/`) and adds it to the zip as a second image of the same object: same `object_id` and
+values, `img_file_name` `<id>_blob.png`, `img_rank` 1. In EcoTaxa the blob is then shown next to the image, to check
+the segmentation. A zip that already has its blobs is left as it is.
 
 ### Compare EcoTaxa tables
 
@@ -506,17 +527,17 @@ python -c "import ecotaxa; p='Y:/'; print(ecotaxa.compare_report({n: ecotaxa.tab
 | 4 | Position jump (> 20 knots) | A lat/lon typo, or Niskin samples analysed in batches without their Niskin time |
 | 4 | Out of range | A typo (salinity 350 for 35.0), or a unit error |
 | 2 | Incomplete run (run time < half the expected: 1200 s per 5 mL of `SyringeSampleVolume`, so 600 s for 5 mL), flag 4 | A run stopped early |
-| 2 | Few images per trigger (more than 15 % fewer images than triggers), flag 4 | Triggers without an image: images lost |
+| 2 | Few images per trigger (`roiCount` / `triggerCount` of the `.hdr` under 0.85: more than 15 % fewer ROIs than triggers), flag 4 | Triggers without a ROI: ROIs lost |
 | 2 | Gap in the sampling (not a flag; meaningless for discrete samples) | Instrument stopped, or bins missing from `raw/` |
-| 2 | ROI x against ROI y of a bin (a plot, no flag) | Spread out or moved: bad flow (blocked needle, pump); at the edge: cut images |
+| 2 | ROI x against ROI y of a bin (a plot, no flag) | Spread out or moved: bad flow (blocked needle, pump) |
 | 3 | Blob not on the particle | Segmentation problem: check focus and the image |
 | Compare | Columns or types differ between cruises | Tables made with different tools or versions |
 
 Step 2 keeps only the well-established checks, none of them using the cruise as its reference (a whole cruise with a
-problem would look good): they were chosen with the NOC IFCB team on 2026-11-23. Images, volume, humidity, stream
-position and width, and cut images are given as values without a flag: the NOC IFCB QC procedure, in development
-(there is no consensus on these indicators in the IFCB community yet), will add checks, the flow and the cut images
-first. Sources of what IFCB users already look at: the RoiXY graph of the acquisition software
+problem would look good): they were chosen with the NOC IFCB team on 2026-11-23. ROIs, volume and humidity are given
+as values without a flag. The cut images and the position and width of the stream were shown until 2026-12-07 and
+removed (Emilie Houliez): their calculation is not accurate yet. The NOC IFCB QC procedure, in development (there is
+no consensus on these indicators in the IFCB community yet), will add checks, the flow and the cut images first. Sources of what IFCB users already look at: the RoiXY graph of the acquisition software
 IFCBacquire and its "Bad flow, ROIs appear spread out over large area" issue in the
 [IFCB field guide](https://github.com/mrun0205/IFCB_FieldGuide) (sections 6 and 8); the ROI x / ROI y plot shown by
 default for each bin by the [WHOI IFCB dashboard](https://github.com/WHOIGit/ifcbdb); the
@@ -537,7 +558,7 @@ files.
 | `metadata/metadata_ecotaxa.csv` / `.json` | step 3 | metadata with the EcoTaxa names, types and choices |
 | `metadata/qc_bins.csv` | step 2 | the result of the raw data check per bin, put in the EcoTaxa tables (`acq_qc_` columns) |
 | `log/metadata_check_<date>.txt` | step 3 | the points to check, with their spreadsheet rows |
-| `figures/sample_qc_*.png`, `figures/acquisition_qc_*.png` | steps 2 and 3 | the sampling metadata figures (map, environmental values) and the acquisition figures (concentration, images per trigger, stream, cut images, humidity); the older `qc_*.png` are removed when they are made again |
+| `figures/sample_qc_*.png`, `figures/acquisition_qc_*.png` | steps 2 and 3 | the sampling metadata figures (map, environmental values) and the acquisition figures (concentration, ROIs, triggers, humidity); the older `qc_*.png` are removed when they are made again |
 | `figures/blobs_<bin>_seed<n>.png` | `show_blobs.py` | images above their blobs |
 | `ecotaxa_import_zip_seastar/<NAME>_<bin>.zip` | step 5 | the files to import into EcoTaxa |
 | `log/ecotaxa_<date>.log`, `log/ecotaxa_settings.json` | step 5 | each zip done or failed, the names typed |

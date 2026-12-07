@@ -1,6 +1,9 @@
-"""Create an IFCB project with the NOC folder layout (step 1 of the app).
+r"""Create an IFCB project with the NOC folder layout (step 1 of the app).
 
     python create_project.py <parent folder> --serial 225 --cruise-id ce26008 --name ar7e
+
+<parent folder> is the folder that holds the projects, not the project itself: with Y:\ the project is
+Y:\ifcb_sn225_ce26008_ar7e. Example: python create_project.py Y:\ --serial 225 --cruise-id ce26008 --name ar7e
 
 Creates <parent folder>/ifcb_sn225_ce26008_ar7e/ with raw, metadata, log, whoi_v4_V131_features,
 ecotaxa_import_zip_seastar and figures. If the project already exists, only its missing folders are created:
@@ -16,7 +19,8 @@ import project
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("parent", help="folder where the project goes, e.g. Y:\\")
+    parser.add_argument("parent", help="folder that holds the projects (not the project itself), e.g. Y:\\: "
+                        "the project is made inside it, as Y:\\ifcb_sn225_ce26008_ar7e")
     parser.add_argument("--serial", required=True, help="IFCB serial number, e.g. 225")
     parser.add_argument("--cruise-id", required=True, help="e.g. ce26008")
     parser.add_argument("--name", required=True, help="cruise name, e.g. ar7e")

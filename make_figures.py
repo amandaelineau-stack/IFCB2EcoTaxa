@@ -6,7 +6,7 @@ Saves the map and the figures against time, depth (when it varies), longitude an
 (needs vl-convert-python), and the bins
 that look failed and the gaps in the sampling in log/bins_check_<date>.txt. In each figure, only the bins flagged for
 a reason shown by that figure are coloured, and the legend names the reason (the metadata points come from the last
-log/metadata_check_<date>.txt). The instrument values (images per trigger, stream position and width, cut images,
+log/metadata_check_<date>.txt). The instrument values (ROIs and triggers of the .hdr,
 humidity) are plotted against time; python show_positions.py <project> <bin> shows the ROI positions of one bin. Uses the image counts of
 log/bin_stats.csv, made during the feature extraction; the bins not counted yet are counted first (their .adc files
 are read once: slow on a network drive). The metadata come from metadata/metadata_ecotaxa.csv (step 3).

@@ -17,16 +17,14 @@ SERIES = "#2a78d6"  # blue: bins without a point to check in this figure
 REASON_COLOURS = ["#eb6834", "#b8326b", "#7a4fc4", "#9a7b00", "#1c8a7a", "#5a6b74"]
 TO_CHECK = REASON_COLOURS[0]
 
-# Instrument values of each bin, plotted against time only.
-INSTRUMENT = [("images_per_trigger", "Images per trigger"),
-              ("stream_y_median", "Stream position: median ROI y (pixels)"),
-              ("stream_y_spread", "Stream width: ROI y from 10 to 90 % (pixels)"),
-              ("cut_percent", "Images touching the edge of the camera field (%)"),
+# Instrument values of each bin, plotted against time only. The two counts of the .hdr rather than their ratio
+# (Emilie Houliez, 2026-12-07). No cut images nor stream position and width: their calculation is not accurate yet
+# (a long chain wider than the camera field counted as a cut image), to be worked out with the NOC IFCB QC procedure.
+INSTRUMENT = [("roi_count", "ROIs recorded (roiCount of the .hdr)"),
+              ("triggers", "Triggers (triggerCount of the .hdr)"),
               ("humidity", "Humidity inside the IFCB (%)")]
 MAP = "map"
 POSITION = ("object_lat", "object_lon", "sample_lat", "sample_lon")  # on the map, not plotted against time
-# A point is the top left corner of an image: a long image starting in the middle can reach the right edge.
-EDGE = "touches the edge (x = 0, or x + width = right edge)"
 
 
 def reasons_by_figure(problems):
@@ -56,9 +54,7 @@ def reasons_by_figure(problems):
 def frame(stats, meta_rows, problems):
     """(table of the bins with their values and reasons, [(column, title, against depth too)], depth column or None).
     problems: those of metadata.build and project.check_bins."""
-    cut = project.cut_percent(stats)
-    df = pd.DataFrame([{"bin": b, "time": metadata.bin_time(b), **s, "cut_percent": cut.get(b)}
-                       for b, s in stats.items()])
+    df = pd.DataFrame([{"bin": b, "time": metadata.bin_time(b), **s} for b, s in stats.items()])
     fields = metadata.load_fields()
     labels = {c: f"{f['field']} ({f['unit']})" if f["unit"] else f["field"]
               for f in fields for c in f["ecotaxa_columns"].split(";")}
@@ -77,7 +73,7 @@ def frame(stats, meta_rows, problems):
     for key, by_bin in reasons_by_figure(problems).items():
         df[f"why {key}"] = [by_bin.get(b, "") for b in df["bin"]]
     depth = "sample_depth_min" if "sample_depth_min" in df.columns and df["sample_depth_min"].notna().any() else None
-    variables = [("rois_per_ml", "Particle concentration (images mL-1)", True)] + [
+    variables = [("rois_per_ml", "Particle concentration (ROIs mL-1)", True)] + [
         (c, labels[c], True) for c in df.columns if c in numeric and c.startswith("sample_") and "depth" not in c and c not in POSITION
         and df[c].notna().any()] + [(c, t, False) for c, t in INSTRUMENT if c in df.columns and df[c].notna().any()]
     return df, variables, depth
@@ -399,8 +395,8 @@ MAP_FIGURE = "sample_qc_map.png"
 
 def figure_name(column, against):
     """File name of a figure in figures/ (Amanda, 2026-11-24): sample_qc_… for the sampling metadata (columns sample_
-    and object_ of step 3), acquisition_qc_… for the values of the IFCB itself (concentration, images per trigger,
-    stream, cut images…). E.g. sample_qc_salinity_pss_time.png, acquisition_qc_rois_per_ml_time.png."""
+    and object_ of step 3), acquisition_qc_… for the values of the IFCB itself (concentration, ROIs, triggers,
+    humidity). E.g. sample_qc_salinity_pss_time.png, acquisition_qc_rois_per_ml_time.png."""
     if column.startswith(("sample_", "object_")):
         return f"sample_qc_{column.removeprefix('sample_')}_{against}.png"
     return f"acquisition_qc_{column}_{against}.png"
@@ -473,19 +469,14 @@ def zoomable(chart):
 
 
 def roi_chart(rois, frame_right):
-    """ROI x against ROI y of the images of one bin, as the RoiXY graph of IFCBacquire and the plot of the IFCB
-    dashboard: the images should form one compact band; spread out, they point to a bad flow. Images touching the
-    left or right edge of the camera field (cut images) are coloured."""
+    """ROI x against ROI y of the ROIs of one bin, as the RoiXY graph of IFCBacquire and the plot of the IFCB
+    dashboard: the ROIs should form one compact band; spread out, they point to a bad flow. No cut images coloured:
+    that calculation is not accurate yet (Emilie Houliez, 2026-12-07)."""
     import altair as alt
-    df = pd.DataFrame(rois)
-    df["where"] = [EDGE if r.x <= 0 or r.x + r.width >= frame_right else "inside" for r in df.itertuples()]
-    return alt.Chart(df).mark_circle(size=14, opacity=0.5).encode(
+    return alt.Chart(pd.DataFrame(rois)).mark_circle(size=14, opacity=0.5, color=SERIES).encode(
         x=alt.X("x:Q", title="ROI x (pixels)", scale=alt.Scale(domain=[0, frame_right])),
         y=alt.Y("y:Q", title="ROI y (pixels)", scale=alt.Scale(zero=True)),
-        color=alt.Color("where:N", scale=alt.Scale(domain=["inside", EDGE], range=[SERIES, TO_CHECK]),
-                        legend=alt.Legend(title=None, orient="top", labelLimit=500)),
-        order=alt.Order("where:N"),
-        tooltip=["roi", "x", "y", "width", "height", "where"]).properties(height=320)
+        tooltip=["roi", "x", "y", "width", "height"]).properties(height=320)
 
 
 def save(folder, figures, df, force=False):
