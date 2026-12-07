@@ -116,7 +116,7 @@ else:
                          format_func=lambda b: b + ("  (to check)" if b in flagged else ""))
     if c2.button("Other images", width="stretch"):
         st.session_state["blob_seed"] = st.session_state.get("blob_seed", 0) + 1
-    with st.spinner("Reading the images…"):
+    with st.spinner("Reading the images (a few seconds on a network drive)…", show_time=True):
         pairs = project.images_and_blobs(str(folder), shown, n=12, seed=st.session_state.get("blob_seed", 0))
     for start in range(0, len(pairs), 6):
         for col, (n, image, blob) in zip(st.columns(6), pairs[start:start + 6]):

@@ -1,4 +1,6 @@
 """Current status: where one or several projects stand, with the date of each step and the steps done out of order."""
+import time
+
 import pandas as pd
 import streamlit as st
 
@@ -34,9 +36,10 @@ def done(n, total, n_bad, bad):
 
 
 rows = []
-bar = st.progress(0.0)
+bar, t0 = st.progress(0.0), time.time()
 for i, name in enumerate(chosen):
-    bar.progress(i / len(chosen), text=f"Reading {name} ({i + 1} / {len(chosen)})…")
+    bar.progress(i / len(chosen), text=f"Reading {name} ({i + 1} / {len(chosen)}; about a minute per project on a "
+                                       f"network drive, this is normal) · {project.time_left(i, len(chosen), time.time() - t0)}")
     t = timeline(str(parent / name))
     checked = t["metadata_check"].endswith(", 0 point(s) to check")
     meta = ("☐ not saved" if not t["metadata"] else

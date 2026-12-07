@@ -15,6 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ecotaxa_api as api
+import project
 
 
 def main():
@@ -43,8 +44,8 @@ def main():
             if not chosen:
                 sys.exit(f"No IFCB project with {args.who!r} as contact or manager.")
         print(f"{len(chosen)} project(s): " + ", ".join(f"{t} ({p})" for p, t in chosen.items()))
-        rows, columns = api.summary_per_bin(token, chosen,
-                                            lambda d, n: d % 50 and d < n or print(f"  bins read: {d} / {n}", flush=True))
+        with project.waiting("Reading the validated images in EcoTaxa: about 15 s per project of 250 bins…"):
+            rows, columns = api.summary_per_bin(token, chosen, project.printer("  EcoTaxa", unit="bins read"))
     except api.NotLoggedIn:
         sys.exit("\nThe EcoTaxa token has expired: run again with --login <your EcoTaxa e-mail>.")
     taxa = columns[len(api.SUMMARY_COLUMNS):]

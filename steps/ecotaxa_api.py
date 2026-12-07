@@ -7,6 +7,7 @@ import pandas as pd
 import streamlit as st
 
 import ecotaxa_api as api
+import project
 
 st.header("EcoTaxa API · statistics")
 st.caption("Live numbers from EcoTaxa: classification progress, validated objects per taxon, living and not living. "
@@ -178,11 +179,14 @@ try:
                "Command line: `python summary_classification_per_bin.py`.")
     key = ("summary_per_bin", tuple(chosen))
     if st.button("Make the summary", type="primary"):
-        bar = st.progress(0.0, "Asking EcoTaxa…")
+        import time
         title_of = projects.set_index("projid")["title"].to_dict()
-        st.session_state[key] = api.summary_per_bin(token, {p: title_of[p] for p in chosen},
-                                                    lambda d, n: bar.progress(d / n, f"Bins read: {d} / {n}"))
-        bar.empty()
+        with st.spinner(f"Reading the validated images of {len(chosen)} project(s) in EcoTaxa: about 15 s per project "
+                        "of 250 bins, longer for the large ones. This is normal.", show_time=True):
+            bar, t0 = st.empty(), time.time()
+            st.session_state[key] = api.summary_per_bin(token, {p: title_of[p] for p in chosen}, lambda d, n: bar.progress(
+                d / n, f"Samples read: {d} / {n} · {project.time_left(d, n, time.time() - t0)}"))
+            bar.empty()
     if key in st.session_state:
         rows, columns = st.session_state[key]
         summary = pd.DataFrame(rows, columns=columns)

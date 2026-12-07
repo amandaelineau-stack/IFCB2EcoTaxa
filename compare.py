@@ -1,10 +1,12 @@
 """Page 2 of the app: compare the EcoTaxa tables of several IFCB projects, when asked."""
+import time
 from datetime import datetime
 from pathlib import Path
 
 import streamlit as st
 
 import ecotaxa
+import project
 from ui import DEFAULT_PARENT, folder_input
 
 st.title("Compare EcoTaxa tables")
@@ -21,9 +23,10 @@ chosen = st.multiselect("Projects to compare", projects, default=projects, key=f
 
 if st.button("Compare", type="primary", disabled=not chosen):
     headers = {}
-    bar = st.progress(0.0)
+    bar, t0 = st.progress(0.0), time.time()
     for i, name in enumerate(chosen):
-        bar.progress(i / len(chosen), text=f"Reading the tables of {name} ({i + 1} / {len(chosen)})…")
+        bar.progress(i / len(chosen), text=f"Reading the tables of {name} ({i + 1} / {len(chosen)}; slow on the network "
+                                           f"drive, this is normal) · {project.time_left(i, len(chosen), time.time() - t0)}")
         headers[name] = ecotaxa.table_headers(str(parent / name))
     bar.empty()
     st.session_state["cmp_report"] = (f"EcoTaxa tables compared on {datetime.now():%Y-%m-%d %H:%M}, "

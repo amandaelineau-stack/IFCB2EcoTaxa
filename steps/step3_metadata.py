@@ -323,7 +323,8 @@ for c, title, by_depth in variables:
 with st.expander("Table of the values plotted"):
     st.dataframe(df, width="stretch", hide_index=True)
 try:  # every figure of steps 2 and 3 as PNG in figures/, written again only when the data change
-    with st.spinner("Saving the figures in figures/…"):
+    with st.spinner("Saving the figures in figures/ (up to a minute when the data changed, this is normal)…",
+                    show_time=True):
         saved_figures = qc.save(folder, figures, df)
     st.caption(f"The figures of steps 2 and 3 are saved as PNG in `figures/` ({len(saved_figures['files'])} files, "
                f"{saved_figures['saved'].replace('T', ' ')}).")

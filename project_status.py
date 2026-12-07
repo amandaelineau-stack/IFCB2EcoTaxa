@@ -17,7 +17,8 @@ import project
 
 
 def show(root):
-    s = project.scan_project(root)
+    with project.waiting(f"Reading {root} (up to a minute on a network drive)…"):
+        s = project.scan_project(root)
     print(f"Project: {root}")
     if not s["name_info"]:
         print("  The folder name does not follow ifcb_sn<serial>_<cruise ID>_<name>.")
@@ -36,7 +37,8 @@ def show(root):
             total[k] += d[k]
     print(f"{'Total':10s} {total['bins']:6d} {total['complete_bins']:9d} {total['bad_bins']:5d} {total['features']:9d} {total['ecotaxa_zips']:6d}")
 
-    t = project.timeline(root)
+    with project.waiting("Reading the dates of each step…"):
+        t = project.timeline(root)
     print("\nSteps:")
     print(f"  Raw data check: {t['raw_check'] or 'not done'}" + (f", {t['bad_bins']} bad bin(s)" if t["bad_bins"] else ""))
     bad = lambda n: f" (bad bins: {n} / {t['bad_bins']}, not processed unless --include-bad)" if t["bad_bins"] else ""
@@ -51,7 +53,8 @@ def show(root):
     for line in t["order"]:
         print(f"  - {line}")
 
-    warnings = project.warnings(root, "all")
+    with project.waiting("Looking for the warnings…"):
+        warnings = project.warnings(root, "all")
     print(f"\n{len(warnings)} warning(s)" + (":" if warnings else "."))
     for w in warnings:
         print(f"  - {w}")

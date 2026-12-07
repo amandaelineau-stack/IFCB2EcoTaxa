@@ -140,7 +140,7 @@ st.caption("ROI x against ROI y of every ROI of a bin, as the RoiXY graph of IFC
            "is the top left corner of a ROI.")
 roi_bin = st.selectbox("Bin", bins, key=f"roi_bin_{folder}")
 frame_right = max(s.get("right_edge", 0) for s in stats.values())
-with st.spinner("Reading the .adc file…"):
+with st.spinner("Reading the .adc file (a few seconds on a network drive)…", show_time=True):
     rois = project.roi_positions(str(folder), roi_bin)
 if rois:
     st.altair_chart(qc.zoomable(qc.roi_chart(rois, frame_right)), width="stretch")

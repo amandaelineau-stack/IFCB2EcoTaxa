@@ -23,11 +23,11 @@ def plural_bins(n):
     return f"{n} bin{'s' if n != 1 else ''}"
 
 # Reading a project on the network drive can take a minute: kept in memory, read again by rescan() or after 10 min
-scan_project = st.cache_data(ttl=600, show_spinner="Reading the project folder…")(project.scan_project)
-bins_without_features = st.cache_data(ttl=600, show_spinner="Looking for the bins without features…")(
+scan_project = st.cache_data(ttl=600, show_spinner="Reading the project folder (up to a minute on a network drive, this is normal)…")(project.scan_project)
+bins_without_features = st.cache_data(ttl=600, show_spinner="Looking for the bins without features (up to a minute on a network drive)…")(
     project.bins_without_features)
-complete_bins = st.cache_data(ttl=600, show_spinner="Listing the bins…")(project.complete_bins)
-bins_with_blobs = st.cache_data(ttl=600, show_spinner="Listing the blobs…")(project.bins_with_blobs)
+complete_bins = st.cache_data(ttl=600, show_spinner="Listing the bins (up to a minute on a network drive)…")(project.complete_bins)
+bins_with_blobs = st.cache_data(ttl=600, show_spinner="Listing the blobs (up to a minute on a network drive)…")(project.bins_with_blobs)
 
 
 def rescan():

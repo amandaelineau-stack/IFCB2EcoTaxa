@@ -183,15 +183,55 @@ def bin_stats(root, bins, progress=None):
     return {b: stats[b] for b in bins}
 
 
-def printer(label):
-    """A progress(done, total) for the command line: a line every 10 bins, with the time left."""
+# Waits on the command line (Amanda, 2026-12-07: a terminal that stays silent looks like a bug): a line at least every
+# EVERY seconds, with x / n and the time left when the steps are counted (printer), or the time so far (waiting).
+EVERY = 10
+_last_line = [0.0]  # time of the last progress line, shared by printer and waiting
+
+
+def say(text):
     import time
-    t0 = time.time()
+    print(text, flush=True)
+    _last_line[0] = time.time()
+
+
+def printer(label, unit="bins"):
+    """A progress(done, total) for the command line: a line at the first item, then at least every EVERY seconds,
+    with the time left."""
+    import time
+    first = []  # time of the first item: the estimate starts there, not at a slower phase before
 
     def show(done, total):
-        if done % 10 == 0 or done == total:
-            print(f"{label}: {done} / {total} bins, {time_left(done, total, time.time() - t0)}", flush=True)
+        now = time.time()
+        if not first:
+            first.append(now - 0.0)
+        if done == 1 or done == total or now - _last_line[0] >= EVERY:
+            say(f"{label}: {done} / {total} {unit}, " + (time_left(done - 1, total - 1, now - first[0]) if total > 1 else "done"))
     return show
+
+
+class waiting:
+    """with project.waiting("Reading … on Y:\\"): prints the message, then "still working (N s), this is normal"
+    every EVERY seconds when nothing else was printed: for a step whose length is not known in advance."""
+
+    def __init__(self, message):
+        self.message = message
+
+    def __enter__(self):
+        import threading
+        import time
+        say(self.message)
+        self.t0, self.stop = time.time(), threading.Event()
+
+        def tick():
+            while not self.stop.wait(1):
+                if time.time() - _last_line[0] >= EVERY:
+                    say(f"  … still working ({time.time() - self.t0:.0f} s), this is normal")
+        threading.Thread(target=tick, daemon=True).start()
+        return self
+
+    def __exit__(self, *exc):
+        self.stop.set()
 
 
 def time_left(done, total, elapsed):
