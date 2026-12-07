@@ -1,5 +1,5 @@
 """Step 3: the sample metadata (spreadsheet → EcoTaxa columns of metadata_columns.csv), their checks, and the map and
-figures of the environmental values, before the EcoTaxa tables. The figures are saved as PNG in 04_metadata_check/figures/."""
+figures of the environmental values, before the EcoTaxa tables. The figures are saved as PNG in 04_sampling_metadata_qc/figures/."""
 import re
 from pathlib import Path
 
@@ -11,7 +11,7 @@ import metadata
 import project
 import qc
 
-st.header("3 · Sample metadata")
+st.header("3 · Sampling metadata and QC")
 folder = common.current_project()
 
 
@@ -264,7 +264,7 @@ if not meta_rows:
     st.stop()
 if not stats:
     st.info("The figures need the image counts of each bin: read the raw data in step 2 first.")
-    st.page_link(common.STEP_PAGES[2], label="Go to 2 · Raw data check", icon="➡️")
+    st.page_link(common.STEP_PAGES[2], label="Go to 2 · Raw data QC", icon="➡️")
     st.stop()
 bin_problems = project.check_bins(stats, metadata.bin_time)
 df, variables, depth = qc.frame(stats, meta_rows, meta_problems + bin_problems)
@@ -326,7 +326,7 @@ try:  # every figure of steps 2 and 3 as PNG in the figures/ folder of their ste
     with st.spinner("Saving the figures (up to a minute when the data changed, this is normal)…",
                     show_time=True):
         saved_figures = qc.save(folder, figures, df)
-    st.caption(f"The figures of steps 2 and 3 are saved as PNG in `02_raw_check/figures/` and `04_metadata_check/figures/` ({len(saved_figures['files'])} files, "
+    st.caption(f"The figures of steps 2 and 3 are saved as PNG in `02_raw_qc/figures/` and `04_sampling_metadata_qc/figures/` ({len(saved_figures['files'])} files, "
                f"{saved_figures['saved'].replace('T', ' ')}).")
 except Exception as e:  # e.g. vl-convert not installed yet: the page still works
     st.caption(f":orange[The figures could not be saved: {e}]")

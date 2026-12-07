@@ -38,7 +38,7 @@ st.caption(f"The 30 morphological features of the WHOI MATLAB code, and the blob
 if common.metadata_rows(folder) is None:  # advised, not required: the extraction is long, better start it on a clean project
     st.info("No metadata saved yet (step 3). Checking them first is advised, so that the long extraction runs on a "
             "clean project, but it is not required.")
-    st.page_link(common.STEP_PAGES[3], label="Go to 3 · Metadata", icon="➡️")
+    st.page_link(common.STEP_PAGES[3], label="Go to 3 · Sampling metadata and QC", icon="➡️")
 
 status = common.extraction_status(folder)
 

@@ -454,7 +454,7 @@ def parse_datetime(date, time):
         return None
 
 
-def write_report(log_dir, problems, n_bins, source_file, name="metadata_check"):
+def write_report(log_dir, problems, n_bins, source_file, name="sampling_metadata_qc_report"):
     """log/<name>_<date>.txt: a summary by check, then every problem. Returns its path."""
     os.makedirs(log_dir, exist_ok=True)
     path = os.path.join(log_dir, f"{name}_{datetime.datetime.now():%Y%m%d_%H%M%S}.txt")

@@ -8,7 +8,7 @@ import metadata
 import project
 import qc
 
-st.header("2 · Raw data check")
+st.header("2 · Raw data QC")
 folder = common.current_project()
 st.caption("Before extracting the features, look for the bins that failed: they can be moved out of `01_raw/` (e.g. to "
            "`Failed_acquisitions_rawdata`) so that no time is spent on them. Everything here comes from the `.adc` and "
@@ -24,7 +24,7 @@ todo = [b for b in bins if b not in known]
 if todo and not st.session_state.get(f"count_{folder}"):
     st.info(f"{len(todo)} bin(s) are not read yet, or were read before the instrument values were added. This reads "
             "their `.adc` and `.hdr` files once (about 25 s per bin on a slow network drive), then the values are kept "
-            "in `02_raw_check/bin_stats.csv`. The feature extraction also reads them.")
+            "in `02_raw_qc/bins_values.csv`. The feature extraction also reads them.")
     if st.button("Read the raw data", type="primary"):
         st.session_state[f"count_{folder}"] = True
         st.rerun()
@@ -147,4 +147,4 @@ if rois:
     st.caption(f"{len(rois)} ROIs")
 with st.expander("Table of the values"):
     st.dataframe(df, width="stretch", hide_index=True)
-st.page_link(common.STEP_PAGES[3], label="Next: 3 · Metadata", icon="➡️")
+st.page_link(common.STEP_PAGES[3], label="Next: 3 · Sampling metadata and QC", icon="➡️")

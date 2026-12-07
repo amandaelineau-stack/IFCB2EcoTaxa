@@ -15,7 +15,7 @@ MINUTES_PER_BIN = 2  # measured: ~2 min for a bin of ~5000 ROIs on one core
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
 STEP_PAGES = {1: "steps/step1_project.py", 2: "steps/step2_raw_check.py", 3: "steps/step3_metadata.py",
               4: "steps/step4_features.py", 5: "steps/step5_ecotaxa.py"}
-STEP_TITLES = {1: "1 · Project", 2: "2 · Raw data check", 3: "3 · Metadata", 4: "4 · Blobs and features extraction", 5: "5 · EcoTaxa TSV and images"}
+STEP_TITLES = {1: "1 · Project", 2: "2 · Raw data QC", 3: "3 · Sampling metadata and QC", 4: "4 · Blobs and features extraction", 5: "5 · EcoTaxa TSV and images"}
 ICONS = {"done": "✅", "check": "⚠️", "todo": ":material/check_box_outline_blank:", "running": ":material/hourglass_top:"}
 
 
@@ -169,7 +169,7 @@ def bin_choice(folder, key, todo, new_label):
 
 # ---------------------------------------------------------------- what the steps know of each other
 def known_stats(root):
-    """Bins counted in 02_raw_check/bin_stats.csv with every value (the others need their .adc read, step 2)."""
+    """Bins counted in 02_raw_qc/bins_values.csv with every value (the others need their .adc read, step 2)."""
     return {b: s for b, s in project.load_stats(str(root)).items() if project.stats_complete(s)}
 
 
@@ -180,14 +180,14 @@ def metadata_rows(root):
 
 def saved_metadata_problems(root):
     """The points of the last metadata check (the report written with the metadata file of step 3)."""
-    report = project.last_report(str(root), "metadata_check")
+    report = project.last_report(str(root), "sampling_metadata_qc_report")
     return metadata.read_report(report[0]) if report and metadata_rows(root) is not None else []
 
 
 def flag_map(df):
     """The map of steps 2 and 3 on a real background map (zoom with the mouse wheel), one point per bin coloured by
     qc.map_status (red bad run, orange metadata to check, blue nothing to report), the reasons on hover; then a line
-    with the numbers of bins. The PNG of 04_metadata_check/figures/ is qc.position_map (a fixed map).
+    with the numbers of bins. The PNG of 04_sampling_metadata_qc/figures/ is qc.position_map (a fixed map).
     The map is the JSON of st.map (a pydeck layer of our own drew huge discs, 2026-11-26), made pickable and given the
     bin, status and reasons, inside a pydeck Deck that carries the tooltip: st.pydeck_chart only calls its to_json()."""
     import pydeck as pdk

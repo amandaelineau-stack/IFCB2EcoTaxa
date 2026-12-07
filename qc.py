@@ -390,16 +390,16 @@ def flag_chart(df, height=MAP_HEIGHT):
                                                              autosize=alt.AutoSizeParams(type="pad")))
 
 
-MAP_FIGURE = "sample_qc_map.png"
+MAP_FIGURE = "sampling_metadata_map.png"
 
 
 def figure_name(column, against):
-    """File name of a figure in 02_raw_check/figures/ or 04_metadata_check/figures/ (Amanda, 2026-11-24): sample_qc_… for the sampling metadata (columns sample_
-    and object_ of step 3), acquisition_qc_… for the values of the IFCB itself (concentration, ROIs, triggers,
-    humidity). E.g. sample_qc_salinity_pss_time.png, acquisition_qc_rois_per_ml_time.png."""
+    """File name of a figure in 02_raw_qc/figures/ or 04_sampling_metadata_qc/figures/ (Amanda, 2026-11-24): sampling_metadata_… for the sampling metadata (columns sample_
+    and object_ of step 3), bins_… for the values of the IFCB itself (concentration, ROIs, triggers,
+    humidity). E.g. sampling_metadata_salinity_pss_time.png, bins_rois_per_ml_time.png."""
     if column.startswith(("sample_", "object_")):
-        return f"sample_qc_{column.removeprefix('sample_')}_{against}.png"
-    return f"acquisition_qc_{column}_{against}.png"
+        return f"sampling_metadata_{column.removeprefix('sample_')}_{against}.png"
+    return f"bins_{column}_{against}.png"
 
 
 def charts(df, variables, depth):

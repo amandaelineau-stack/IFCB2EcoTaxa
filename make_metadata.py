@@ -11,7 +11,7 @@ Which spreadsheet column fills each field, in this order of priority:
 projects. In continuous mode the fields of discrete samples (Niskin, CTD, station, volumes, concentration factor, net)
 are not asked for: they get "not applicable" (or their value if empty: concentration factor 1). Saved with the choices.
 The columns used are printed, so check them. The points to check are printed and saved in
-04_metadata_check/metadata_check_<date>.txt. With --check-only nothing is written.
+04_sampling_metadata_qc/sampling_metadata_qc_report_<date>.txt. With --check-only nothing is written.
 
 A field that is not in the list yet: --add-field oxygen:sample_oxygen:f:umol/kg:0:500 --map oxygen="O2 (umol/kg)"
 adds it to metadata_columns.csv for every project (and the QC figures plot it if it is a number).

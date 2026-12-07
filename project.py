@@ -8,9 +8,9 @@ import re
 # Folders of a project, numbered so that they show in the order of the processing (Amanda, 2026-12-07). A folder
 # holds what a step reads or writes, its report and its figures; log/ only the progress and logs of the runs.
 RAW = "01_raw"                          # the bins of the IFCB, one folder per day
-RAW_CHECK = "02_raw_check"              # step 2: bin_stats.csv, qc_bins.csv, bins_check_<date>.txt, figures/
+RAW_CHECK = "02_raw_qc"              # step 2: bins_values.csv, bins_flags.csv, bins_qc_report_<date>.txt, figures/
 METADATA = "03_metadata"                # the cruise spreadsheet and metadata_ecotaxa.csv/.json (step 3)
-METADATA_CHECK = "04_metadata_check"    # step 3: metadata_check_<date>.txt, figures/
+METADATA_CHECK = "04_sampling_metadata_qc"    # step 3: sampling_metadata_qc_report_<date>.txt, figures/
 FEATURES_DIR = "05_blobs_features"            # step 4: features/, blobs/, feature_extractor_versions.csv, figures/
 ECOTAXA = "06_ecotaxa_tsv_images"                  # step 5: zips/, tables/
 ZIP_DIR = os.path.join(ECOTAXA, "zips")
@@ -18,12 +18,12 @@ TABLE_DIR = os.path.join(ECOTAXA, "tables")
 BODC = "07_bodc"
 LOG = "log"
 STANDARD_DIRS = [RAW, RAW_CHECK, METADATA, METADATA_CHECK, FEATURES_DIR, ZIP_DIR, BODC, LOG]  # 06_ecotaxa_tsv_images/zips makes 06_ecotaxa_tsv_images
-REPORT_DIRS = {"bins_check": RAW_CHECK, "metadata_check": METADATA_CHECK}
+REPORT_DIRS = {"bins_qc_report": RAW_CHECK, "sampling_metadata_qc_report": METADATA_CHECK}
 
 
 def figure_dir(root, name):
     """Folder of a figure, from its name: the instrument figures with step 2, the sampling ones with step 3."""
-    sub = METADATA_CHECK if name.startswith("sample_") else FEATURES_DIR if name.startswith("blobs_") else RAW_CHECK
+    sub = METADATA_CHECK if name.startswith("sampling_metadata_") else FEATURES_DIR if name.startswith("blobs_") else RAW_CHECK
     return os.path.join(root, sub, "figures")
 
 DAY_RE = re.compile(r"D\d{8}")
@@ -188,7 +188,7 @@ def bins_without_features(root):
 
 
 FLOW_ML_PER_MIN = 0.25  # IFCB sample flow rate, as in WHOI's ml_analyzed
-STATS_CSV = "bin_stats.csv"
+STATS_CSV = "bins_values.csv"
 # Per bin, from the .hdr and .adc. stream_*: ROI y (pixels) of the images, median and 10-90 % range; cut_left: images
 # starting at x = 0; right_edge / cut_right: the largest x + width of the bin and how many images reach it.
 # syringe_ml: the volume the run was set to analyse (mL): SyringeSampleVolume of the .hdr, altSyringeSampleVolume when
@@ -205,7 +205,7 @@ HDR_ONLY = {"syringe_ml", "alternative", "roi_count"}
 
 
 def bin_stats(root, bins, progress=None):
-    """{bin: STATS_FIELDS values} from the .adc and .hdr files. Kept in 02_raw_check/bin_stats.csv: each bin is read once
+    """{bin: STATS_FIELDS values} from the .adc and .hdr files. Kept in 02_raw_qc/bins_values.csv: each bin is read once
     (again only if it was counted before a field was added), the raw files of a bin do not change.
     progress(done, total) is called after each bin read; saved every 20 bins, so a stopped run loses little."""
     stats = load_stats(root)
@@ -429,7 +429,7 @@ def check_bins(stats, bin_time):
 # The result of the raw data check for EcoTaxa (option B chosen by Amanda, 2026-11-19): one row per bin with the
 # values measured and the reasons, in metadata/, joined to the EcoTaxa tables as sample columns. A later QC procedure
 # (Emilie's) can write the same file: the EcoTaxa step only reads it.
-QC_CSV = "qc_bins.csv"
+QC_CSV = "bins_flags.csv"
 # (stat, EcoTaxa column, check that flags it or None for a value without flag, flag when it does). IODE scale (BODC):
 # 1 good, 3 probably bad (doubtful), 4 bad (failed), 9 missing value.
 QC_COLUMNS = [("rois", "acq_qc_images", None, None),  # value only, no flag (see BIN_CHECKS)
@@ -502,13 +502,13 @@ def qc_rows(stats, problems):
 
 
 def qc_flag(row):
-    """The worst flag of a row of qc_bins.csv, also in older files: sample_acq_qc_flag (2026-11-25 to 12-07),
+    """The worst flag of a row of bins_flags.csv, also in older files: sample_acq_qc_flag (2026-11-25 to 12-07),
     sample_qc_flag (until 2026-11-25). acq_qc_flag was also the flag of the bin for an hour on 2026-11-24."""
     return row.get("acq_qc_flag") or row.get("sample_acq_qc_flag") or row.get("sample_qc_flag")
 
 
 def qc_flags(root):
-    """{bin: worst flag as text} of 02_raw_check/qc_bins.csv; {} before the raw data check."""
+    """{bin: worst flag as text} of 02_raw_qc/bins_flags.csv; {} before the raw data check."""
     path = os.path.join(root, RAW_CHECK, QC_CSV)
     if not os.path.isfile(path):
         return {}
@@ -517,7 +517,7 @@ def qc_flags(root):
 
 
 def bad_bins(root):
-    """Bins flagged bad (acq_qc_flag 4) in 02_raw_check/qc_bins.csv, sorted: not processed in steps 4 and 5 unless
+    """Bins flagged bad (acq_qc_flag 4) in 02_raw_qc/bins_flags.csv, sorted: not processed in steps 4 and 5 unless
     asked (--include-bad, or the box of the app). [] before the raw data check."""
     return sorted(b for b, flag in qc_flags(root).items() if flag == str(4))
 
@@ -529,7 +529,7 @@ def skip_bad(root, bins, include_bad):
 
 
 def write_qc(root, stats, problems):
-    """02_raw_check/qc_bins.csv (the QC_EXPORT columns of qc_rows): put in the EcoTaxa tables, bound per bin. Returns its path.
+    """02_raw_qc/bins_flags.csv (the QC_EXPORT columns of qc_rows): put in the EcoTaxa tables, bound per bin. Returns its path.
     Written only when its content changes: a newer file makes the zips look older than the raw data check."""
     rows = [{k: r[k] for k in ["bin"] + QC_EXPORT} for r in qc_rows(stats, problems)]
     path = os.path.join(root, RAW_CHECK, QC_CSV)
@@ -566,7 +566,7 @@ def count_sample_columns(root):
 
 
 def qc_bindcols(root):
-    """--bindcol options of the columns of 02_raw_check/qc_bins.csv (text for the reasons and the procedure), or []."""
+    """--bindcol options of the columns of 02_raw_qc/bins_flags.csv (text for the reasons and the procedure), or []."""
     path = os.path.join(root, RAW_CHECK, QC_CSV)
     if not os.path.isfile(path):
         return []
@@ -682,7 +682,7 @@ def last_run(root, job):
 
 
 def last_report(root, name):
-    """(path, summary line) of the newest <name>_<date>.txt (metadata_check or bins_check), or None."""
+    """(path, summary line) of the newest <name>_<date>.txt (sampling_metadata_qc_report or bins_qc_report), or None."""
     log_dir = os.path.join(root, REPORT_DIRS[name])
     files = sorted(f for f in os.listdir(log_dir) if f.startswith(name + "_") and f.endswith(".txt")) \
         if os.path.isdir(log_dir) else []
@@ -772,12 +772,12 @@ def warnings(root, step):
         if n > SAMPLE_COLUMNS_MAX:
             out.append(f"The EcoTaxa tables would have up to {n} sample_ columns, EcoTaxa accepts {SAMPLE_COLUMNS_MAX}: "
                        "leave some metadata fields out (step 3).")
-        for name, script in (("metadata_check", "make_metadata.py"), ("bins_check", "make_figures.py")):
+        for name, script in (("sampling_metadata_qc_report", "make_metadata.py"), ("bins_qc_report", "make_figures.py")):
             report = last_report(root, name)
             if report is None:
-                out.append(f"No {name.replace('_', ' ')} yet: run {script}.")
+                out.append(f"No {name.replace('_', ' ').replace('qc', 'QC')} yet: run {script}.")
             elif not report[1].endswith(", 0 point(s) to check"):
-                out.append(f"Last {name.replace('_', ' ')}: {report[1]}, see {report[0]}. Correct them first if you can.")
+                out.append(f"Last {name.replace('_', ' ').replace('qc', 'QC')}: {report[1]}, see {report[0]}. Correct them first if you can.")
     return out
 
 
@@ -852,14 +852,14 @@ def timeline(root):
     flagged = [b for b in bins if b not in meta or meta[b].get("sample_metadata_flag", "1") != "1"] if meta_t else []
     bad = {b for b in bins if qc_flag(qc.get(b, {})) == "4"}
     good = [b for b in bins if b not in bad]
-    report = last_report(root, "metadata_check")
+    report = last_report(root, "sampling_metadata_qc_report")
     return {"project": os.path.basename(os.path.normpath(root)), "bins": len(bins),
             "days": f"{bins[0][1:9]} → {bins[-1][1:9]}" if bins else "",
             "raw_check": _when(qc_t), "bad_bins": sum(1 for b in bins if qc_flag(qc.get(b, {})) == "4"),
             "good_bins": len(good), "features": sum(1 for b in good if b in feats),
             "bad_features": sum(1 for b in bad if b in feats), "features_made": span(feats.get(b) for b in bins),
             "metadata": _when(meta_t), "metadata_flagged": len(flagged),
-            "metadata_check": report[1] if report else "", "zips": sum(1 for b in good if b in zips),
+            "sampling_metadata_qc_report": report[1] if report else "", "zips": sum(1 for b in good if b in zips),
             "bad_zips": sum(1 for b in bad if b in zips), "zips_made": span(zips[b] for b in made),
             "order": order}
 
@@ -882,7 +882,7 @@ def select_bins(root, names):
 
 def feature_file_problem(root, bin_name, stats=None):
     """Why the feature file of a bin cannot go to EcoTaxa, or None if it looks right: it must have a roi_number
-    column and one row per image (the image count of 02_raw_check/bin_stats.csv, when known). SeaSTAR skips a feature file
+    column and one row per image (the image count of 02_raw_qc/bins_values.csv, when known). SeaSTAR skips a feature file
     without rows and makes the zip anyway, with no features at all."""
     path = feature_file(os.path.join(root, FEATURES_DIR), bin_name)
     try:

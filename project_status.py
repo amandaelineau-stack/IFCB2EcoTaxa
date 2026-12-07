@@ -40,10 +40,10 @@ def show(root):
     with project.waiting("Reading the dates of each step…"):
         t = project.timeline(root)
     print("\nSteps:")
-    print(f"  Raw data check: {t['raw_check'] or 'not done'}" + (f", {t['bad_bins']} bad bin(s)" if t["bad_bins"] else ""))
+    print(f"  Raw data QC: {t['raw_check'] or 'not done'}" + (f", {t['bad_bins']} bad bin(s)" if t["bad_bins"] else ""))
     bad = lambda n: f" (bad bins: {n} / {t['bad_bins']}, not processed unless --include-bad)" if t["bad_bins"] else ""
     print("  Metadata:       " + (f"saved {t['metadata']}, {t['metadata_flagged']} bin(s) flagged"
-                                  + (f"; last check: {t['metadata_check']}" if t["metadata_check"] else "")
+                                  + (f"; last check: {t['sampling_metadata_qc_report']}" if t["sampling_metadata_qc_report"] else "")
                                   if t["metadata"] else "not saved"))
     print(f"  Features:       {t['features']} / {t['good_bins']} bins" + bad(t["bad_features"])
           + (f", made {t['features_made']}" if t["features_made"] else ""))

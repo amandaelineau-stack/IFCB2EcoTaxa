@@ -2,13 +2,13 @@
 
     python make_figures.py <project folder>
 
-Saves the map and the figures against time, depth (when it varies), longitude and latitude as PNG in 02_raw_check/figures/ and 04_metadata_check/figures/
+Saves the map and the figures against time, depth (when it varies), longitude and latitude as PNG in 02_raw_qc/figures/ and 04_sampling_metadata_qc/figures/
 (needs vl-convert-python), and the bins
-that look failed and the gaps in the sampling in 02_raw_check/bins_check_<date>.txt. In each figure, only the bins flagged for
+that look failed and the gaps in the sampling in 02_raw_qc/bins_qc_report_<date>.txt. In each figure, only the bins flagged for
 a reason shown by that figure are coloured, and the legend names the reason (the metadata points come from the last
-04_metadata_check/metadata_check_<date>.txt). The instrument values (ROIs and triggers of the .hdr,
+04_sampling_metadata_qc/sampling_metadata_qc_report_<date>.txt). The instrument values (ROIs and triggers of the .hdr,
 humidity) are plotted against time; python show_positions.py <project> <bin> shows the ROI positions of one bin. Uses the image counts of
-02_raw_check/bin_stats.csv, made during the feature extraction; the bins not counted yet are counted first (their .adc files
+02_raw_qc/bins_values.csv, made during the feature extraction; the bins not counted yet are counted first (their .adc files
 are read once: slow on a network drive). The metadata come from 03_metadata/metadata_ecotaxa.csv (step 3).
 """
 import argparse
@@ -46,17 +46,17 @@ def main():
         print("No metadata file yet (step 3): only the concentration and the instrument values are plotted.")
 
     problems = project.check_bins(stats, metadata.bin_time)
-    last_metadata = project.last_report(root, "metadata_check")  # its points are coloured in the figures too
+    last_metadata = project.last_report(root, "sampling_metadata_qc_report")  # its points are coloured in the figures too
     meta_problems = metadata.read_report(last_metadata[0]) if last_metadata and meta_rows else []
     df, variables, depth = qc.frame(stats, meta_rows, meta_problems + problems)
     saved = qc.save(root, qc.charts(df, variables, depth), df, force=True)
-    report = metadata.write_report(os.path.join(root, project.RAW_CHECK), problems, len(bins), "02_raw_check/bin_stats.csv", "bins_check")
+    report = metadata.write_report(os.path.join(root, project.RAW_CHECK), problems, len(bins), "02_raw_qc/bins_values.csv", "bins_qc_report")
     qc_file = project.write_qc(root, stats, problems)
 
     print(f"{len(bins)} bins, {len(problems)} to look at:")
     for p in problems:
         print(f"  {p['check']}: {p['bin']} {p['detail']}")
-    print(f"\n{len(saved['files'])} figures in {os.path.join(root, 'figures')}: {', '.join(saved['files'])}")
+    print(f"\n{len(saved['files'])} figures in {project.RAW_CHECK}/figures/ and {project.METADATA_CHECK}/figures/: {', '.join(saved['files'])}")
     print(f"Report: {report}")
     print(f"QC results for the EcoTaxa tables (acq_qc_ columns): {qc_file}")
 

@@ -157,10 +157,10 @@ def test_warnings():
         assert any("did not finish (3 / 9 bins)" in x for x in w)
         w = project.warnings(root, "ecotaxa")
         assert any("1 bin(s) without features" in x for x in w) and any("No metadata file" in x for x in w)
-        assert any("No metadata check yet" in x for x in w), w
-        with open(os.path.join(root, project.RAW_CHECK, "bins_check_20261119_100000.txt"), "w") as f:
+        assert any("No sampling metadata QC report yet" in x for x in w), w
+        with open(os.path.join(root, project.RAW_CHECK, "bins_qc_report_20261119_100000.txt"), "w") as f:
             f.write("Bins check\nFrom: x\n9 bins, 0 point(s) to check\n")
-        assert not any("bins check" in x for x in project.warnings(root, "ecotaxa"))
+        assert not any("bins QC report" in x for x in project.warnings(root, "ecotaxa"))
 
 
 def test_timeline():

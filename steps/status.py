@@ -43,14 +43,14 @@ for i, name in enumerate(chosen):
     bar.progress(i / len(chosen), text=f"Reading {name} ({i + 1} / {len(chosen)}; about a minute per project on a "
                                        f"network drive, this is normal) · {project.time_left(i, len(chosen), time.time() - t0)}")
     t = timeline(str(parent / name))
-    checked = t["metadata_check"].endswith(", 0 point(s) to check")
+    checked = t["sampling_metadata_qc_report"].endswith(", 0 point(s) to check")
     meta = ("☐ not saved" if not t["metadata"] else
             f"{'✅' if checked and not t['metadata_flagged'] else '⚠️'} {t['metadata']}"
             + (f" · {t['metadata_flagged']} bin(s) flagged" if t["metadata_flagged"] else ""))
     rows.append({"Project": name, "Bins": t["bins"], "Days": t["days"],
-                 "Raw data check": (f"{'⚠️' if t['bad_bins'] else '✅'} {t['raw_check']}"
+                 "Raw data QC": (f"{'⚠️' if t['bad_bins'] else '✅'} {t['raw_check']}"
                                     + (f" · {t['bad_bins']} bad" if t["bad_bins"] else "")) if t["raw_check"] else "☐",
-                 "Metadata": meta, "Last metadata check": t["metadata_check"],
+                 "Metadata": meta, "Last sampling metadata QC": t["sampling_metadata_qc_report"],
                  "Features": done(t["features"], t["good_bins"], t["bad_features"], t["bad_bins"]),
                  "Features made": t["features_made"],
                  "EcoTaxa TSV and images": done(t["zips"], t["good_bins"], t["bad_zips"], t["bad_bins"]),
