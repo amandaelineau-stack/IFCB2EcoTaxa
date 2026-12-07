@@ -141,12 +141,13 @@ def add_blobs(zip_path, root):
     return added
 
 
-def add_columns(zip_path, columns, values=None):
+def add_columns(zip_path, columns, values=None, after=None):
     """Add the columns {name: "t" or "f"} that the tables of an EcoTaxa zip (or one .tsv table) do not have yet, at the
     end of each row: empty (e.g. project.OBJECT_QC_COLUMNS, to be filled later) or with the value given in `values`
-    {name: value} on every row (e.g. the versions of the pipeline and SeaSTAR). Rewritten in place. Returns the number
-    added."""
-    values = values or {}
+    {name: value} on every row (e.g. the versions of the pipeline and SeaSTAR). `after` {name: column} puts a new column
+    just after another one, when the table has it (applied in order, so a column can follow one placed just before).
+    Rewritten in place. Returns the number added."""
+    values, after = values or {}, after or {}
 
     def add(data):
         rows = list(csv.reader(io.StringIO(data.decode("utf-8")), delimiter="\t"))
@@ -155,6 +156,14 @@ def add_columns(zip_path, columns, values=None):
         rows[1] += [f"[{columns[c]}]" for c in new]
         for r in rows[2:]:
             r += [values.get(c, "") for c in new]
+        order = list(rows[0])
+        for c, anchor in after.items():
+            if c in new and anchor in order:
+                order.remove(c)
+                order.insert(order.index(anchor) + 1, c)
+        if order != rows[0]:
+            index = [rows[0].index(c) for c in order]
+            rows = [[r[i] for i in index] for r in rows]
         text = io.StringIO()
         csv.writer(text, delimiter="\t", lineterminator="\n").writerows(rows)
         return text.getvalue(), len(new)

@@ -59,12 +59,15 @@ def test_add_columns():
         with open(table, encoding="utf-8", newline="") as f:
             text = f.read()
         assert "\r" not in text and text.splitlines()[2].startswith("a_1\tCTD 3 é\t"), text
-        # a value on every row (the versions of the pipeline and SeaSTAR)
-        assert ecotaxa.add_columns(table, {"process_ifcb_ecotaxa_pipeline_release": "t"},
-                                   {"process_ifcb_ecotaxa_pipeline_release": project.PIPELINE_VERSION}) == 1
+        # a value on every row (the versions of the pipeline and SeaSTAR), placed just after another column
+        assert ecotaxa.add_columns(table, {"process_seastar_release": "t", "process_ifcb_ecotaxa_pipeline_release": "t"},
+                                   {"process_seastar_release": "0.19", "process_ifcb_ecotaxa_pipeline_release": "v1"},
+                                   after={"process_seastar_release": "object_id",
+                                          "process_ifcb_ecotaxa_pipeline_release": "process_seastar_release"}) == 2
         with open(table, encoding="utf-8", newline="") as f:
-            lines = f.read().splitlines()
-        assert lines[0].endswith("\tprocess_ifcb_ecotaxa_pipeline_release") and lines[2].endswith("\t" + project.PIPELINE_VERSION)
+            rows = list(csv.reader(f, delimiter="\t"))
+        assert rows[0][:3] == ["object_id", "process_seastar_release", "process_ifcb_ecotaxa_pipeline_release"], rows[0]
+        assert rows[1][:3] == ["[t]"] * 3 and rows[2][:4] == ["a_1", "0.19", "v1", "CTD 3 é"], rows[2]
 
 
 def test_compare():
