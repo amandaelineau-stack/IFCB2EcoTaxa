@@ -120,8 +120,12 @@ def make_one(root, bin_name, raw_path, args, bindcols, stats=None):
         if run.returncode != 0 or not os.path.isfile(new):
             last = (run.stderr.strip().splitlines() or run.stdout.strip().splitlines() or ["no message"])[-1]
             raise RuntimeError(f"SeaSTAR failed: {last}")
-        # empty for now: the checks of each trigger and of each image are to come
-        ecotaxa.add_columns(new, {**project.ACQ_QC_COLUMNS, **project.OBJECT_QC_COLUMNS})
+        # QC columns empty for now (the checks of each trigger and of each image are to come); the versions that made
+        # the table, next to process_feature_extractor_release (Amanda, 2026-12-07). One call: the zip is rewritten once.
+        versions = {"process_pipeline_version": project.PIPELINE_VERSION,
+                    "process_seastar_version": project.seastar_version() or ""}
+        ecotaxa.add_columns(new, {**project.ACQ_QC_COLUMNS, **project.OBJECT_QC_COLUMNS, **dict.fromkeys(versions, "t")},
+                            versions)
         blobs = ecotaxa.add_blobs(new, root) if args.blobs and not args.tables_only else 0
         shutil.copyfile(new, out + ".part")  # never half a zip under its real name (copy: tmp and out may be on two drives)
         os.replace(out + ".part", out)

@@ -13,6 +13,32 @@ DAY_RE = re.compile(r"D\d{8}")
 BIN_RE = re.compile(r"D\d{8}T\d{6}_IFCB\d+")
 
 
+# Version of this pipeline (IFCB_EcoTaxa_pipeline), <date>_v<major>.<minor>: change it at each release. Shown on the
+# Status page and written to process_pipeline_version of the EcoTaxa tables.
+PIPELINE_VERSION = "20261207_v1.0"
+
+
+def seastar_version():
+    """Installed SeaSTAR, e.g. "0.19.dev12 (feature/one-acquisition-per-bin, commit 60cab1d)"; None if not installed.
+    The branch and commit pip recorded are added: the app installs SeaSTAR from a git branch, not from PyPI."""
+    from importlib import metadata
+    try:
+        dist = metadata.distribution("seastartool")
+    except metadata.PackageNotFoundError:
+        return None
+    vcs = json.loads(dist.read_text("direct_url.json") or "{}").get("vcs_info", {})
+    version = dist.version.split("+")[0]
+    if vcs.get("commit_id"):
+        return f"{version} ({vcs.get('requested_revision') or 'git'}, commit {vcs['commit_id'][:7]})"
+    return version
+
+
+def versions():
+    """The tools that make the EcoTaxa tables, for the Status page and project_status.py"""
+    return {"IFCB_EcoTaxa_pipeline": PIPELINE_VERSION, "SeaSTAR": seastar_version() or "not installed",
+            "WHOI ifcb-features": whoi_version() or "not installed"}
+
+
 def whoi_version():
     """Installed WHOI ifcb-features, e.g. "v1.3.1 (commit 1d0687e)"; None if not installed.
     The git tag pip recorded is used first: tag v1.3.1 still declares version 1.3.0 in its pyproject.toml."""

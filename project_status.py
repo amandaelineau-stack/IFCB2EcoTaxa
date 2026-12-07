@@ -63,7 +63,9 @@ def show(root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("projects", nargs="+", metavar="project")
-    for i, p in enumerate(parser.parse_args().projects):
+    projects = parser.parse_args().projects
+    print("Versions: " + " · ".join(f"{name} {v}" for name, v in project.versions().items()) + "\n")
+    for i, p in enumerate(projects):
         root = os.path.abspath(p)
         if i:
             print("\n" + "=" * 80 + "\n")

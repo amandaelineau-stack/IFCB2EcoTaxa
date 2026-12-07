@@ -141,17 +141,20 @@ def add_blobs(zip_path, root):
     return added
 
 
-def add_columns(zip_path, columns):
-    """Add the columns {name: "t" or "f"} that the tables of an EcoTaxa zip (or one .tsv table) do not have yet, empty,
-    at the end of each row (e.g. project.OBJECT_QC_COLUMNS, to be filled later). Rewritten in place. Returns the number
+def add_columns(zip_path, columns, values=None):
+    """Add the columns {name: "t" or "f"} that the tables of an EcoTaxa zip (or one .tsv table) do not have yet, at the
+    end of each row: empty (e.g. project.OBJECT_QC_COLUMNS, to be filled later) or with the value given in `values`
+    {name: value} on every row (e.g. the versions of the pipeline and SeaSTAR). Rewritten in place. Returns the number
     added."""
+    values = values or {}
+
     def add(data):
         rows = list(csv.reader(io.StringIO(data.decode("utf-8")), delimiter="\t"))
         new = [c for c in columns if c not in rows[0]]
         rows[0] += new
         rows[1] += [f"[{columns[c]}]" for c in new]
         for r in rows[2:]:
-            r += [""] * len(new)
+            r += [values.get(c, "") for c in new]
         text = io.StringIO()
         csv.writer(text, delimiter="\t", lineterminator="\n").writerows(rows)
         return text.getvalue(), len(new)

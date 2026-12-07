@@ -575,7 +575,10 @@ files.
 | `log/ecotaxa_<date>.log`, `log/ecotaxa_settings.json` | step 5 | each zip done or failed, the names typed |
 
 In EcoTaxa, `process_feature_extractor` (e.g. `whoi_v4_release131`) and `process_feature_extractor_release`
-(e.g. `v1.3.1 (commit 1d0687e)`) say which WHOI version measured the features.
+(e.g. `v1.3.1 (commit 1d0687e)`) say which WHOI version measured the features; `process_pipeline_version` (e.g.
+`20261207_v1.0`) and `process_seastar_version` (e.g. `0.19.dev7 (feature/one-acquisition-per-bin, commit 2bbe5b4)`)
+which versions of this pipeline and of SeaSTAR made the table. The three versions are also shown on the Status page
+and printed by `project_status.py`.
 
 ---
 
