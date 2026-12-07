@@ -61,17 +61,17 @@ def test_add_field():
     path = os.path.join(tmp, "fields.csv")
     shutil.copy(metadata.FIELDS_CSV, path)
     n = len(metadata.load_fields(path))
-    fields = metadata.add_field("Oxygen", "sample_oxygen_umol_kg", "f", "umol kg-1", path=path)
-    assert len(fields) == n + 1 and metadata.load_fields(path)[-1]["field"] == "oxygen"
-    for bad in (("oxygen", "sample_oxygen2", "f"), ("o2", "Oxygen", "f"), ("o2", "sample_o2", "x"),
-                ("o2", "object_lat", "f")):
+    fields = metadata.add_field("Nitrate", "sample_nitrate_umol_kg", "f", "umol kg-1", path=path)
+    assert len(fields) == n + 1 and metadata.load_fields(path)[-1]["field"] == "nitrate"
+    for bad in (("nitrate", "sample_nitrate2", "f"), ("no3", "Nitrate", "f"), ("no3", "sample_no3", "x"),
+                ("no3", "object_lat", "f")):
         try:
             metadata.add_field(*bad, path=path)
             assert False, bad
         except ValueError:
             pass
-    fields = metadata.remove_field("oxygen", path=path)  # added by mistake
-    assert len(fields) == n and not any(f["field"] == "oxygen" for f in metadata.load_fields(path))
+    fields = metadata.remove_field("nitrate", path=path)  # added by mistake
+    assert len(fields) == n and not any(f["field"] == "nitrate" for f in metadata.load_fields(path))
     edited = metadata.load_fields(path)
     edited[0]["unit"] = "degrees N"  # corrected in the list
     assert metadata.save_fields(edited, path)[0]["unit"] == "degrees N"
@@ -112,22 +112,26 @@ def test_checks():
 
 
 def test_new_columns():
-    rows = [{"bin": "D20250810T164958_IFCB225", "Latitude": "48.9", "Oxygen [umol/kg]": "250.5", "Ship note": "calm", "Empty": ""},
-            {"bin": "D20250810T170000_IFCB225", "Latitude": "49.0", "Oxygen [umol/kg]": "", "Ship note": "", "Empty": ""}]
+    rows = [{"bin": "D20250810T164958_IFCB225", "Latitude": "48.9", "Nitrate [umol/kg]": "250.5", "Ship note": "calm", "Empty": ""},
+            {"bin": "D20250810T170000_IFCB225", "Latitude": "49.0", "Nitrate [umol/kg]": "", "Ship note": "", "Empty": ""}]
     columns = list(rows[0])
     new = metadata.new_columns(columns, rows, "bin", {"Latitude"})
-    assert new == ["Oxygen [umol/kg]", "Ship note"], new  # Latitude used, Empty has no value
-    assert metadata.propose_field("Oxygen [umol/kg]", rows) == {"field": "oxygen", "ecotaxa_column": "sample_oxygen",
+    assert new == ["Nitrate [umol/kg]", "Ship note"], new  # Latitude used, Empty has no value
+    assert metadata.propose_field("Nitrate [umol/kg]", rows) == {"field": "nitrate", "ecotaxa_column": "sample_nitrate",
                                                                 "type": "f", "unit": "umol/kg", "existing": False}
     assert metadata.propose_field("Ship note", rows)["type"] == "t"
     for column, field in (("sal_corrected", "salinity"), ("Temp_CTD", "temperature"), ("lat_corrected", "lat"),
                           ("chla_corrected", "chla"), ("depth_max_corrected", "depth_max"), ("niskin_id", "niskin_id"),
-                          ("ctd_id (corrected)", "ctd_id")):
+                          ("ctd_id (corrected)", "ctd_id"), ("conc_factor", "concentration_factor"),
+                          ("initial_vol_mL", "initial_volume"), ("final_vol_mL", "final_volume"), ("station", "station"),
+                          ("oxygen_umol_kg", "oxygen"), ("turbidity_NTU", "turbidity"), ("salinity_pss", "salinity"),
+                          ("transmittance_percent", "transmittance"), ("niskin_salinity_pss", "niskin_salinity"),
+                          ("temp_final", "temperature")):  # the AR7E spreadsheet (Emilie Houliez)
         p = metadata.propose_field(column, [{column: "1"}])  # a field of the list before a new name
         assert p["existing"] and p["field"] == field, (column, p)
-    assert metadata.propose_field("oxygen_corrected", [{"oxygen_corrected": "1"}])["ecotaxa_column"] == "sample_oxygen"
-    two = [{"latitude": "48.9", "lat_corrected": "48.95", "oxygen": "250"}]  # two latitudes: warn, one goes to EcoTaxa
-    assert metadata.competing_columns(["lat_corrected", "oxygen"], two, metadata.load_fields(),
+    assert metadata.propose_field("nitrate_corrected", [{"nitrate_corrected": "1"}])["ecotaxa_column"] == "sample_nitrate"
+    two = [{"latitude": "48.9", "lat_corrected": "48.95", "nitrate": "250"}]  # two latitudes: warn, one goes to EcoTaxa
+    assert metadata.competing_columns(["lat_corrected", "nitrate"], two, metadata.load_fields(),
                                       {"lat": "latitude"}) == {"lat": ["latitude", "lat_corrected"]}
     assert metadata.propose_field("metadata flag", [{"metadata flag": "x"}])["ecotaxa_column"] == "sample_metadata_flag_sheet"  # taken
 

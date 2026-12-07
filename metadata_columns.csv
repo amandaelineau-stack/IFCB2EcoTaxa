@@ -12,3 +12,11 @@ niskin_id,sample_niskin_id,t,,,,,Niskin bottle number
 ctd_id,sample_ctd_id,t,,,,,CTD cast identifier
 comment,sample_comment,t,,,,,Free comment on the sample
 fluorescence,sample_fluo_v,f,volt,,,,"Chlorophyll a fluorescence as recorded by the fluorometer, in volts; the chlorophyll a concentration goes to chla"
+concentration_factor,sample_concentration_factor,f,,1,0,1000,"Concentration factor of the sample before the IFCB (initial volume / final volume; 1 = not concentrated, as the underway samples)"
+initial_volume,sample_initial_volume_ml,f,mL,,0,,Volume of the sample before it was concentrated
+final_volume,sample_final_volume_ml,f,mL,,0,,Volume of the sample after it was concentrated
+station,sample_station,t,,,,,Station name or number
+oxygen,sample_oxygen_umol_kg,f,umol/kg,,0,500,Dissolved oxygen
+turbidity,sample_turbidity_ntu,f,NTU,,0,,Turbidity
+transmittance,sample_transmittance_pct,f,%,,0,100,Beam transmittance
+niskin_salinity,sample_niskin_salinity_pss,f,PSS-78,,0,42,Salinity measured on the water of the Niskin bottle

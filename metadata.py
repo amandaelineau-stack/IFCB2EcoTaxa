@@ -198,6 +198,8 @@ def closest_field(column, fields):
             s += max([min(len(w), len(fw)) for fw in fwords
                       if (w == fw and len(w) >= 2) or (min(len(w), len(fw)) >= 3 and (fw.startswith(w) or w.startswith(fw)))],
                      default=0)
+        if s:  # a word such as final only separates two fields that tie: final_vol_mL -> final_volume, not initial_volume
+            s += 0.5 * len(set(re.split(r"[^a-z0-9]+", str(column).lower())) & GENERIC_WORDS & fwords)
         if s > score:
             best, score = f, s
     return best
