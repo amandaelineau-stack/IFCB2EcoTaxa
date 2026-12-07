@@ -4,7 +4,7 @@
 
 The same plot as the RoiXY graph of IFCBacquire and the IFCB dashboard: the ROIs should form one compact band;
 spread out or moved, they point to a bad flow (blocked needle, pump). Without a bin, the first 3 bins are shown.
-Writes figures/positions_<bin>.png (needs vl-convert-python).
+Writes 02_raw_check/figures/positions_<bin>.png (needs vl-convert-python).
 """
 import argparse
 import os
@@ -24,20 +24,20 @@ def main():
     root = os.path.abspath(args.project)
     bins = project.complete_bins(root)
     if not bins:
-        sys.exit(f"No complete bin in {os.path.join(root, 'raw')}")
+        sys.exit(f"No complete bin in {os.path.join(root, project.RAW)}")
     stats = project.bin_stats(root, bins, progress=project.printer("Reading the raw data"))  # reads the .adc of the bins not counted yet
     if args.bins:
         shown, unknown = project.select_bins(root, args.bins)
         if unknown:
-            sys.exit("Not a complete bin or day of raw/: " + "; ".join(unknown))
+            sys.exit("Not a complete bin or day of 01_raw/: " + "; ".join(unknown))
     else:
         shown = bins[:3]
         print("Showing the first 3 bins.")
     frame_right = max(s.get("right_edge", 0) for s in stats.values())
-    os.makedirs(os.path.join(root, "figures"), exist_ok=True)
+    os.makedirs(project.figure_dir(root, "positions_"), exist_ok=True)
     for b in shown:
         chart = qc.roi_chart(project.roi_positions(root, b), frame_right)
-        path = os.path.join(root, "figures", f"positions_{b}.png")
+        path = os.path.join(project.figure_dir(root, "positions_"), f"positions_{b}.png")
         chart.properties(width=700, title=f"{os.path.basename(root)} · {b} · ROI positions").save(path, scale_factor=2)
         print(f"{b}: written {path}")
 

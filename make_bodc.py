@@ -6,7 +6,7 @@ reference file per bin, after bodc_submission_generator.py (A. Baldwin, NOC, 202
 Writes in <project>/bodc/:
 - refs/<bin>.json: a UUID for the bin (kept when the file is made again) and the SHA-256 of its .adc, .hdr and .roi,
   with their paths relative to the json;
-- bodc_ifdo_metadata_<project folder>.xlsx: bodc_ifdo_template.xlsx with the header of bodc/bodc_header.json
+- bodc_ifdo_metadata_<project folder>.xlsx: bodc_ifdo_template.xlsx with the header of 07_bodc/bodc_header.json
   (edited on the BODC page of the app) and one row per bin: date and time (from the bin name), json, latitude and
   longitude of step 3, altitude = minus the depth of step 3, UUID and SHA-256 of the json.
 Reading every .roi to hash it is the slow part: a bin whose json is newer than its three raw files is not read again,
@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import metadata
 import project
 
-BODC_DIR = "bodc"
+BODC_DIR = project.BODC
 REFS = "refs"
 HEADER_JSON = "bodc_header.json"
 TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bodc_ifdo_template.xlsx")
@@ -57,7 +57,7 @@ def template_header():
 
 
 def read_header(root):
-    """{field: value} of bodc/bodc_header.json, or the template's with this project's name, a new set UUID and the
+    """{field: value} of 07_bodc/bodc_header.json, or the template's with this project's name, a new set UUID and the
     year of its first bin."""
     try:
         with open(os.path.join(root, BODC_DIR, HEADER_JSON), encoding="utf-8") as f:
@@ -89,7 +89,7 @@ def sha256(path):
 
 def plan(root):
     """(bins to do: json missing or older than one of its raw files, bins whose json is up to date)."""
-    raw = os.path.join(root, "raw")
+    raw = os.path.join(root, project.RAW)
     newest = {}
     for ext in (".adc", ".hdr", ".roi"):
         for b, t in project._mtimes(raw, ext).items():
@@ -101,7 +101,7 @@ def plan(root):
 
 
 def write_ref(root, bin_name, raw_path):
-    """bodc/refs/<bin>.json with the SHA-256 of the three files; keeps the UUID of an older json of the bin."""
+    """07_bodc/refs/<bin>.json with the SHA-256 of the three files; keeps the UUID of an older json of the bin."""
     path = ref_path(root, bin_name)
     try:
         with open(path, encoding="utf-8") as f:
@@ -125,7 +125,7 @@ def number(text):
 
 def items(root, bins):
     """The rows of the Event items sheet for these bins (their json must exist), and the bins without a position."""
-    path = os.path.join(root, "metadata", metadata.OUTPUT_CSV)
+    path = os.path.join(root, project.METADATA, metadata.OUTPUT_CSV)
     meta = {}
     if os.path.isfile(path):
         with open(path, newline="", encoding="utf-8") as f:
@@ -185,7 +185,7 @@ def main():
     if args.bins:
         todo, unknown = project.select_bins(root, args.bins)
         if unknown:
-            sys.exit("Not a complete bin or day of raw/: " + "; ".join(unknown))
+            sys.exit("Not a complete bin or day of 01_raw/: " + "; ".join(unknown))
     else:
         todo, _ = plan(root)
     every, bad = project.skip_bad(root, project.complete_bins(root), args.include_bad)

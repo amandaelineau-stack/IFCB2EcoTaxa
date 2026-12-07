@@ -3,7 +3,7 @@ about. Writes nothing.
 
     python project_status.py <project folder> [<project folder> ...]
 
-Per day: bins in raw/, complete bins (hdr + adc + roi), bad bins (flag 4), feature files and EcoTaxa zips; days with
+Per day: bins in 01_raw/, complete bins (hdr + adc + roi), bad bins (flag 4), feature files and EcoTaxa zips; days with
 incomplete bins or good bins without a feature file or zip are marked with < (bad bins have none on purpose). Then the date of each step and the steps done out of order (e.g. EcoTaxa zips older than the
 metadata), and the warnings: incomplete bins, bins without features, no metadata file, points still to check,
 last runs that failed or stopped, WHOI version. Run it before each step.

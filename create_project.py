@@ -7,7 +7,7 @@ Y:\ifcb_sn225_ce26008_ar7e. Example: python create_project.py Y:\ --serial 225 -
 
 Creates <parent folder>/ifcb_sn225_ce26008_ar7e/ with raw, metadata, log, whoi_v4_V131_features,
 ecotaxa_import_zip_seastar and figures. If the project already exists, only its missing folders are created:
-nothing that is already there is changed. Then copy the day folders (DYYYYMMDD) of the IFCB into raw/.
+nothing that is already there is changed. Then copy the day folders (DYYYYMMDD) of the IFCB into 01_raw/.
 """
 import argparse
 import os
@@ -42,7 +42,7 @@ def main():
         except (FileNotFoundError, FileExistsError) as e:
             sys.exit(str(e))
         print(f"Created {root}")
-    print(f"Next: copy the day folders (DYYYYMMDD) of the IFCB into {os.path.join(root, 'raw')}, "
+    print(f"Next: copy the day folders (DYYYYMMDD) of the IFCB into {os.path.join(root, project.RAW)}, "
           f"then python project_status.py {root}")
 
 

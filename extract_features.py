@@ -4,11 +4,11 @@
 
 Bins that already have a feature file are skipped. With --bins, only those bins (or all the bins of a day,
 e.g. D20260729) are done, even if they have a feature file: its new version replaces it. Outputs, as WHOI's extract_features_batch.py:
-    whoi_v4_V131_features/features/<day>/<bin>_features_v4.csv  (+ multiblob/)
-    whoi_v4_V131_features/blobs/<day>/<bin>_blobs_v4.zip
-    whoi_v4_V131_features/feature_extractor_versions.csv  (bin, extractor, release: joined by SeaSTAR per bin)
-    log/bin_stats.csv  (images and mL analysed of each bin, for the quality check figures)
-The bad bins of the raw data check (acq_qc_flag 4 in metadata/qc_bins.csv) are left out, unless --include-bad.
+    05_features/features/<day>/<bin>_features_v4.csv  (+ multiblob/)
+    05_features/blobs/<day>/<bin>_blobs_v4.zip
+    05_features/feature_extractor_versions.csv  (bin, extractor, release: joined by SeaSTAR per bin)
+    02_raw_check/bin_stats.csv  (images and mL analysed of each bin, for the quality check figures)
+The bad bins of the raw data check (acq_qc_flag 4 in 02_raw_check/qc_bins.csv) are left out, unless --include-bad.
 Progress is written to log/features_status.json (read by the app) and log/features_<date>.log.
 """
 import argparse
@@ -48,11 +48,11 @@ def main():
     args = parser.parse_args()
 
     root = os.path.abspath(args.project)
-    raw_dir, out_dir, log_dir = (os.path.join(root, d) for d in ("raw", project.FEATURES_DIR, "log"))
+    raw_dir, out_dir, log_dir = (os.path.join(root, d) for d in (project.RAW, project.FEATURES_DIR, project.LOG))
     if args.bins:
         todo, unknown = project.select_bins(root, args.bins)
         if unknown:
-            sys.exit("Not a complete bin or day of raw/: " + "; ".join(unknown))
+            sys.exit("Not a complete bin or day of 01_raw/: " + "; ".join(unknown))
     else:
         todo = project.bins_without_features(root)
     todo, bad = project.skip_bad(root, todo, args.include_bad)
@@ -77,7 +77,7 @@ def main():
     save()
     for w in warnings:
         say(f"WARNING: {w}\n")
-    if not os.path.isfile(os.path.join(root, "metadata", "metadata_ecotaxa.csv")):  # advised, not required
+    if not os.path.isfile(os.path.join(root, project.METADATA, "metadata_ecotaxa.csv")):  # advised, not required
         say("NOTE: no metadata saved yet (step 3, make_metadata.py). Checking them first is advised, so that this "
             "long run is made on a clean project, but it is not required.\n")
     if bad:

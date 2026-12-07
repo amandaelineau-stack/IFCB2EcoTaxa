@@ -169,12 +169,12 @@ def bin_choice(folder, key, todo, new_label):
 
 # ---------------------------------------------------------------- what the steps know of each other
 def known_stats(root):
-    """Bins counted in log/bin_stats.csv with every value (the others need their .adc read, step 2)."""
+    """Bins counted in 02_raw_check/bin_stats.csv with every value (the others need their .adc read, step 2)."""
     return {b: s for b, s in project.load_stats(str(root)).items() if project.stats_complete(s)}
 
 
 def metadata_rows(root):
-    path = Path(root) / "metadata" / metadata.OUTPUT_CSV
+    path = Path(root) / project.METADATA / metadata.OUTPUT_CSV
     return pd.read_csv(path, dtype=str, keep_default_na=False).to_dict("records") if path.is_file() else None
 
 
@@ -187,7 +187,7 @@ def saved_metadata_problems(root):
 def flag_map(df):
     """The map of steps 2 and 3 on a real background map (zoom with the mouse wheel), one point per bin coloured by
     qc.map_status (red bad run, orange metadata to check, blue nothing to report), the reasons on hover; then a line
-    with the numbers of bins. The PNG of figures/ is qc.position_map (a fixed map).
+    with the numbers of bins. The PNG of 04_metadata_check/figures/ is qc.position_map (a fixed map).
     The map is the JSON of st.map (a pydeck layer of our own drew huge discs, 2026-11-26), made pickable and given the
     bin, status and reasons, inside a pydeck Deck that carries the tooltip: st.pydeck_chart only calls its to_json()."""
     import pydeck as pdk
@@ -240,8 +240,8 @@ def _progress(folder):
     n_all = sum(d["bins"] for d in days)
     n_feat = sum(d["features"] for d in days)
     n_zip = sum(d["ecotaxa_zips"] for d in days)
-    out = {1: ("done", f"{plural_bins(n_bins).replace('bin', 'complete bin')} in raw/" + (f", {n_all - n_bins} incomplete" if n_all > n_bins else ""))
-           if n_bins else ("todo", "no IFCB bin in raw/ yet")}
+    out = {1: ("done", f"{plural_bins(n_bins).replace('bin', 'complete bin')} in 01_raw/" + (f", {n_all - n_bins} incomplete" if n_all > n_bins else ""))
+           if n_bins else ("todo", "no IFCB bin in 01_raw/ yet")}
     if not n_bins:
         return out
     stats = known_stats(folder)

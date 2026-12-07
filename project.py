@@ -5,9 +5,26 @@ import json
 import os
 import re
 
-# Layout of Y:\ifcb_snXXX_IDcruise_namecruise, with the WHOI v1.3.1 features folder of the recent cruises
-FEATURES_DIR = "whoi_v4_V131_features"
-STANDARD_DIRS = ["raw", "metadata", "log", FEATURES_DIR, "ecotaxa_import_zip_seastar", "figures"]
+# Folders of a project, numbered so that they show in the order of the processing (Amanda, 2026-12-07). A folder
+# holds what a step reads or writes, its report and its figures; log/ only the progress and logs of the runs.
+RAW = "01_raw"                          # the bins of the IFCB, one folder per day
+RAW_CHECK = "02_raw_check"              # step 2: bin_stats.csv, qc_bins.csv, bins_check_<date>.txt, figures/
+METADATA = "03_metadata"                # the cruise spreadsheet and metadata_ecotaxa.csv/.json (step 3)
+METADATA_CHECK = "04_metadata_check"    # step 3: metadata_check_<date>.txt, figures/
+FEATURES_DIR = "05_features"            # step 4: features/, blobs/, feature_extractor_versions.csv, figures/
+ECOTAXA = "06_ecotaxa"                  # step 5: zips/, tables/
+ZIP_DIR = os.path.join(ECOTAXA, "zips")
+TABLE_DIR = os.path.join(ECOTAXA, "tables")
+BODC = "07_bodc"
+LOG = "log"
+STANDARD_DIRS = [RAW, RAW_CHECK, METADATA, METADATA_CHECK, FEATURES_DIR, ZIP_DIR, BODC, LOG]  # 06_ecotaxa/zips makes 06_ecotaxa
+REPORT_DIRS = {"bins_check": RAW_CHECK, "metadata_check": METADATA_CHECK}
+
+
+def figure_dir(root, name):
+    """Folder of a figure, from its name: the instrument figures with step 2, the sampling ones with step 3."""
+    sub = METADATA_CHECK if name.startswith("sample_") else FEATURES_DIR if name.startswith("blobs_") else RAW_CHECK
+    return os.path.join(root, sub, "figures")
 
 DAY_RE = re.compile(r"D\d{8}")
 BIN_RE = re.compile(r"D\d{8}T\d{6}_IFCB\d+")
@@ -141,9 +158,9 @@ def _files(folder):
 
 
 def raw_bins(root):
-    """{bin name: set of extensions found in raw/}"""
+    """{bin name: set of extensions found in 01_raw/}"""
     bins = {}
-    for f in _files(os.path.join(root, "raw")):
+    for f in _files(os.path.join(root, RAW)):
         m = BIN_RE.search(os.path.basename(f))
         ext = os.path.splitext(f)[1].lower()
         if m and ext in (".hdr", ".adc", ".roi"):
@@ -188,7 +205,7 @@ HDR_ONLY = {"syringe_ml", "alternative", "roi_count"}
 
 
 def bin_stats(root, bins, progress=None):
-    """{bin: STATS_FIELDS values} from the .adc and .hdr files. Kept in log/bin_stats.csv: each bin is read once
+    """{bin: STATS_FIELDS values} from the .adc and .hdr files. Kept in 02_raw_check/bin_stats.csv: each bin is read once
     (again only if it was counted before a field was added), the raw files of a bin do not change.
     progress(done, total) is called after each bin read; saved every 20 bins, so a stopped run loses little."""
     stats = load_stats(root)
@@ -346,7 +363,7 @@ def write_status(path, status, tries=10):
 
 
 def load_stats(root):
-    path = os.path.join(root, "log", STATS_CSV)
+    path = os.path.join(root, RAW_CHECK, STATS_CSV)
     stats = {}
     if os.path.isfile(path):
         with open(path, newline="", encoding="utf-8") as f:
@@ -357,7 +374,7 @@ def load_stats(root):
 
 def save_stats(root, stats):
     """Write every bin of `stats` (merge with load_stats() first to keep the others)."""
-    path = os.path.join(root, "log", STATS_CSV)
+    path = os.path.join(root, RAW_CHECK, STATS_CSV)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -491,8 +508,8 @@ def qc_flag(row):
 
 
 def qc_flags(root):
-    """{bin: worst flag as text} of metadata/qc_bins.csv; {} before the raw data check."""
-    path = os.path.join(root, "metadata", QC_CSV)
+    """{bin: worst flag as text} of 02_raw_check/qc_bins.csv; {} before the raw data check."""
+    path = os.path.join(root, RAW_CHECK, QC_CSV)
     if not os.path.isfile(path):
         return {}
     with open(path, newline="", encoding="utf-8") as f:
@@ -500,7 +517,7 @@ def qc_flags(root):
 
 
 def bad_bins(root):
-    """Bins flagged bad (acq_qc_flag 4) in metadata/qc_bins.csv, sorted: not processed in steps 4 and 5 unless
+    """Bins flagged bad (acq_qc_flag 4) in 02_raw_check/qc_bins.csv, sorted: not processed in steps 4 and 5 unless
     asked (--include-bad, or the box of the app). [] before the raw data check."""
     return sorted(b for b, flag in qc_flags(root).items() if flag == str(4))
 
@@ -512,10 +529,10 @@ def skip_bad(root, bins, include_bad):
 
 
 def write_qc(root, stats, problems):
-    """metadata/qc_bins.csv (the QC_EXPORT columns of qc_rows): put in the EcoTaxa tables, bound per bin. Returns its path.
+    """02_raw_check/qc_bins.csv (the QC_EXPORT columns of qc_rows): put in the EcoTaxa tables, bound per bin. Returns its path.
     Written only when its content changes: a newer file makes the zips look older than the raw data check."""
     rows = [{k: r[k] for k in ["bin"] + QC_EXPORT} for r in qc_rows(stats, problems)]
-    path = os.path.join(root, "metadata", QC_CSV)
+    path = os.path.join(root, RAW_CHECK, QC_CSV)
     text = io.StringIO(newline="")
     w = csv.DictWriter(text, list(rows[0]) if rows else ["bin"])
     w.writeheader()
@@ -537,11 +554,11 @@ def count_sample_columns(root):
     SeaSTAR writes from its options (id, operator, checked by, project, ship, cruise)."""
     names = set()
     try:
-        with open(os.path.join(root, "metadata", "metadata_ecotaxa.json"), encoding="utf-8") as f:
+        with open(os.path.join(root, METADATA, "metadata_ecotaxa.json"), encoding="utf-8") as f:
             names |= {c for c in json.load(f).get("columns", {}) if c.startswith("sample_")}
     except (OSError, ValueError):
         pass
-    path = os.path.join(root, "metadata", QC_CSV)
+    path = os.path.join(root, RAW_CHECK, QC_CSV)
     if os.path.isfile(path):
         with open(path, newline="", encoding="utf-8") as f:
             names |= {c for c in next(csv.reader(f), []) if c.startswith("sample_")}
@@ -549,8 +566,8 @@ def count_sample_columns(root):
 
 
 def qc_bindcols(root):
-    """--bindcol options of the columns of metadata/qc_bins.csv (text for the reasons and the procedure), or []."""
-    path = os.path.join(root, "metadata", QC_CSV)
+    """--bindcol options of the columns of 02_raw_check/qc_bins.csv (text for the reasons and the procedure), or []."""
+    path = os.path.join(root, RAW_CHECK, QC_CSV)
     if not os.path.isfile(path):
         return []
     with open(path, newline="", encoding="utf-8") as f:
@@ -601,9 +618,9 @@ def images_and_blobs(root, bin_name, n=12, seed=0):
 
 
 def raw_bin_paths(root, bins):
-    """{bin: path without extension} for the given bins, from one listing of raw/."""
+    """{bin: path without extension} for the given bins, from one listing of 01_raw/."""
     wanted, out = set(bins), {}
-    for f in _files(os.path.join(root, "raw")):
+    for f in _files(os.path.join(root, RAW)):
         name = os.path.splitext(os.path.basename(f))[0]
         if name in wanted:
             out[name] = os.path.splitext(f)[0]
@@ -636,11 +653,11 @@ def scan_project(root):
         if f.endswith("_features_v4.csv") and _day_of(f):
             day(_day_of(f))["features"] += 1
 
-    for f in _files(os.path.join(root, "ecotaxa_import_zip_seastar")):
+    for f in _files(os.path.join(root, ZIP_DIR)):
         if f.lower().endswith(".zip") and _day_of(f):
             day(_day_of(f))["ecotaxa_zips"] += 1
 
-    meta_dir = os.path.join(root, "metadata")
+    meta_dir = os.path.join(root, METADATA)
     metadata = sorted(os.path.relpath(f, meta_dir).replace("\\", "/") for f in _files(meta_dir) if f.lower().endswith(".csv"))
     info = scan_name(root)
     return {"root": root, "name_info": info, "present": present, "days": dict(sorted(days.items())), "metadata": metadata}
@@ -658,15 +675,15 @@ def day_incomplete(d):
 def last_run(root, job):
     """log/<job>_status.json (job: features or ecotaxa), or None if never run."""
     try:
-        with open(os.path.join(root, "log", f"{job}_status.json"), encoding="utf-8") as f:
+        with open(os.path.join(root, LOG, f"{job}_status.json"), encoding="utf-8") as f:
             return json.load(f)
     except (OSError, ValueError):
         return None
 
 
 def last_report(root, name):
-    """(path, summary line) of the newest log/<name>_<date>.txt (metadata_check or bins_check), or None."""
-    log_dir = os.path.join(root, "log")
+    """(path, summary line) of the newest <name>_<date>.txt (metadata_check or bins_check), or None."""
+    log_dir = os.path.join(root, REPORT_DIRS[name])
     files = sorted(f for f in os.listdir(log_dir) if f.startswith(name + "_") and f.endswith(".txt")) \
         if os.path.isdir(log_dir) else []
     if not files:
@@ -687,7 +704,7 @@ def warnings(root, step):
     bins = raw_bins(root)
     incomplete = sorted(b for b, exts in bins.items() if len(exts) < 3)
     if not bins:
-        return [f"No IFCB bin in {os.path.join(root, 'raw')}: copy the day folders (DYYYYMMDD) of the IFCB into raw/."]
+        return [f"No IFCB bin in {os.path.join(root, RAW)}: copy the day folders (DYYYYMMDD) of the IFCB into 01_raw/."]
     if incomplete:
         out.append(f"{len(incomplete)} bin(s) miss a file (.hdr, .adc or .roi) and are left out: " + _some(
             [f"{b} (no {', '.join(e for e in ('.hdr', '.adc', '.roi') if e not in bins[b])})" for b in incomplete]))
@@ -711,14 +728,14 @@ def warnings(root, step):
                 out.append(f"The last {what} had {len(last['errors'])} failed bin(s): " + _some(last["errors"], 3))
     bad = set(bad_bins(root))
     if bad:
-        out.append(f"{len(bad)} bad bin(s) (flag 4 in metadata/{QC_CSV}) are not processed in steps 4 and 5, unless "
+        out.append(f"{len(bad)} bad bin(s) (flag 4 in {RAW_CHECK}/{QC_CSV}) are not processed in steps 4 and 5, unless "
                    "asked (--include-bad, or the box of the app): " + _some(sorted(bad)))
     if step in ("ecotaxa", "all"):
         without = [b for b in bins_without_features(root) if b not in bad]
         if without:
             out.append(f"{len(without)} bin(s) without features are left out of the EcoTaxa tables: run "
                        "extract_features.py first. " + _some(without))
-        meta_csv = os.path.join(root, "metadata", "metadata_ecotaxa.csv")
+        meta_csv = os.path.join(root, METADATA, "metadata_ecotaxa.csv")
         if not os.path.isfile(meta_csv):
             out.append("No metadata file yet (make_metadata.py): the zips would have no sample metadata.")
         else:
@@ -745,7 +762,7 @@ def warnings(root, step):
                            "anyway, flagged (sample_metadata_flag 3 or 9, sample_metadata_missing): "
                            + _some(gaps + added) + ". Correct the spreadsheet, save step 3 again, then make these "
                            "bins again.")
-        if not os.path.isfile(os.path.join(root, "metadata", QC_CSV)):
+        if not os.path.isfile(os.path.join(root, RAW_CHECK, QC_CSV)):
             out.append("No result of the raw data check yet (step 2, make_figures.py): the zips would have no "
                        "acq_qc_ columns.")
         elif len(qc_bindcols(root)) < len(QC_EXPORT):
@@ -792,18 +809,18 @@ def timeline(root):
     its feature file, the metadata or the raw data check; a spreadsheet changed after the metadata were saved; bins
     added after a step. For the Current status page and project_status.py. Reads the folder listings and two CSVs."""
     bins = complete_bins(root)
-    meta_dir = os.path.join(root, "metadata")
+    meta_dir = os.path.join(root, METADATA)
     feats = _mtimes(os.path.join(root, FEATURES_DIR, "features"), "_features_v4.csv")
-    zips = _mtimes(os.path.join(root, "ecotaxa_import_zip_seastar"), ".zip")
+    zips = _mtimes(os.path.join(root, ZIP_DIR), ".zip")
 
-    def table(name):
-        path = os.path.join(meta_dir, name)
+    def table(name, folder=METADATA):
+        path = os.path.join(root, folder, name)
         if not os.path.isfile(path):
             return None, {}
         with open(path, newline="", encoding="utf-8") as f:
             return os.path.getmtime(path), {r["bin"]: r for r in csv.DictReader(f)}
 
-    qc_t, qc = table(QC_CSV)
+    qc_t, qc = table(QC_CSV, RAW_CHECK)
     meta_t, meta = table("metadata_ecotaxa.csv")
     try:
         with open(os.path.join(meta_dir, "metadata_ecotaxa.json"), encoding="utf-8") as f:
@@ -848,7 +865,7 @@ def timeline(root):
 
 
 def select_bins(root, names):
-    """The complete bins of raw/ named in `names` (bin names, or days DYYYYMMDD for all the bins of a day), sorted,
+    """The complete bins of 01_raw/ named in `names` (bin names, or days DYYYYMMDD for all the bins of a day), sorted,
     and the names that match none, each with the closest bins."""
     import difflib
     bins = complete_bins(root)
@@ -865,7 +882,7 @@ def select_bins(root, names):
 
 def feature_file_problem(root, bin_name, stats=None):
     """Why the feature file of a bin cannot go to EcoTaxa, or None if it looks right: it must have a roi_number
-    column and one row per image (the image count of log/bin_stats.csv, when known). SeaSTAR skips a feature file
+    column and one row per image (the image count of 02_raw_check/bin_stats.csv, when known). SeaSTAR skips a feature file
     without rows and makes the zip anyway, with no features at all."""
     path = feature_file(os.path.join(root, FEATURES_DIR), bin_name)
     try:

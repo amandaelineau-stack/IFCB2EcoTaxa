@@ -85,7 +85,7 @@ def test_build():
     assert columns["sample_metadata_flag"] == "f"
     checks = {p["check"] for p in problems}
     assert any("n/a" in p["detail"] for p in problems)
-    assert "Bin without metadata" in checks and "Bin not in raw/" in checks
+    assert "Bin without metadata" in checks and "Bin not in 01_raw/" in checks
     assert "sample_niskin_date:t:sample_niskin_date" in metadata.bindcol_args(columns)
 
 

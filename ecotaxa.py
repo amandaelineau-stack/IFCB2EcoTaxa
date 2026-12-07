@@ -194,7 +194,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--blobs", action="store_true", required=True,
                         help="add the WHOI blob of each image as a second image of the object (img_rank 1)")
-    parser.add_argument("project", help="IFCB project folder, where whoi_v4_V131_features/blobs/ is")
+    parser.add_argument("project", help="IFCB project folder, where 05_features/blobs/ is")
     parser.add_argument("zips", nargs="+", help="EcoTaxa zips made by SeaSTAR (wildcards allowed)")
     args = parser.parse_args()
     zips = sorted({z for pattern in args.zips for z in (glob.glob(pattern) or [pattern])})

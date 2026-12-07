@@ -4,13 +4,13 @@
                            [--ship SHIP] [--cruise CRUISE] [--blobs] [--workers N] [--bins BIN_OR_DAY ...]
                            [--include-bad] [--tables-only]
 
-Each zip has the images, the WHOI features, the metadata of step 3 (metadata/metadata_ecotaxa.csv) and the
+Each zip has the images, the WHOI features, the metadata of step 3 (03_metadata/metadata_ecotaxa.csv) and the
 feature extractor version; with --blobs, the blob of each image as a second image (img_rank 1).
 Bins that already have their zip are skipped. With --bins, only those bins (or all the bins of a day, e.g.
-D20260729) are made, even if they have their zip: the new zip replaces the old one once complete. Zips: ecotaxa_import_zip_seastar/<cruise name>_<bin>.zip (e.g. pap2025new_D20250810T164958_IFCB225.zip).
-The bad bins of the raw data check (acq_qc_flag 4 in metadata/qc_bins.csv) are left out, unless --include-bad.
+D20260729) are made, even if they have their zip: the new zip replaces the old one once complete. Zips: 06_ecotaxa/zips/<cruise name>_<bin>.zip (e.g. pap2025new_D20250810T164958_IFCB225.zip).
+The bad bins of the raw data check (acq_qc_flag 4 in 02_raw_check/qc_bins.csv) are left out, unless --include-bad.
 With --tables-only, only the EcoTaxa table of each bin, without images and blobs (much faster), in
-ecotaxa_tables_seastar/ecotaxa_<cruise name>_<bin>.tsv: to update the metadata and QC columns of objects already in
+06_ecotaxa/tables/ecotaxa_<cruise name>_<bin>.tsv: to update the metadata and QC columns of objects already in
 EcoTaxa (an import of tables only updates the objects it finds by object_id). The zips are not touched.
 Progress is written to log/ecotaxa_status.json (read by the app) and log/ecotaxa_<date>.log.
 """
@@ -31,8 +31,8 @@ import ecotaxa
 import metadata
 import project
 
-ZIP_DIR = "ecotaxa_import_zip_seastar"
-TABLE_DIR = "ecotaxa_tables_seastar"  # --tables-only
+ZIP_DIR = project.ZIP_DIR
+TABLE_DIR = project.TABLE_DIR  # --tables-only
 
 
 def zip_path(root, bin_name, tables_only=False):
@@ -75,10 +75,10 @@ def one_row_csv(path, folder, name, bin_name, key="bin"):
 
 
 def metadata_csv(root, folder, bin_name):
-    """The metadata row of this bin; a bin added to raw/ after step 3 gets one from the saved choices (date, time and
+    """The metadata row of this bin; a bin added to 01_raw/ after step 3 gets one from the saved choices (date, time and
     the values 'If empty', sample_metadata_flag 9), so that it still gets its EcoTaxa table."""
-    path = one_row_csv(os.path.join(root, "metadata", metadata.OUTPUT_CSV), folder, "metadata.csv", bin_name)
-    choices = metadata.read_choices(os.path.join(root, "metadata"))
+    path = one_row_csv(os.path.join(root, project.METADATA, metadata.OUTPUT_CSV), folder, "metadata.csv", bin_name)
+    choices = metadata.read_choices(os.path.join(root, project.METADATA))
     if path or not choices.get("mapping"):
         return path
     columns, out, _ = metadata.build([], choices.get("bin_column", ""), choices["mapping"], [bin_name],
@@ -102,7 +102,7 @@ def make_one(root, bin_name, raw_path, args, bindcols, stats=None):
         inputs = [raw_path + ext for ext in (".hdr", ".adc", ".roi")]
         inputs.append(project.feature_file(features_dir, bin_name))
         for p in (metadata_csv(root, tmp, bin_name),
-                  one_row_csv(os.path.join(root, "metadata", project.QC_CSV), tmp, "qc.csv", bin_name),
+                  one_row_csv(os.path.join(root, project.RAW_CHECK, project.QC_CSV), tmp, "qc.csv", bin_name),
                   one_row_csv(os.path.join(features_dir, project.VERSIONS_CSV), tmp, "versions.csv", bin_name)):
             if p:
                 inputs.append(p)
@@ -163,7 +163,7 @@ def main():
     if args.bins:
         chosen, unknown = project.select_bins(root, args.bins)
         if unknown:
-            sys.exit("Not a complete bin or day of raw/: " + "; ".join(unknown))
+            sys.exit("Not a complete bin or day of 01_raw/: " + "; ".join(unknown))
         # bad bins first: they have no features on purpose, so they are not reported as "no features yet"
         chosen, bad = project.skip_bad(root, chosen, args.include_bad)
         without = set(project.bins_without_features(root))
@@ -175,8 +175,8 @@ def main():
     os.makedirs(os.path.join(root, TABLE_DIR if args.tables_only else ZIP_DIR), exist_ok=True)
     raw = project.raw_bin_paths(root, todo)
     stats = project.load_stats(root)  # image counts, to check the feature files
-    columns = metadata.read_choices(os.path.join(root, "metadata")).get("columns", {})
-    bindcols = metadata.bindcol_args(columns) if os.path.isfile(os.path.join(root, "metadata", metadata.OUTPUT_CSV)) else []
+    columns = metadata.read_choices(os.path.join(root, project.METADATA)).get("columns", {})
+    bindcols = metadata.bindcol_args(columns) if os.path.isfile(os.path.join(root, project.METADATA, metadata.OUTPUT_CSV)) else []
     bindcols += project.qc_bindcols(root)  # the result of the raw data check, as acq_qc_ columns
     status = {"pid": os.getpid(), "started": datetime.now().isoformat(timespec="seconds"), "workers": args.workers,
               "blobs": args.blobs and not args.tables_only, "tables_only": args.tables_only, "total": len(todo), "done": 0, "errors": [], "finished": None}

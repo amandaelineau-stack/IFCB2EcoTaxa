@@ -2,14 +2,14 @@
 
     python make_figures.py <project folder>
 
-Saves the map and the figures against time, depth (when it varies), longitude and latitude as PNG in figures/
+Saves the map and the figures against time, depth (when it varies), longitude and latitude as PNG in 02_raw_check/figures/ and 04_metadata_check/figures/
 (needs vl-convert-python), and the bins
-that look failed and the gaps in the sampling in log/bins_check_<date>.txt. In each figure, only the bins flagged for
+that look failed and the gaps in the sampling in 02_raw_check/bins_check_<date>.txt. In each figure, only the bins flagged for
 a reason shown by that figure are coloured, and the legend names the reason (the metadata points come from the last
-log/metadata_check_<date>.txt). The instrument values (ROIs and triggers of the .hdr,
+04_metadata_check/metadata_check_<date>.txt). The instrument values (ROIs and triggers of the .hdr,
 humidity) are plotted against time; python show_positions.py <project> <bin> shows the ROI positions of one bin. Uses the image counts of
-log/bin_stats.csv, made during the feature extraction; the bins not counted yet are counted first (their .adc files
-are read once: slow on a network drive). The metadata come from metadata/metadata_ecotaxa.csv (step 3).
+02_raw_check/bin_stats.csv, made during the feature extraction; the bins not counted yet are counted first (their .adc files
+are read once: slow on a network drive). The metadata come from 03_metadata/metadata_ecotaxa.csv (step 3).
 """
 import argparse
 import csv
@@ -29,7 +29,7 @@ def main():
 
     bins = project.complete_bins(root)
     if not bins:
-        sys.exit(f"No complete bin in {os.path.join(root, 'raw')}")
+        sys.exit(f"No complete bin in {os.path.join(root, project.RAW)}")
     known = project.load_stats(root)
     missing = sum(1 for b in bins if not project.stats_complete(known.get(b)))
     if missing:
@@ -37,7 +37,7 @@ def main():
               "normal. Saved every 20 bins: a stopped run goes on from there.", flush=True)
     stats = project.bin_stats(root, bins, progress=project.printer("Reading the raw data"))
 
-    meta_csv = os.path.join(root, "metadata", metadata.OUTPUT_CSV)
+    meta_csv = os.path.join(root, project.METADATA, metadata.OUTPUT_CSV)
     meta_rows = None
     if os.path.isfile(meta_csv):
         with open(meta_csv, newline="", encoding="utf-8") as f:
@@ -50,7 +50,7 @@ def main():
     meta_problems = metadata.read_report(last_metadata[0]) if last_metadata and meta_rows else []
     df, variables, depth = qc.frame(stats, meta_rows, meta_problems + problems)
     saved = qc.save(root, qc.charts(df, variables, depth), df, force=True)
-    report = metadata.write_report(os.path.join(root, "log"), problems, len(bins), "log/bin_stats.csv", "bins_check")
+    report = metadata.write_report(os.path.join(root, project.RAW_CHECK), problems, len(bins), "02_raw_check/bin_stats.csv", "bins_check")
     qc_file = project.write_qc(root, stats, problems)
 
     print(f"{len(bins)} bins, {len(problems)} to look at:")

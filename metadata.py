@@ -3,7 +3,7 @@
 The fields come from metadata_columns.csv: each field fills one or more EcoTaxa columns (depth goes to
 sample_depth_* and object_depth_*) with one type. A spreadsheet column is chosen for each field; a field's
 value can also be a constant, used when the spreadsheet has no value for a bin (e.g. depth 5 m).
-The result, metadata/metadata_ecotaxa.csv, has one row per bin and already the EcoTaxa names and types:
+The result, 03_metadata/metadata_ecotaxa.csv, has one row per bin and already the EcoTaxa names and types:
 SeaSTAR only has to bind each column to itself.
 """
 import csv
@@ -318,16 +318,16 @@ def build(rows, bin_column, mapping, bins, mode="continuous"):
             continue
         by_bin[m.group()] = (i, r)
 
-    # A bin name that is not in raw/ is most often a typo of a bin that has no row: pair them by time
+    # A bin name that is not in 01_raw/ is most often a typo of a bin that has no row: pair them by time
     missing = set(bins) - set(by_bin)
     for b in sorted(set(by_bin) - set(bins)):
         near = nearest_bin(b, missing)
         if near:
             missing.discard(near[0])
-            problem("Bin name typo?", b, f"not in raw/; probably {near[0]} ({near[1]} apart), which has no row. "
+            problem("Bin name typo?", b, f"not in 01_raw/; probably {near[0]} ({near[1]} apart), which has no row. "
                     "Correct the spreadsheet", by_bin[b][0])
         else:
-            problem("Bin not in raw/", b, "no bin of raw/ close in time: left out", by_bin[b][0])
+            problem("Bin not in 01_raw/", b, "no bin of 01_raw/ close in time: left out", by_bin[b][0])
     for b in sorted(missing):
         problem("Bin without metadata", b, "not in the spreadsheet: only the values 'If empty' are used")
 

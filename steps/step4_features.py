@@ -34,7 +34,7 @@ else:
 common.whoi_release_notice()
 st.caption(f"The 30 morphological features of the WHOI MATLAB code, and the blob masks. "
            f"Written to `{project.FEATURES_DIR}/features/<day>/` and `blobs/<day>/`. "
-           "Bins that already have a feature file are skipped. Move the failed bins of step 2 out of `raw/` first.")
+           "Bins that already have a feature file are skipped. Move the failed bins of step 2 out of `01_raw/` first.")
 if common.metadata_rows(folder) is None:  # advised, not required: the extraction is long, better start it on a clean project
     st.info("No metadata saved yet (step 3). Checking them first is advised, so that the long extraction runs on a "
             "clean project, but it is not required.")

@@ -1,4 +1,4 @@
-"""Step 3 on the command line: the sample spreadsheet -> metadata/metadata_ecotaxa.csv, with the checks.
+"""Step 3 on the command line: the sample spreadsheet -> 03_metadata/metadata_ecotaxa.csv, with the checks.
 
     python make_metadata.py <project folder> [<spreadsheet>] [--mode continuous|discrete] [--sheet NAME] [--bin-column COLUMN]
                             [--map FIELD=COLUMN ...] [--default FIELD=VALUE ...] [--add-field ...] [--remove-field FIELD ...] [--check-only]
@@ -11,7 +11,7 @@ Which spreadsheet column fills each field, in this order of priority:
 projects. In continuous mode the fields of discrete samples (Niskin, CTD, station, volumes, concentration factor, net)
 are not asked for: they get "not applicable" (or their value if empty: concentration factor 1). Saved with the choices.
 The columns used are printed, so check them. The points to check are printed and saved in
-log/metadata_check_<date>.txt. With --check-only nothing is written.
+04_metadata_check/metadata_check_<date>.txt. With --check-only nothing is written.
 
 A field that is not in the list yet: --add-field oxygen:sample_oxygen:f:umol/kg:0:500 --map oxygen="O2 (umol/kg)"
 adds it to metadata_columns.csv for every project (and the QC figures plot it if it is a number).
@@ -79,7 +79,7 @@ def main():
     args = parser.parse_args()
 
     root = os.path.abspath(args.project)
-    meta_dir = os.path.join(root, "metadata")
+    meta_dir = os.path.join(root, project.METADATA)
     saved = metadata.read_choices(meta_dir)
     sheet_path = os.path.abspath(args.spreadsheet) if args.spreadsheet else saved.get("source_file")
     if not sheet_path or not os.path.isfile(sheet_path):
@@ -155,7 +155,7 @@ def main():
     if args.check_only:
         return
     metadata.write(meta_dir, out_columns, out, mapping, sheet_path, bin_column, mode)
-    report = metadata.write_report(os.path.join(root, "log"), problems, len(out), sheet_path)
+    report = metadata.write_report(os.path.join(root, project.METADATA_CHECK), problems, len(out), sheet_path)
     print(f"\nWritten: {os.path.join(meta_dir, metadata.OUTPUT_CSV)}\nReport:  {report}")
 
 

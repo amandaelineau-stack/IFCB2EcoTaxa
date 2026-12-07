@@ -4,7 +4,7 @@
 
 The blob is the outline WHOI ifcb-features found in the image: the features are measured on it. Check that it
 covers the particle, not the background or a bubble. Without a bin, the first bin that has blobs is shown and the
-bins with blobs are listed. --seed 1, 2… picks other images. Writes figures/blobs_<bin>_seed<seed>.png.
+bins with blobs are listed. --seed 1, 2… picks other images. Writes 05_features/figures/blobs_<bin>_seed<seed>.png.
 """
 import argparse
 import os
@@ -57,8 +57,9 @@ def main():
     if not args.bin:
         print(f"{len(with_blobs)} bins with blobs, from {with_blobs[0]} to {with_blobs[-1]}. Showing {bin_name}.")
     pairs = project.images_and_blobs(root, bin_name, n=args.n, seed=args.seed)
-    os.makedirs(os.path.join(root, "figures"), exist_ok=True)
-    path = os.path.join(root, "figures", f"blobs_{bin_name}_seed{args.seed}.png")
+    name = f"blobs_{bin_name}_seed{args.seed}.png"
+    os.makedirs(project.figure_dir(root, name), exist_ok=True)
+    path = os.path.join(project.figure_dir(root, name), name)
     sheet(pairs, f"{os.path.basename(root)} - {bin_name} - images above their blobs (seed {args.seed})").save(path)
     print(f"Written: {path}")
     if os.name == "nt" and sys.stdout.isatty():

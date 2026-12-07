@@ -8,6 +8,7 @@ import tempfile
 import openpyxl
 
 import make_bodc
+import project
 
 A, B = "D20250810T164958_IFCB225", "D20250810T171346_IFCB225"
 
@@ -15,20 +16,20 @@ A, B = "D20250810T164958_IFCB225", "D20250810T171346_IFCB225"
 def test_make_bodc():
     with tempfile.TemporaryDirectory() as tmp:
         root = os.path.join(tmp, "ifcb_sn225_t1_test")
-        day = os.path.join(root, "raw", "D20250810")
+        day = os.path.join(root, project.RAW, "D20250810")
         os.makedirs(day)
-        os.makedirs(os.path.join(root, "metadata"))
+        os.makedirs(os.path.join(root, project.METADATA))
         for b in (A, B):
             for ext in (".adc", ".hdr", ".roi"):
                 with open(os.path.join(day, b + ext), "wb") as f:
                     f.write((b + ext).encode())
-        with open(os.path.join(root, "metadata", "metadata_ecotaxa.csv"), "w", encoding="utf-8") as f:
+        with open(os.path.join(root, project.METADATA, "metadata_ecotaxa.csv"), "w", encoding="utf-8") as f:
             f.write(f"bin,object_lat,object_lon,object_depth_min\n{A},48.97,-16.5,30\n")
         run = [sys.executable, make_bodc.__file__, root]
         subprocess.run(run, check=True, capture_output=True)
 
         ref = json.load(open(make_bodc.ref_path(root, A)))
-        assert ref["files"][2] == {"relative_path": f"../../raw/D20250810/{A}.roi",
+        assert ref["files"][2] == {"relative_path": f"../../01_raw/D20250810/{A}.roi",
                                    "sha256": hashlib.sha256((A + ".roi").encode()).hexdigest()}
         wb = openpyxl.load_workbook(make_bodc.xlsx_path(root))
         rows = [r[1:8] for r in wb["Event items"].iter_rows(min_row=4, values_only=True)]

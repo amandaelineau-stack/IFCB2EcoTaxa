@@ -10,7 +10,7 @@ def test_create_and_scan():
     assert project.extractor_name(None) == "whoi_v4"
     with tempfile.TemporaryDirectory() as tmp:
         root = project.create_project(tmp, "ifcb_sn225_ce26008_ar7e")
-        day = os.path.join(root, "raw", "D20260802")
+        day = os.path.join(root, project.RAW, "D20260802")
         os.makedirs(day)
         for ext in (".hdr", ".adc", ".roi"):
             open(os.path.join(day, "D20260802T010203_IFCB225" + ext), "w").close()
@@ -46,7 +46,7 @@ def test_create_and_scan():
                     "triggers": 3, "images_per_trigger": 0.667, "run_time": 1260, "humidity": 95.5, "humidity_alarm": 90,
                     "stream_y_median": 7, "cut_left": 1, "right_edge": 14, "cut_right": 1, "syringe_ml": 5, "alternative": 0, "roi_count": 2}
         assert {k: stats[k] for k in expected} == expected, stats
-        assert os.path.isfile(os.path.join(root, "log", project.STATS_CSV))
+        assert os.path.isfile(os.path.join(root, project.RAW_CHECK, project.STATS_CSV))
         assert project.load_stats(root)["D20260802T010203_IFCB225"] == stats  # saved and read back
         assert [r["x"] for r in project.roi_positions(root, "D20260802T010203_IFCB225")] == [0, 2]
         old = {k: v for k, v in stats.items() if k != "syringe_ml"}  # counted before syringe_ml: only the .hdr is read
@@ -144,7 +144,7 @@ def test_warnings():
     with tempfile.TemporaryDirectory() as tmp:
         root = project.create_project(tmp, "ifcb_sn225_ce26008_ar7e")
         assert project.warnings(root, "all")[0].startswith("No IFCB bin")
-        day = os.path.join(root, "raw", "D20260802")
+        day = os.path.join(root, project.RAW, "D20260802")
         os.makedirs(day)
         for ext in (".hdr", ".adc", ".roi"):
             open(os.path.join(day, "D20260802T010203_IFCB225" + ext), "w").close()
@@ -158,7 +158,7 @@ def test_warnings():
         w = project.warnings(root, "ecotaxa")
         assert any("1 bin(s) without features" in x for x in w) and any("No metadata file" in x for x in w)
         assert any("No metadata check yet" in x for x in w), w
-        with open(os.path.join(root, "log", "bins_check_20261119_100000.txt"), "w") as f:
+        with open(os.path.join(root, project.RAW_CHECK, "bins_check_20261119_100000.txt"), "w") as f:
             f.write("Bins check\nFrom: x\n9 bins, 0 point(s) to check\n")
         assert not any("bins check" in x for x in project.warnings(root, "ecotaxa"))
 
@@ -167,19 +167,19 @@ def test_timeline():
     with tempfile.TemporaryDirectory() as tmp:
         root = project.create_project(tmp, "ifcb_sn225_ce26008_ar7e")
         bins = ["D20260802T010000_IFCB225", "D20260802T020000_IFCB225"]
-        os.makedirs(os.path.join(root, "raw", "D20260802"))
+        os.makedirs(os.path.join(root, project.RAW, "D20260802"))
         for b in bins:
             for ext in (".hdr", ".adc", ".roi"):
-                open(os.path.join(root, "raw", "D20260802", b + ext), "w").close()
+                open(os.path.join(root, project.RAW, "D20260802", b + ext), "w").close()
             feat = project.feature_file(os.path.join(root, project.FEATURES_DIR), b)
             os.makedirs(os.path.dirname(feat), exist_ok=True)
             open(feat, "w").close()
             os.utime(feat, (1e9, 1e9))
-            open(os.path.join(root, "ecotaxa_import_zip_seastar", f"AR7E_{b}.zip"), "w").close()
+            open(os.path.join(root, project.ZIP_DIR, f"AR7E_{b}.zip"), "w").close()
         assert project.timeline(root)["order"] == []
-        with open(os.path.join(root, "metadata", "metadata_ecotaxa.csv"), "w") as f:
+        with open(os.path.join(root, project.METADATA, "metadata_ecotaxa.csv"), "w") as f:
             f.write(f"bin,sample_metadata_flag\n{bins[0]},9\n")
-        os.utime(os.path.join(root, "metadata", "metadata_ecotaxa.csv"), (2e9, 2e9))
+        os.utime(os.path.join(root, project.METADATA, "metadata_ecotaxa.csv"), (2e9, 2e9))
         t = project.timeline(root)  # metadata saved after the zips, and without the second bin
         assert (t["bins"], t["features"], t["zips"], t["metadata_flagged"]) == (2, 2, 2, 2), t
         assert len(t["order"]) == 2 and "older than the metadata" in t["order"][1], t["order"]

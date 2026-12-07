@@ -10,21 +10,21 @@ import qc
 
 st.header("2 · Raw data check")
 folder = common.current_project()
-st.caption("Before extracting the features, look for the bins that failed: they can be moved out of `raw/` (e.g. to "
+st.caption("Before extracting the features, look for the bins that failed: they can be moved out of `01_raw/` (e.g. to "
            "`Failed_acquisitions_rawdata`) so that no time is spent on them. Everything here comes from the `.adc` and "
            "`.hdr` files: particle concentration = ROIs / volume analysed (0.25 mL/min × (runTime − inhibitTime)); "
            "the position of each ROI in the camera field shows the stream of particles.")
 
 bins = common.complete_bins(str(folder))
 if not bins:
-    st.info("No complete bin in `raw/` yet (step 1).")
+    st.info("No complete bin in `01_raw/` yet (step 1).")
     st.stop()
 known = common.known_stats(folder)
 todo = [b for b in bins if b not in known]
 if todo and not st.session_state.get(f"count_{folder}"):
     st.info(f"{len(todo)} bin(s) are not read yet, or were read before the instrument values were added. This reads "
             "their `.adc` and `.hdr` files once (about 25 s per bin on a slow network drive), then the values are kept "
-            "in `log/bin_stats.csv`. The feature extraction also reads them.")
+            "in `02_raw_check/bin_stats.csv`. The feature extraction also reads them.")
     if st.button("Read the raw data", type="primary"):
         st.session_state[f"count_{folder}"] = True
         st.rerun()
@@ -56,7 +56,7 @@ bad = [r for r in rows if r["acq_qc_flag"] in (3, 4)]
 gaps = [p for p in bin_problems if p["check"] == "Gap in the sampling"]
 if bad:
     st.warning(f"**{len(bad)} bad bin(s)** (flag 4) out of {len(rows)}. "
-               "Failed acquisitions can be moved out of `raw/` before the features; then **Rescan**.")
+               "Failed acquisitions can be moved out of `01_raw/` before the features; then **Rescan**.")
 else:
     st.success(f"No bin to look at among the {len(rows)} bins.")
 show_all = st.toggle("Show every bin", value=not bad, key=f"qc_all_{folder}")
@@ -73,7 +73,7 @@ if shown:
 st.caption("One row per bin, one column per value measured: **red** = bad (flag 4), grey = not checked (flag 9); "
            "*Flag* is the worst of the bin (1 = good). Only the run time and roiCount / triggerCount are checked, the "
            "other values have no flag (the NOC IFCB QC procedure is in development). Flags of the IODE scale, "
-           f"used by BODC. The checks with a flag are saved in `metadata/{project.QC_CSV}` and put in the EcoTaxa tables "
+           f"used by BODC. The checks with a flag are saved in `{project.RAW_CHECK}/{project.QC_CSV}` and put in the EcoTaxa tables "
            "(step 5) as acquisition columns (one EcoTaxa acquisition per bin): the volume analysed, the run time "
            "(`acq_qc_run_time_s`), each flag (`…_flag`; images per trigger = `acq_roi_count` / `acq_trigger_count` of the "
            "same table, so its flag only), the worst flag (`acq_qc_flag`), the reasons (`acq_qc_flag_causes`) and the procedure, "
@@ -95,7 +95,7 @@ would look good). The NOC IFCB QC procedure, in development, will add more.
   `altSyringeSampleVolume` when `sampleType` is Alternative (600 s for 5 mL, 300 s for 2.5 mL).
 - **Few images per trigger** (bad, flag 4): `roiCount` / `triggerCount` of the `.hdr` under 0.85, i.e. more than
   15 % fewer ROIs than triggers, ROIs lost.
-- **Gap in the sampling**: no bin for a long time (instrument stopped, or bins missing from `raw/`); not a flag, and
+- **Gap in the sampling**: no bin for a long time (instrument stopped, or bins missing from `01_raw/`); not a flag, and
   meaningless for discrete samples (e.g. Niskin bottles analysed in batches).
 - The other values (ROIs, volume, humidity) are given without a flag, and the ROI x / ROI y plot below shows the
   flow of each bin. The cut images and the position and width of the stream are not shown: their calculation is not

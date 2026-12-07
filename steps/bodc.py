@@ -16,7 +16,7 @@ root = str(folder)
 st.caption(f"For the British Oceanographic Data Centre, in `{make_bodc.BODC_DIR}/`: the iFDO spreadsheet (FAIR digital "
            "objects for images: one header for the project, one row per bin) and `refs/<bin>.json` per bin, with a "
            "UUID and the SHA-256 of its .adc, .hdr and .roi. Positions and depths come from step 3.")
-if not (folder / "metadata" / "metadata_ecotaxa.csv").is_file():
+if not (folder / project.METADATA / "metadata_ecotaxa.csv").is_file():
     st.warning("No metadata yet (step 3): the bins will have no latitude, longitude or altitude.")
 
 

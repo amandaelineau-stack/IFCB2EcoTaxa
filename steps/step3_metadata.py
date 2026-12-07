@@ -1,5 +1,5 @@
 """Step 3: the sample metadata (spreadsheet → EcoTaxa columns of metadata_columns.csv), their checks, and the map and
-figures of the environmental values, before the EcoTaxa tables. The figures are saved as PNG in figures/."""
+figures of the environmental values, before the EcoTaxa tables. The figures are saved as PNG in 04_metadata_check/figures/."""
 import re
 from pathlib import Path
 
@@ -22,7 +22,7 @@ def browse_file(key):
     root = tk.Tk()
     root.withdraw()
     root.wm_attributes("-topmost", 1)
-    start = st.session_state.get(key) or str(folder / "metadata")
+    start = st.session_state.get(key) or str(folder / project.METADATA)
     path = filedialog.askopenfilename(initialdir=str(Path(start).parent) if Path(start).is_file() else start,
                                       parent=root, title="Choose the spreadsheet of the sample metadata",
                                       filetypes=[("Spreadsheets", "*.csv *.xlsx *.xlsm"), ("All files", "*.*")])
@@ -47,7 +47,7 @@ st.caption("Choose the spreadsheet of the samples (CSV or Excel), then which of 
            "`sample_date` / `sample_time` (and `object_date` / `object_time`, written by SeaSTAR) are the time "
            "the IFCB analysed the sample, from the bin name.")
 
-meta_dir = folder / "metadata"
+meta_dir = folder / project.METADATA
 saved = metadata.read_choices(meta_dir)
 if st.session_state.get("meta_project") != str(folder):  # another project: show its own spreadsheet
     st.session_state["meta_project"] = str(folder)
@@ -61,7 +61,7 @@ c1.text_input(f":green[✅ **Metadata spreadsheet** · found]" if ok else ":red[
 c2.button("Browse…", key="b_meta_file", on_click=browse_file, args=("meta_file",), width="stretch")
 if saved:
     st.caption(f"Metadata last saved {saved['written'].replace('T', ' ')}: "
-               f"`metadata/{metadata.OUTPUT_CSV}` ({len(saved['columns'])} columns).")
+               f"`03_metadata/{metadata.OUTPUT_CSV}` ({len(saved['columns'])} columns).")
 
 meta_rows, meta_problems = common.metadata_rows(folder), common.saved_metadata_problems(folder)
 if ok:
@@ -216,13 +216,13 @@ if ok:
     with st.expander("Preview of the metadata"):
         st.dataframe(pd.DataFrame(out[:200]), width="stretch", hide_index=True)
     if st.button("Save the metadata for the EcoTaxa tables", type="primary", disabled=not out,
-                 help=f"Writes metadata/{metadata.OUTPUT_CSV}, used by step 5. Nothing is saved before this click: "
+                 help=f"Writes 03_metadata/{metadata.OUTPUT_CSV}, used by step 5. Nothing is saved before this click: "
                       "click again after correcting the spreadsheet, then make the zips of the corrected bins again."):
         metadata.write(meta_dir, out_columns, out, mapping, str(sheet_path), bin_column, mode)
-        report = metadata.write_report(str(folder / "log"), problems, len(out), str(sheet_path))
+        report = metadata.write_report(str(folder / project.METADATA_CHECK), problems, len(out), str(sheet_path))
         common.progress.clear()
-        st.success(f"Saved: `metadata/{metadata.OUTPUT_CSV}`, {len(out)} bins, {len(out_columns) - 1} columns, used by "
-                   f"step 5. Check report: `log/{Path(report).name}`.")
+        st.success(f"Saved: `03_metadata/{metadata.OUTPUT_CSV}`, {len(out)} bins, {len(out_columns) - 1} columns, used by "
+                   f"step 5. Check report: `{project.METADATA_CHECK}/{Path(report).name}`.")
     meta_rows, meta_problems = out, problems
 
 with st.expander("✏️ Edit the list of EcoTaxa columns"):
@@ -322,12 +322,12 @@ for c, title, by_depth in variables:
             st.altair_chart(chart, width="content")  # its own row, at its fixed size (true proportions)
 with st.expander("Table of the values plotted"):
     st.dataframe(df, width="stretch", hide_index=True)
-try:  # every figure of steps 2 and 3 as PNG in figures/, written again only when the data change
-    with st.spinner("Saving the figures in figures/ (up to a minute when the data changed, this is normal)…",
+try:  # every figure of steps 2 and 3 as PNG in the figures/ folder of their step, written again only when the data change
+    with st.spinner("Saving the figures (up to a minute when the data changed, this is normal)…",
                     show_time=True):
         saved_figures = qc.save(folder, figures, df)
-    st.caption(f"The figures of steps 2 and 3 are saved as PNG in `figures/` ({len(saved_figures['files'])} files, "
+    st.caption(f"The figures of steps 2 and 3 are saved as PNG in `02_raw_check/figures/` and `04_metadata_check/figures/` ({len(saved_figures['files'])} files, "
                f"{saved_figures['saved'].replace('T', ' ')}).")
 except Exception as e:  # e.g. vl-convert not installed yet: the page still works
-    st.caption(f":orange[The figures could not be saved in figures/: {e}]")
+    st.caption(f":orange[The figures could not be saved: {e}]")
 st.page_link(common.STEP_PAGES[4], label="Next: 4 · Blobs and features extraction", icon="➡️")

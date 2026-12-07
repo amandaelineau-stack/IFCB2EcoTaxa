@@ -394,7 +394,7 @@ MAP_FIGURE = "sample_qc_map.png"
 
 
 def figure_name(column, against):
-    """File name of a figure in figures/ (Amanda, 2026-11-24): sample_qc_… for the sampling metadata (columns sample_
+    """File name of a figure in 02_raw_check/figures/ or 04_metadata_check/figures/ (Amanda, 2026-11-24): sample_qc_… for the sampling metadata (columns sample_
     and object_ of step 3), acquisition_qc_… for the values of the IFCB itself (concentration, ROIs, triggers,
     humidity). E.g. sample_qc_salinity_pss_time.png, acquisition_qc_rois_per_ml_time.png."""
     if column.startswith(("sample_", "object_")):
@@ -403,7 +403,7 @@ def figure_name(column, against):
 
 
 def charts(df, variables, depth):
-    """{file name in figures/: (title, Altair chart)}: the map, then each variable against time (and depth)."""
+    """{file name of the figure: (title, Altair chart)}: the map, then each variable against time (and depth)."""
     import altair as alt
     tooltip = ["bin", alt.Tooltip("time:T", format="%Y-%m-%d %H:%M"), alt.Tooltip("rois_per_ml:Q", format=".0f"),
                "rois", alt.Tooltip("ml_analyzed:Q", format=".2f"), "to check"]
@@ -480,9 +480,9 @@ def roi_chart(rois, frame_right):
 
 
 def save(folder, figures, df, force=False):
-    """Save the figures as PNG in <folder>/figures/, unless the same data were already saved (force: always).
-    Returns {"signature", "saved", "files"}. Needs vl-convert-python."""
-    fig_dir = Path(folder) / "figures"
+    """Save the figures as PNG in the figures/ folder of their step (project.figure_dir), unless the same data were
+    already saved (force: always). Returns {"signature", "saved", "files"}. Needs vl-convert-python."""
+    fig_dir = Path(folder) / project.LOG  # the signature of the figures saved
     signature = hashlib.sha1((df.to_csv() + ",".join(sorted(figures))).encode()).hexdigest()
     try:
         saved = json.loads((fig_dir / "qc_figures.json").read_text(encoding="utf-8"))
@@ -491,9 +491,11 @@ def save(folder, figures, df, force=False):
     if force or saved.get("signature") != signature:
         fig_dir.mkdir(exist_ok=True)
         for old in set(saved.get("files", [])) - set(figures):  # our own older figures, e.g. the qc_*.png names
-            (fig_dir / old).unlink(missing_ok=True)
+            (Path(project.figure_dir(folder, old)) / old).unlink(missing_ok=True)
         for name, (title, chart) in figures.items():
-            chart.properties(width=700, title=f"{Path(folder).name} · {title}").save(str(fig_dir / name), scale_factor=2)
+            out = Path(project.figure_dir(folder, name))
+            out.mkdir(parents=True, exist_ok=True)
+            chart.properties(width=700, title=f"{Path(folder).name} · {title}").save(str(out / name), scale_factor=2)
         saved = {"signature": signature, "saved": datetime.now().isoformat(timespec="seconds"), "files": sorted(figures)}
         (fig_dir / "qc_figures.json").write_text(json.dumps(saved, indent=1), encoding="utf-8")
     return saved

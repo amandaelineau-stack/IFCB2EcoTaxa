@@ -73,7 +73,7 @@ if st.session_state["created_note"]:
 if not folder or not folder.is_dir():
     st.stop()
 
-st.button("Rescan the project", on_click=common.rescan, help="Read the folders again, e.g. after copying new data into raw/")
+st.button("Rescan the project", on_click=common.rescan, help="Read the folders again, e.g. after copying new data into 01_raw/")
 s = common.scan_project(str(folder))
 missing = [d for d, ok in s["present"].items() if not ok]
 if missing:
@@ -114,6 +114,6 @@ if len(days):
     st.dataframe(days.style.apply(lambda r: ["background-color: rgba(230,160,40,.18)" if r.name in todo.index else ""] * len(r),
                                   axis=1), width="stretch")
 else:
-    st.info("No IFCB bin found in raw/ yet. Copy the day folders (DYYYYMMDD) of the IFCB into raw/.")
+    st.info("No IFCB bin found in 01_raw/ yet. Copy the day folders (DYYYYMMDD) of the IFCB into 01_raw/.")
 
 st.markdown("**Metadata files:** " + (", ".join(f"`{m}`" for m in s["metadata"]) or "none yet"))
