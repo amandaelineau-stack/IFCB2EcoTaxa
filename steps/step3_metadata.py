@@ -296,7 +296,7 @@ flags = qc.flag_chart(df)
 if flags is not None:
     st.altair_chart(flags, width="content")
 st.markdown(" · ".join(f"**{s}**: {n} bin{'s' if n > 1 else ''}" for s, n in counts.items()))
-st.caption("🔴 bad run of the raw data check (step 2, flag 4) · 🟠 metadata missing or out of range "
+st.caption("🔴 bad run of the raw data QC (step 2, flag 4) · 🟠 metadata missing or out of range "
            "(`sample_metadata_flag` 9 or 3), or a position to check · 🔵 nothing to report. Hover a point for its "
            "reasons. Bin-name typos and bins without metadata are in the tables above only. The positions are the "
            "columns chosen above (e.g. lat_corrected): the IFCB records none.")

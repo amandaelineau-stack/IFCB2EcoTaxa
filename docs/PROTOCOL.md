@@ -395,7 +395,7 @@ python project_status.py Y:\ifcb_sn225_jc278_pap2025new
 python project_status.py Y:\ifcb_sn225_jc278_pap2025new Y:\ifcb_sn225_ce26008_ar7e
 ```
 
-- Then the date of each step (raw data check, features, metadata, EcoTaxa tables) and the steps done out of order: EcoTaxa zips older than their feature file, the metadata or the raw data check, a spreadsheet changed after the metadata were saved, bins added after a step (the Current status page of the app).
+- Then the date of each step (raw data QC, features, metadata, EcoTaxa tables) and the steps done out of order: EcoTaxa zips older than their feature file, the metadata or the raw data QC, a spreadsheet changed after the metadata were saved, bins added after a step (the Current status page of the app).
 
 - Writes nothing. Prints, per day, the bins in `01_raw/`, the complete bins (`.hdr` + `.adc` + `.roi`), the feature
   files and the EcoTaxa zips; days where they differ are marked with `<` (the table of step 1 in the app).
@@ -578,7 +578,7 @@ files.
 | `log/features_<date>.log`, `log/features_status.json` | step 4 | each bin done or failed |
 | `02_raw_qc/bins_values.csv` | step 2 (or 3) | images, mL analysed and concentration per bin |
 | `03_metadata/metadata_ecotaxa.csv` / `.json` | step 3 | metadata with the EcoTaxa names, types and choices |
-| `02_raw_qc/bins_flags.csv` | step 2 | the result of the raw data check per bin, put in the EcoTaxa tables (`acq_qc_` columns) |
+| `02_raw_qc/bins_flags.csv` | step 2 | the result of the raw data QC per bin, put in the EcoTaxa tables (`acq_qc_` columns) |
 | `04_sampling_metadata_qc/sampling_metadata_qc_report_<date>.txt` | step 3 | the points to check, with their spreadsheet rows |
 | `04_sampling_metadata_qc/figures/sampling_metadata_*.png`, `02_raw_qc/figures/bins_*.png` | steps 2 and 3 | the sampling metadata figures (map, environmental values) and the acquisition figures (concentration, ROIs, triggers, humidity); the older `qc_*.png` are removed when they are made again |
 | `05_blobs_features/figures/blobs_<bin>_seed<n>.png` | `show_blobs.py` | images above their blobs |

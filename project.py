@@ -426,7 +426,7 @@ def check_bins(stats, bin_time):
     return problems
 
 
-# The result of the raw data check for EcoTaxa (option B chosen by Amanda, 2026-11-19): one row per bin with the
+# The result of the raw data QC for EcoTaxa (option B chosen by Amanda, 2026-11-19): one row per bin with the
 # values measured and the reasons, in metadata/, joined to the EcoTaxa tables as sample columns. A later QC procedure
 # (Emilie's) can write the same file: the EcoTaxa step only reads it.
 QC_CSV = "bins_flags.csv"
@@ -508,7 +508,7 @@ def qc_flag(row):
 
 
 def qc_flags(root):
-    """{bin: worst flag as text} of 02_raw_qc/bins_flags.csv; {} before the raw data check."""
+    """{bin: worst flag as text} of 02_raw_qc/bins_flags.csv; {} before the raw data QC."""
     path = os.path.join(root, RAW_CHECK, QC_CSV)
     if not os.path.isfile(path):
         return {}
@@ -518,7 +518,7 @@ def qc_flags(root):
 
 def bad_bins(root):
     """Bins flagged bad (acq_qc_flag 4) in 02_raw_qc/bins_flags.csv, sorted: not processed in steps 4 and 5 unless
-    asked (--include-bad, or the box of the app). [] before the raw data check."""
+    asked (--include-bad, or the box of the app). [] before the raw data QC."""
     return sorted(b for b, flag in qc_flags(root).items() if flag == str(4))
 
 
@@ -530,7 +530,7 @@ def skip_bad(root, bins, include_bad):
 
 def write_qc(root, stats, problems):
     """02_raw_qc/bins_flags.csv (the QC_EXPORT columns of qc_rows): put in the EcoTaxa tables, bound per bin. Returns its path.
-    Written only when its content changes: a newer file makes the zips look older than the raw data check."""
+    Written only when its content changes: a newer file makes the zips look older than the raw data QC."""
     rows = [{k: r[k] for k in ["bin"] + QC_EXPORT} for r in qc_rows(stats, problems)]
     path = os.path.join(root, RAW_CHECK, QC_CSV)
     text = io.StringIO(newline="")
@@ -763,10 +763,10 @@ def warnings(root, step):
                            + _some(gaps + added) + ". Correct the spreadsheet, save step 3 again, then make these "
                            "bins again.")
         if not os.path.isfile(os.path.join(root, RAW_CHECK, QC_CSV)):
-            out.append("No result of the raw data check yet (step 2, make_figures.py): the zips would have no "
+            out.append("No result of the raw data QC yet (step 2, make_figures.py): the zips would have no "
                        "acq_qc_ columns.")
         elif len(qc_bindcols(root)) < len(QC_EXPORT):
-            out.append("The result of the raw data check was saved in an older format (before 2026-12-07): open step 2 "
+            out.append("The result of the raw data QC was saved in an older format (before 2026-12-07): open step 2 "
                        "again (or run make_figures.py) to write the current acq_qc_ columns.")
         n = count_sample_columns(root)
         if n > SAMPLE_COLUMNS_MAX:
@@ -806,7 +806,7 @@ def _when(t):
 
 def timeline(root):
     """Where a project stands, with the date of each step, and the steps done out of order: an EcoTaxa zip older than
-    its feature file, the metadata or the raw data check; a spreadsheet changed after the metadata were saved; bins
+    its feature file, the metadata or the raw data QC; a spreadsheet changed after the metadata were saved; bins
     added after a step. For the Current status page and project_status.py. Reads the folder listings and two CSVs."""
     bins = complete_bins(root)
     meta_dir = os.path.join(root, METADATA)
@@ -830,7 +830,7 @@ def timeline(root):
     sheet_t = os.path.getmtime(sheet) if sheet and os.path.isfile(sheet) else None
 
     order = []
-    for t, done, what in ((qc_t, qc, "the raw data check: open step 2 again"),
+    for t, done, what in ((qc_t, qc, "the raw data QC: open step 2 again"),
                           (meta_t, meta, "the metadata were saved: save step 3 again")):
         added = [b for b in bins if b not in done]
         if t and added:
@@ -840,7 +840,7 @@ def timeline(root):
                      f"were saved ({_when(meta_t)}): save step 3 again, then make the EcoTaxa tables again.")
     made = [b for b in bins if b in zips]
     for what, t_of in (("its feature file", feats.get), ("the metadata", lambda b: meta_t),
-                       ("the raw data check", lambda b: qc_t)):
+                       ("the raw data QC", lambda b: qc_t)):
         old = [b for b in made if t_of(b) and zips[b] < t_of(b)]
         if old:
             order.append(f"{len(old)} EcoTaxa zip(s) older than {what}: make them again (step 5, chosen bins): "

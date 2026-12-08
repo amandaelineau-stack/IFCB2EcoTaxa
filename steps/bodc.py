@@ -97,7 +97,7 @@ def bodc_panel():
         st.caption("Choose days or bins: they are read and hashed again (their UUID is kept).")
         return
     st.markdown(f"**{n} bin{'s' if n != 1 else ''}** to read and hash" + (f" ({len(done)} up to date)" if done else "")
-                + ". Every file is read in full: on Y:\\ count about the time of the raw data check. "
+                + ". Every file is read in full: on Y:\\ count about the time of the raw data QC. "
                   "At the end the spreadsheet is written again, with every bin and the header saved above.")
     st.button("Write the BODC files" if n else "Write the spreadsheet again", type="primary",
               on_click=start_bodc, args=(n, names, include_bad))

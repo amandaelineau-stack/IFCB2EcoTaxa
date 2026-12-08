@@ -144,7 +144,7 @@ def bin_choice(folder, key, todo, new_label):
     done. The bad bins of step 2 (flag 4) are left out unless the box is checked (--include-bad)."""
     radio = st.container()
     bad = set(project.bad_bins(str(folder)))
-    include = st.checkbox(f"Include the bad bins ({len(bad)} with flag 4 in the raw data check)", value=False,
+    include = st.checkbox(f"Include the bad bins ({len(bad)} with flag 4 in the raw data QC)", value=False,
                           key=f"{key}_bad_{folder}", disabled=not bad,
                           help="Bins flagged bad in step 2 (incomplete run, images lost) are not processed by default: "
                                "see the table of step 2 for their reasons.")
@@ -179,7 +179,7 @@ def metadata_rows(root):
 
 
 def saved_metadata_problems(root):
-    """The points of the last metadata check (the report written with the metadata file of step 3)."""
+    """The points of the last sampling metadata QC (the report written with the metadata file of step 3)."""
     report = project.last_report(str(root), "sampling_metadata_qc_report")
     return metadata.read_report(report[0]) if report and metadata_rows(root) is not None else []
 
@@ -214,14 +214,14 @@ def flag_map(df):
     deck = pdk.Deck(tooltip={"html": "<b>{bin}</b><br/>{status}<br/>lat {lat}, lon {lon}<br/>{reasons}"})
     deck.to_json = lambda: json.dumps(spec)
     st.pydeck_chart(deck)
-    st.caption(" · ".join(f"{s}: {n}" for s, n in counts.items()) + ". 🔴 bad run of the raw data check (flag 4) · "
+    st.caption(" · ".join(f"{s}: {n}" for s, n in counts.items()) + ". 🔴 bad run of the raw data QC (flag 4) · "
                "🟠 metadata missing or out of range (`sample_metadata_flag` 9 or 3), or a position to check · 🔵 nothing "
                "to report. Mouse wheel to zoom, drag to move, hover a point for its reasons. The positions come from "
                "the metadata of step 3 (the columns chosen there, e.g. lat_corrected): the IFCB records none.")
 
 
 def flagged_bins(root):
-    """{bin: [reasons]} of the last metadata check and of the bin checks: what is still to check before EcoTaxa."""
+    """{bin: [reasons]} of the last sampling metadata QC and of the bin checks: what is still to check before EcoTaxa."""
     stats = known_stats(root)
     problems = saved_metadata_problems(root) + (project.check_bins(stats, metadata.bin_time) if stats else [])
     out = {}

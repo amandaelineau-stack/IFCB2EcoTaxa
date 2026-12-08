@@ -108,7 +108,7 @@ def colour(values):
                                        symbolSize=60) if reasons else None)
 
 
-BAD = "#c62828"  # red: a bad bin of the raw data check (flag 4)
+BAD = "#c62828"  # red: a bad bin of the raw data QC (flag 4)
 STATUSES = [("bad run (flag 4)", BAD), ("metadata to check", TO_CHECK), ("nothing to report", SERIES)]
 BAD_RUN = ("Incomplete run", "Few images per trigger")  # the checks of step 2 that flag a bin 4
 WORLD = Path(__file__).with_name("land-50m.json")  # Natural Earth 1:50m land (public domain), via world-atlas (ISC)

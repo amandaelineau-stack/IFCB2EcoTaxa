@@ -35,7 +35,7 @@ def create_missing():
 
 st.title("IFCB → EcoTaxa pipeline")
 st.caption("Prepares the images and measurements of an Imaging FlowCytobot (IFCB) cruise for EcoTaxa, in five steps "
-           "(menu on the left): project folders, a check of the raw data, features, metadata and EcoTaxa import "
+           "(menu on the left): project folders, a QC of the raw data, features, metadata and EcoTaxa import "
            "files. Everything runs on this computer.")
 
 for k, v in (("mode", OPEN), ("project", ""), ("parent", DEFAULT_PARENT), ("serial", ""), ("cruise_id", ""),
