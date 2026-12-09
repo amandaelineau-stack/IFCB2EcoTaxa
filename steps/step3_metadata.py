@@ -43,7 +43,7 @@ def sheet_names(path, mtime):
 
 st.caption("Four blocks, in order: **A** your spreadsheet (the source, never changed), **B** which of its columns "
            "fills each EcoTaxa column (the EcoTaxa names come from one list shared by all the projects, so every cruise "
-           "gets the same columns), **C** the checks, **D** the preview of the EcoTaxa metadata table: look at it, then "
+           "gets the same columns), **C** the checks, **D** the preview of the metadata of the final EcoTaxa table: look at it, then "
            "save. `sample_date` / `sample_time` (and `object_date` / `object_time`, written by SeaSTAR) are the time the "
            "IFCB analysed the sample, from the bin name.")
 
@@ -268,7 +268,7 @@ if ok:
 
     # ======================================== D · preview of what will be written, then save
     with st.container(border=True):
-        st.subheader("👀 D · Preview of the EcoTaxa metadata table")
+        st.subheader("D · Preview of the metadata of the final EcoTaxa table")
         st.info(f"**Look at it before saving**: this is what goes into the EcoTaxa tables of step 5, "
                     f"**{len(out)} bins × {len(out_columns) - 1} columns**"
                     + (f" (the first {PREVIEW} rows shown)" if len(out) > PREVIEW else "")
