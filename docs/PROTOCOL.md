@@ -6,7 +6,7 @@ EcoTaxa, at the National Oceanography Centre. It covers the two ways of working:
 - **the app** (Windows, in the web browser): every step, with the checks and the figures;
 - **the command line** (Python): every step too, with the same checks and figures, for scripts or for a remote machine.
 
-Tools: the IFCB → EcoTaxa app ([amandaelineau-stack/IFCB_EcoTaxa_pipeline](https://github.com/amandaelineau-stack/IFCB_EcoTaxa_pipeline)),
+Tools: the IFCB → EcoTaxa app ([amandaelineau-stack/IFCB2EcoTaxa](https://github.com/amandaelineau-stack/IFCB2EcoTaxa)),
 [WHOI ifcb-features](https://github.com/WHOIGit/ifcb-features) v1.3.1 for the features, and SeaSTAR
 ([NOC-OI/seastar](https://github.com/NOC-OI/seastar); the branch of pull request #22 until it is released) for
 the EcoTaxa tables.
@@ -126,20 +126,20 @@ three files. Failed acquisitions and bead runs should be moved out of `01_raw/` 
 ### App (Windows)
 
 1. Install [git](https://git-scm.com) and Python 3.10 or newer (or Miniconda).
-2. Get the code: `git clone https://github.com/amandaelineau-stack/IFCB_EcoTaxa_pipeline.git`.
-3. Double-click `IFCB_EcoTaxa_pipeline\create_shortcut.bat` once: an **IFCB2EcoTaxa** shortcut appears on the desktop.
+2. Get the code: `git clone https://github.com/amandaelineau-stack/IFCB2EcoTaxa.git`.
+3. Double-click `IFCB2EcoTaxa\create_shortcut.bat` once: an **IFCB2EcoTaxa** shortcut appears on the desktop.
 4. Start the app from the shortcut. On the first start, the launcher installs the requirements (a few minutes).
    Keep the black window open while you use the app; close it to stop the app.
 
 ### Command line (Windows, Linux or WSL)
 
 ```bash
-git clone https://github.com/amandaelineau-stack/IFCB_EcoTaxa_pipeline.git
-cd IFCB_EcoTaxa_pipeline
+git clone https://github.com/amandaelineau-stack/IFCB2EcoTaxa.git
+cd IFCB2EcoTaxa
 pip install -r requirements.txt        # in a conda environment or a venv
 ```
 
-Run the scripts from `IFCB_EcoTaxa_pipeline`. Each script prints its help with `--help`.
+Run the scripts from `IFCB2EcoTaxa`. Each script prints its help with `--help`.
 
 ---
 

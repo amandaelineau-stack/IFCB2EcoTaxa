@@ -30,7 +30,7 @@ DAY_RE = re.compile(r"D\d{8}")
 BIN_RE = re.compile(r"D\d{8}T\d{6}_IFCB\d+")
 
 
-# Version of this pipeline (IFCB_EcoTaxa_pipeline), <date>_v<major>.<minor>: change it at each release. Shown on the
+# Version of this pipeline (IFCB2EcoTaxa), <date>_v<major>.<minor>: change it at each release. Shown on the
 # Status page and written to process_ifcb_ecotaxa_pipeline_release of the EcoTaxa tables.
 PIPELINE_VERSION = "20261207_v1.0"
 
@@ -52,7 +52,7 @@ def seastar_version():
 
 def versions():
     """The tools that make the EcoTaxa tables, for the Status page and project_status.py"""
-    return {"IFCB_EcoTaxa_pipeline": PIPELINE_VERSION, "SeaSTAR": seastar_version() or "not installed",
+    return {"IFCB2EcoTaxa": PIPELINE_VERSION, "SeaSTAR": seastar_version() or "not installed",
             "WHOI ifcb-features": whoi_version() or "not installed"}
 
 

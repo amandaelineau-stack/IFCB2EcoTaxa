@@ -68,7 +68,7 @@ The step-by-step protocol, for the app and for the command line, with diagrams o
 Every step runs in Python, on Windows, Linux or WSL. Install once, from this folder (needs [git](https://git-scm.com), for WHOI ifcb-features and SeaSTAR):
 
 ```
-cd IFCB_EcoTaxa_pipeline
+cd IFCB2EcoTaxa
 pip install -r requirements.txt
 ```
 
