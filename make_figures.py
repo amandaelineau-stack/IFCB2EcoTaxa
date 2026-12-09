@@ -45,7 +45,7 @@ def main():
     else:
         print("No metadata file yet (step 3): only the concentration and the instrument values are plotted.")
 
-    problems = project.check_bins(stats, metadata.bin_time)
+    problems = project.check_bins(stats, metadata.bin_time, project.is_discrete(root))
     last_metadata = project.last_report(root, "sampling_metadata_qc_report")  # its points are coloured in the figures too
     meta_problems = metadata.read_report(last_metadata[0]) if last_metadata and meta_rows else []
     df, variables, depth = qc.frame(stats, meta_rows, meta_problems + problems)

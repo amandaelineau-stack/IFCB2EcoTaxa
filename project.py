@@ -394,9 +394,15 @@ RUN_TIME_PER_ML = 1200 / 5  # s: a 5 mL sample takes about 1200 s
 TRIGGER_LOSS = 0.15  # roiCount / triggerCount under 0.85: bad
 
 
-def check_bins(stats, bin_time):
-    """Bins that look failed (incomplete run, images lost) and gaps in the sampling (meaningless for discrete
-    samples, e.g. Niskin bottles analysed in batches).
+def is_discrete(root):
+    """True when the metadata of step 3 were saved in discrete mode (Niskin, net); False before step 3."""
+    import metadata  # here: metadata imports project
+    return metadata.saved_mode(metadata.read_choices(os.path.join(root, METADATA))) == "discrete"
+
+
+def check_bins(stats, bin_time, discrete=False):
+    """Bins that look failed (incomplete run, images lost) and gaps in the sampling, except for discrete samples
+    (Niskin bottles analysed in batches: a gap is not applicable, feedback of 2026-12-09).
     stats: {bin: bin_stats values}; bin_time: bin name -> datetime. Returns problems like metadata.build."""
     import statistics
     problems = []
@@ -414,7 +420,7 @@ def check_bins(stats, bin_time):
         if v("images_per_trigger") < 1 - TRIGGER_LOSS:
             add("Few images per trigger", b, f"roiCount / triggerCount = {v('images_per_trigger'):.2f}, under "
                 f"{1 - TRIGGER_LOSS:.2f}: more than {100 * TRIGGER_LOSS:.0f} % fewer images than triggers")
-    if len(stats) < 3:
+    if len(stats) < 3 or discrete:
         return problems
     times = sorted((bin_time(b), b) for b in stats)
     steps = [(t2 - t1).total_seconds() for (t1, _), (t2, _) in zip(times, times[1:])]
@@ -471,7 +477,7 @@ OBJECT_QC_COLUMNS = {"object_qc_images": "f", "object_qc_images_flag": "f",
 SAMPLE_COLUMNS_MAX = 60  # EcoTaxa accepts at most 60 sample_ columns
 
 
-def qc_rows(stats, problems):
+def qc_rows(stats, problems, discrete=False):
     """One dict per bin: each value, its flag (<column>_flag), the worst flag of the bin (acq_qc_flag), the reasons
     (acq_qc_flag_causes, "ok" if none; a gap before a bin is not a problem of the bin) and the procedure."""
     reasons = {}
@@ -491,8 +497,9 @@ def qc_rows(stats, problems):
                 missing = missing or need is None or need != need
                 row[column + "_flag"] = QC_MISSING if missing else bad if check in reasons.get(b, []) else QC_GOOD
                 flags.append(row[column + "_flag"])
-        # hours without a bin before this one (gap check), 0 if none, empty if not checked (< 3 bins); no flag
-        row["sample_qc_gap_before_h"] = gaps.get(b, 0) if len(stats) >= 3 else ""
+        # hours without a bin before this one (gap check), 0 if none; empty if not checked (< 3 bins) or not
+        # applicable (discrete samples); no flag
+        row["sample_qc_gap_before_h"] = gaps.get(b, 0) if len(stats) >= 3 and not discrete else ""
         known = [f for f in flags if f != QC_MISSING]
         row["acq_qc_flag"] = max(known) if known else QC_MISSING
         row["acq_qc_flag_causes"] = "; ".join(reasons.get(b, [])) or "ok"
@@ -531,7 +538,7 @@ def skip_bad(root, bins, include_bad):
 def write_qc(root, stats, problems):
     """02_raw_qc/bins_flags.csv (the QC_EXPORT columns of qc_rows): put in the EcoTaxa tables, bound per bin. Returns its path.
     Written only when its content changes: a newer file makes the zips look older than the raw data QC."""
-    rows = [{k: r[k] for k in ["bin"] + QC_EXPORT} for r in qc_rows(stats, problems)]
+    rows = [{k: r[k] for k in ["bin"] + QC_EXPORT} for r in qc_rows(stats, problems, is_discrete(root))]
     path = os.path.join(root, RAW_CHECK, QC_CSV)
     text = io.StringIO(newline="")
     w = csv.DictWriter(text, list(rows[0]) if rows else ["bin"])

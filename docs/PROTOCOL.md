@@ -155,7 +155,7 @@ flowchart TD
     E --> F{"Points to check?<br/>a point far from the others?"}
     F -->|yes| F1["Correct the spreadsheet<br/>(typos in bin names, values…)"] --> E
     F -->|no| D["4 · Run the feature extraction<br/>(background, ~2 min per bin per core),<br/>look at the images and their blobs"]
-    D --> I["5 · Before the tables: nothing left?<br/>Operator, project, ship, cruise,<br/>blobs box → Make the EcoTaxa TSV and images"]
+    D --> I["5 · Before the tables: nothing left?<br/>Operator, project, ship, cruise,<br/>blobs box → Package images and data for EcoTaxa upload"]
     I --> J["Compare: check the tables<br/>against the other cruises"]
     J --> K([Import the zips into EcoTaxa])
 ```
@@ -196,14 +196,14 @@ other pages; each page shows it at the top, with a **Rescan** button.
   problem would look good): *Incomplete run* (run time < half the expected, 1200 s per 5 mL of the `SyringeSampleVolume`
   of the `.hdr`, or of `altSyringeSampleVolume` when `sampleType` is Alternative) and *Few images per trigger* (`roiCount` / `triggerCount` of the `.hdr` under 0.85), both bad (4). The other
   values (ROIs, volume, humidity) are given without a flag; the NOC IFCB QC
-  procedure, in development, will add checks. *Gap in the sampling* is not a flag, and means nothing for discrete
-  samples (Niskin bottles analysed in batches). *Why each bin is flagged* gives each reason with its values.
+  procedure, in development, will add checks. *Gap in the sampling* is not a flag, and is not applicable to discrete
+  samples (Niskin bottles analysed in batches): it is not checked once step 3 is saved in discrete mode. *Why each bin is flagged* gives each reason with its values.
 - The result of the checks is saved in `02_raw_qc/bins_flags.csv` and goes into the EcoTaxa tables. Since 2026-12-07 (structure of Emilie Houliez, NOC IFCB QC) SeaSTAR makes one EcoTaxa acquisition per bin: `sample_` = the sampling (position, depth, continuous, Niskin or net, environment), `acq_` = how the instrument was set up for the run (the 18 settings and counts of the `.hdr`: `acq_sample_type`, `acq_camera_gain`, `acq_syringe_sample_volume_ml`, PMT voltages and thresholds (`acq_pmt_a_high_voltage_v`…) and their `alt_` versions, `acq_trigger_count`, `acq_roi_count`) and the checks of the run, `object_` = each image with the values of its trigger (`object_peak_a_v`, `object_time_of_flight_us`…; every number column ends with its unit).
   The check columns: the volume analysed (`acq_volume_analyzed_ml`, for concentrations); the run time
   (`acq_qc_run_time_s`) with its flag; the flag of the images per trigger (`acq_qc_images_per_trigger_flag`: the ratio
   is `acq_roi_count` / `acq_trigger_count` of the same table, so it is not repeated); the worst flag of the bin
   (`acq_qc_flag`), its causes (`acq_qc_flag_causes`, `ok` if none) and the procedure (`acq_qc_procedure`); the hours
-  without a bin before the bin (`sample_qc_gap_before_h`, a check of the deployment, 0 if no gap, no flag). Step 5
+  without a bin before the bin (`sample_qc_gap_before_h`, a check of the deployment, 0 if no gap, no flag; empty for discrete samples). Step 5
   also adds empty columns for the checks to come, filled once the NOC IFCB QC procedure sets them: of the run,
   `acq_qc_cut_images` and `acq_qc_core_sample_stream` with their flags; of each image (its trigger),
   `object_qc_images` (images of the trigger) and `object_qc_saturated_signal` (none, scattering, fluorescence, both)
@@ -304,7 +304,7 @@ The figures of steps 2 and 3 are saved automatically in `02_raw_qc/figures/` and
 - **Bins**: *All bins, skipping those that already have their EcoTaxa zip* (the default), or *Chosen days or bins, done again*, for example the bins
   whose row of the spreadsheet was corrected (save the metadata of step 3 again first). The new zip replaces the old one only once
   it is complete.
-- **Make the EcoTaxa TSV and images.** It runs in the background like step 4. Zips already made are skipped, unless chosen.
+- **Package images and data for EcoTaxa upload.** It runs in the background like step 4. Zips already made are skipped, unless chosen.
 - Before SeaSTAR, each feature file is checked: a `roi_number` column and one row per image. A bin that fails gets
   no zip and is listed with the reason: extract its features again. (SeaSTAR itself would make a zip without any
   feature: [issue #19](https://github.com/NOC-OI/seastar/issues/19).)
@@ -550,7 +550,7 @@ python -c "import ecotaxa; p='Y:/'; print(ecotaxa.compare_report({n: ecotaxa.tab
 | 4 | Out of range | A typo (salinity 350 for 35.0), or a unit error |
 | 2 | Incomplete run (run time < half the expected: 1200 s per 5 mL of `SyringeSampleVolume`, so 600 s for 5 mL), flag 4 | A run stopped early |
 | 2 | Few images per trigger (`roiCount` / `triggerCount` of the `.hdr` under 0.85: more than 15 % fewer ROIs than triggers), flag 4 | Triggers without a ROI: ROIs lost |
-| 2 | Gap in the sampling (not a flag; meaningless for discrete samples) | Instrument stopped, or bins missing from `01_raw/` |
+| 2 | Gap in the sampling (not a flag; not checked for discrete samples) | Instrument stopped, or bins missing from `01_raw/` |
 | 2 | ROI x against ROI y of a bin (a plot, no flag) | Spread out or moved: bad flow (blocked needle, pump) |
 | 3 | Blob not on the particle | Segmentation problem: check focus and the image |
 | Compare | Columns or types differ between cruises | Tables made with different tools or versions |

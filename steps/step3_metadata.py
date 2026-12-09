@@ -266,7 +266,7 @@ if not stats:
     st.info("The figures need the image counts of each bin: read the raw data in step 2 first.")
     st.page_link(common.STEP_PAGES[2], label="Go to 2 · Raw data QC", icon="➡️")
     st.stop()
-bin_problems = project.check_bins(stats, metadata.bin_time)
+bin_problems = project.check_bins(stats, metadata.bin_time, project.is_discrete(str(root)))
 df, variables, depth = qc.frame(stats, meta_rows, meta_problems + bin_problems)
 figures = qc.charts(df, variables, depth)
 TOP_MAPS = [("rois_per_ml", "Particle concentration (images mL⁻¹)"), ("sample_chla_mg_m3", "Chlorophyll a (mg m⁻³)")]

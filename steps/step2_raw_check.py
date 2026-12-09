@@ -44,9 +44,10 @@ if todo:
 else:
     stats = project.bin_stats(str(folder), bins)
 
-bin_problems = project.check_bins(stats, metadata.bin_time)
+discrete = project.is_discrete(str(folder))
+bin_problems = project.check_bins(stats, metadata.bin_time, discrete)
 project.write_qc(str(folder), stats, bin_problems)  # for the EcoTaxa tables, step 5
-rows = project.qc_rows(stats, bin_problems)
+rows = project.qc_rows(stats, bin_problems, discrete)
 LABELS = {"acq_qc_images": "ROIs", "acq_volume_analyzed_ml": "mL analysed",
           "acq_qc_syringe_volume_ml": "Syringe volume (mL)", "acq_qc_run_time_s": "Run time (s)",
           "acq_qc_images_per_trigger": "roiCount / triggerCount", "acq_qc_humidity_pct": "Humidity (%)"}
@@ -96,7 +97,8 @@ would look good). The NOC IFCB QC procedure, in development, will add more.
 - **Few images per trigger** (bad, flag 4): `roiCount` / `triggerCount` of the `.hdr` under 0.85, i.e. more than
   15 % fewer ROIs than triggers, ROIs lost.
 - **Gap in the sampling**: no bin for a long time (instrument stopped, or bins missing from `01_raw/`); not a flag, and
-  meaningless for discrete samples (e.g. Niskin bottles analysed in batches).
+  not applicable to discrete samples (e.g. Niskin bottles analysed in batches): not checked when step 3
+  was saved in discrete mode.
 - The other values (ROIs, volume, humidity) are given without a flag, and the ROI x / ROI y plot below shows the
   flow of each bin. The cut images and the position and width of the stream are not shown: their calculation is not
   accurate yet (a long chain wider than the camera field counted as cut), to be worked out with the NOC IFCB QC

@@ -56,7 +56,7 @@ def plan(root, tables_only=False):
     return [b for b in with_features if b not in set(done)], sorted(without), done
 
 
-def one_row_csv(path, folder, name, bin_name, key="bin"):
+def one_row_csv(path, folder, name, bin_name, key="bin", blank=()):
     """The rows of `path` for this bin only, in a small CSV: SeaSTAR reads a whole metadata table for every image."""
     if not os.path.isfile(path):
         return None
@@ -70,7 +70,7 @@ def one_row_csv(path, folder, name, bin_name, key="bin"):
     with open(out, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fields)
         w.writeheader()
-        w.writerows(rows[-1:])  # the last row: a re-extracted bin has its latest version last
+        w.writerows([{**r, **{c: "" for c in blank if c in r}} for r in rows[-1:]])  # the last row: a re-extracted bin has its latest version last
     return out
 
 
@@ -102,7 +102,8 @@ def make_one(root, bin_name, raw_path, args, bindcols, stats=None):
         inputs = [raw_path + ext for ext in (".hdr", ".adc", ".roi")]
         inputs.append(project.feature_file(features_dir, bin_name))
         for p in (metadata_csv(root, tmp, bin_name),
-                  one_row_csv(os.path.join(root, project.RAW_CHECK, project.QC_CSV), tmp, "qc.csv", bin_name),
+                  one_row_csv(os.path.join(root, project.RAW_CHECK, project.QC_CSV), tmp, "qc.csv", bin_name,
+                              blank=["sample_qc_gap_before_h"] if project.is_discrete(root) else []),
                   one_row_csv(os.path.join(features_dir, project.VERSIONS_CSV), tmp, "versions.csv", bin_name)):
             if p:
                 inputs.append(p)

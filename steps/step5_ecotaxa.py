@@ -55,7 +55,7 @@ if flagged:
         st.dataframe(pd.DataFrame([{"bin": b, "to check": " | ".join(r)} for b, r in sorted(flagged.items())]),
                      width="stretch", hide_index=True)
 
-st.subheader("Make the zips")
+st.subheader("Package images and data for EcoTaxa upload")
 try:
     from importlib.metadata import version as package_version
     st.markdown(f"SeaSTAR: **seastartool {package_version('seastartool')}**")
@@ -139,7 +139,7 @@ def ecotaxa_panel():
     st.markdown(f"**{n} bin{'s' if n > 1 else ''}** to make into EcoTaxa {kind}s"
                 + (f" ({len(done)} already made)" if done and names is None else "")
                 + (" · bins without features are left out" if names is not None and without else ""))
-    st.button("Make the EcoTaxa TSV and images", type="primary", disabled=not ok_name, on_click=start_ecotaxa,
+    st.button("Package images and data for EcoTaxa upload", type="primary", disabled=not ok_name, on_click=start_ecotaxa,
               args=(folder, {"operator": operator.strip(), "qcdby": qcdby, "project_name": project_name, "ship": ship,
                              "cruise": cruise, "workers": int(workers),
                              "blobs": blobs if not tables_only else saved.get("blobs", True), "tables_only": tables_only},

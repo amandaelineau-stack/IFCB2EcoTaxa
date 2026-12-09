@@ -223,7 +223,7 @@ def flag_map(df):
 def flagged_bins(root):
     """{bin: [reasons]} of the last sampling metadata QC and of the bin checks: what is still to check before EcoTaxa."""
     stats = known_stats(root)
-    problems = saved_metadata_problems(root) + (project.check_bins(stats, metadata.bin_time) if stats else [])
+    problems = saved_metadata_problems(root) + (project.check_bins(stats, metadata.bin_time, project.is_discrete(str(root))) if stats else [])
     out = {}
     for p in problems:
         if p["bin"] and p["check"] != "Gap in the sampling":
@@ -249,7 +249,7 @@ def _progress(folder):
     if counted < n_bins:
         out[2] = ("todo", f"{plural_bins(n_bins - counted)} not checked yet")
     else:
-        n = len({p["bin"] for p in project.check_bins(stats, metadata.bin_time) if p["check"] != "Gap in the sampling"})
+        n = len({p["bin"] for p in project.check_bins(stats, metadata.bin_time, project.is_discrete(str(folder))) if p["check"] != "Gap in the sampling"})
         out[2] = ("check", f"{plural_bins(n)} to look at") if n else ("done", "no bin to look at")
     feat = extraction_status(folder)
     bad = set(project.bad_bins(str(folder)))  # not processed by default: they do not keep a step from being done

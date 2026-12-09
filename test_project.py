@@ -69,6 +69,8 @@ def test_create_and_scan():
         gap_rows = {r["bin"]: r for r in project.qc_rows(cruise, project.check_bins(cruise, t))}
         assert gap_rows["D20260802T230000_IFCB225"]["sample_qc_gap_before_h"] > 10  # value only: the bin stays good
         assert gap_rows["D20260802T230000_IFCB225"]["acq_qc_flag"] != 4
+        assert project.check_bins(cruise, t, discrete=True) == []  # discrete samples: gaps not applicable
+        assert all(r["sample_qc_gap_before_h"] == "" for r in project.qc_rows(cruise, [], discrete=True))
         assert [p["check"] for p in project.check_bins({"D20260802T010000_IFCB225": {  # one bin is enough
             "rois": 80, "triggers": 100, "images_per_trigger": 0.8, "run_time": 250, "syringe_ml": 2.5}}, t)] == ["Incomplete run",
                                                                                      "Few images per trigger"]
