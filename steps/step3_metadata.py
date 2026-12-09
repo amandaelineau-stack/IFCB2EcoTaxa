@@ -41,11 +41,49 @@ def sheet_names(path, mtime):
     return pd.ExcelFile(path).sheet_names
 
 
-st.caption("Choose the spreadsheet of the samples (CSV or Excel), then which of its columns fills each EcoTaxa column. "
-           "The EcoTaxa names come from one list shared by all the projects, so every cruise gets the same columns. "
-           "A value in **If empty** is used when the spreadsheet has no value for a bin (e.g. depth 5 m). "
-           "`sample_date` / `sample_time` (and `object_date` / `object_time`, written by SeaSTAR) are the time "
-           "the IFCB analysed the sample, from the bin name.")
+st.caption("Four blocks, in order: **A** your spreadsheet (the source, never changed), **B** which of its columns "
+           "fills each EcoTaxa column (the EcoTaxa names come from one list shared by all the projects, so every cruise "
+           "gets the same columns), **C** the checks, **D** the preview of the EcoTaxa metadata table: look at it, then "
+           "save. `sample_date` / `sample_time` (and `object_date` / `object_time`, written by SeaSTAR) are the time the "
+           "IFCB analysed the sample, from the bin name.")
+
+TYPES = {"f": "number [f]", "t": "text [t]"}
+YELLOW = "background-color: #fff3b0"
+PREVIEW = 200  # rows of the preview
+EMPTY, NA, FLAGGED = "background-color: #fde2e1", "background-color: #eeeeee", "background-color: rgba(235,104,52,.35)"
+
+
+def edit_list():
+    """The list of EcoTaxa columns shared by every project: at the bottom of the page, apart from this project."""
+    st.divider()
+    with st.expander("⚙️ Shared list of EcoTaxa columns (all the projects)"):
+        st.caption(f"The list shared by every project (`{Path(metadata.FIELDS_CSV).name}` of the app). In the toolbar of "
+                   "the table (top right): **+** adds a row, the **bin** deletes the rows selected with the boxes on their "
+                   "left; double-click a cell to change it. Then **Save the list**. Several EcoTaxa columns of one field are "
+                   "separated by `;`. A removed field is no longer proposed; metadata already saved keep it until step 3 is "
+                   "saved again. Latitude, longitude and depth cannot be removed.")
+        list_mtime = Path(metadata.FIELDS_CSV).stat().st_mtime
+        list_edited = st.data_editor(
+            pd.DataFrame(metadata.load_fields(), columns=metadata.FIELD_KEYS), hide_index=True, width="stretch",
+            num_rows="dynamic", key=f"fields_list_{list_mtime}",
+            column_config={"field": st.column_config.TextColumn("Field", help="Lower-case letters, digits and _, e.g. oxygen"),
+                           "ecotaxa_columns": st.column_config.TextColumn(
+                               "EcoTaxa columns", help="Start with sample_ (or object_, acq_, process_), e.g. sample_oxygen_umol_kg"),
+                           "type": st.column_config.SelectboxColumn("Type", options=["f", "t"], help="f = number, t = text"),
+                           "unit": st.column_config.TextColumn("Unit"),
+                           "default": st.column_config.TextColumn("If empty", help="Value used when the spreadsheet has none"),
+                           "min": st.column_config.TextColumn("Lowest expected", help="Values outside the range are listed in the checks"),
+                           "max": st.column_config.TextColumn("Highest expected"),
+                           "description": st.column_config.TextColumn("Description")})
+        if st.button("Save the list"):
+            try:
+                metadata.save_fields(list_edited.to_dict("records"))
+            except ValueError as e:
+                st.error("Nothing saved: " + str(e))
+            else:
+                st.session_state["table_message"] = "The list of EcoTaxa columns is saved."
+                st.rerun()
+
 
 meta_dir = folder / project.METADATA
 saved = metadata.read_choices(meta_dir)
@@ -53,41 +91,49 @@ if st.session_state.get("meta_project") != str(folder):  # another project: show
     st.session_state["meta_project"] = str(folder)
     st.session_state["meta_file"] = saved.get("source_file", "")
 sheet_path = Path(st.session_state["meta_file"]) if st.session_state.get("meta_file") else None
-c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
 ok = bool(sheet_path and sheet_path.is_file())
-c1.text_input(f":green[✅ **Metadata spreadsheet** · found]" if ok else ":red[⚠️ **Metadata spreadsheet** · "
-              + ("file not found]" if sheet_path else "not chosen yet]"), key="meta_file",
-              help="One row per bin, with a column holding the bin name (e.g. D20250810T164958_IFCB225)")
-c2.button("Browse…", key="b_meta_file", on_click=browse_file, args=("meta_file",), width="stretch")
-if saved:
-    st.caption(f"Metadata last saved {saved['written'].replace('T', ' ')}: "
-               f"`03_metadata/{metadata.OUTPUT_CSV}` ({len(saved['columns'])} columns).")
-
 meta_rows, meta_problems = common.metadata_rows(folder), common.saved_metadata_problems(folder)
+if st.session_state.get("table_message"):
+    st.success(st.session_state.pop("table_message"))
+
+# ======================================== A · the spreadsheet (source, read only)
+box_a = st.container(border=True)
+with box_a:
+    st.subheader("A · Your spreadsheet")
+    st.caption("The source: one row per bin (CSV or Excel). Read only, the app never changes it.")
+    c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
+    c1.text_input(f":green[✅ **Metadata spreadsheet** · found]" if ok else ":red[⚠️ **Metadata spreadsheet** · "
+                  + ("file not found]" if sheet_path else "not chosen yet]"), key="meta_file",
+                  help="One row per bin, with a column holding the bin name (e.g. D20250810T164958_IFCB225)")
+    c2.button("Browse…", key="b_meta_file", on_click=browse_file, args=("meta_file",), width="stretch")
+    if saved:
+        st.caption(f"Metadata last saved {saved['written'].replace('T', ' ')}: "
+                   f"`03_metadata/{metadata.OUTPUT_CSV}` ({len(saved['columns'])} columns).")
+    if ok:
+        mtime = sheet_path.stat().st_mtime
+        sheet = None
+        if sheet_path.suffix.lower() != ".csv":
+            sheet = st.selectbox("Sheet", sheet_names(str(sheet_path), mtime))
+        rows, columns = read_sheet(str(sheet_path), sheet, mtime)
+        with st.expander(f"👁 Look at the spreadsheet: {len(rows)} rows, {len(columns)} columns (the first 50 rows)"):
+            st.dataframe(pd.DataFrame(rows[:50], columns=columns).astype(str), width="stretch", hide_index=True)
+
+        same_file = saved.get("source_file") == str(sheet_path)  # the choices saved apply to that spreadsheet only
+        bin_guess = saved.get("bin_column") if same_file else metadata.guess_bin_column(columns, rows)
+        bin_column = st.selectbox("Column with the bin name", columns,
+                                  index=columns.index(bin_guess) if bin_guess in columns else 0,
+                                  help="Links each row to the images of that bin")
+        saved_mode = metadata.saved_mode(saved)
+        mode = st.radio("Sampling", list(metadata.MODES), index=list(metadata.MODES).index(saved_mode), horizontal=True,
+                        format_func=metadata.MODES.get, key=f"sampling_mode_{folder}",
+                        help="One mode per project: a cruise with both is two projects. Continuous: the fields of discrete "
+                             "samples (Niskin, CTD, station, volumes, concentration factor, net) are not asked for and get "
+                             "'not applicable' (concentration factor 1).")
+
 if ok:
-    mtime = sheet_path.stat().st_mtime
-    sheet = None
-    if sheet_path.suffix.lower() != ".csv":
-        sheet = st.selectbox("Sheet", sheet_names(str(sheet_path), mtime))
-    rows, columns = read_sheet(str(sheet_path), sheet, mtime)
-    with st.expander(f"Spreadsheet: {len(rows)} rows, {len(columns)} columns"):
-        st.dataframe(pd.DataFrame(rows[:50], columns=columns).astype(str), width="stretch", hide_index=True)
-
-    same_file = saved.get("source_file") == str(sheet_path)  # the choices saved apply to that spreadsheet only
-    bin_guess = saved.get("bin_column") if same_file else metadata.guess_bin_column(columns, rows)
-    bin_column = st.selectbox("Column with the bin name", columns,
-                              index=columns.index(bin_guess) if bin_guess in columns else 0,
-                              help="Links each row to the images of that bin")
-
-    saved_mode = metadata.saved_mode(saved)
-    mode = st.radio("Sampling", list(metadata.MODES), index=list(metadata.MODES).index(saved_mode), horizontal=True,
-                    format_func=metadata.MODES.get, key=f"sampling_mode_{folder}",
-                    help="One mode per project: a cruise with both is two projects. Continuous: the fields of discrete "
-                         "samples (Niskin, CTD, station, volumes, concentration factor, net) are not asked for and get "
-                         "'not applicable' (concentration factor 1).")
     fields = metadata.fields_for(mode)
     old = saved.get("mapping", {}) if same_file else {}
-    # The choices made in the three tables below, per spreadsheet, until the metadata are saved:
+    # The choices made in the three tabs of block B, per spreadsheet, until the metadata are saved:
     # field -> column ("" = left out; one column per field) and field -> value if empty
     chosen = st.session_state.setdefault("chosen_sources", {}).setdefault(str(sheet_path), {})
     chosen_defaults = st.session_state.setdefault("chosen_defaults", {}).setdefault(str(sheet_path), {})
@@ -97,161 +143,153 @@ if ok:
     new, discrete = metadata.discrete_columns(metadata.new_columns(columns, rows, bin_column, set(sources.values())),
                                               rows, mode)
     if discrete:
-        st.info("Continuous sampling: these columns of discrete samples are left out: "
-                + ", ".join(f"`{c}`" for c in discrete) + ". Choose *Discrete sampling* if the project is Niskin or net samples.")
-    TYPES = {"f": "number [f]", "t": "text [t]"}
+        box_a.info("Continuous sampling: these columns of discrete samples are left out: "
+                   + ", ".join(f"`{c}`" for c in discrete) + ". Choose *Discrete sampling* if the project is Niskin or net samples.")
     state = hash((tuple(new), tuple(sources.items()), tuple(defaults.items()), Path(metadata.FIELDS_CSV).stat().st_mtime))
-    YELLOW = "background-color: #fff3b0"
-    if st.session_state.get("table_message"):
-        st.success(st.session_state.pop("table_message"))
-
-    # ---- 1. columns of the spreadsheet not used yet: map them, then validate
-    competing = metadata.competing_columns(new, rows, fields, sources)
-    if competing:
-        by = {g["field"]: g["ecotaxa_columns"] for g in fields}
-        st.warning("**Several columns of the spreadsheet for the same EcoTaxa column**: only one goes to the EcoTaxa "
-                   "tables. Check that the one used is the right one (e.g. the corrected values), else tick the other "
-                   "in table 1.\n" + "\n".join(
-                       f"- `{by[f].replace(';', '`, `')}`: **{cols[0]}** used; also " + ", ".join(f"`{c}`" for c in cols[1:])
-                       for f, cols in competing.items()))
-    st.markdown(f"**1 · Columns of the spreadsheet not used yet ({len(new)})**")
-    if new:
-        st.caption("Not in the EcoTaxa tables for now. For each column the closest field of the list is proposed first "
-                   "(e.g. `sal_corrected` → `sample_salinity_pss`, in place of the column it uses now); otherwise a new "
-                   "EcoTaxa column (`sample_…`): correct its name, type and unit if needed. Tick **Use**, then "
-                   "**Use the ticked columns**. Unticked columns stay out of the EcoTaxa tables.")
-        proposals = [metadata.propose_field(c, rows, fields) for c in new]
-        unused = pd.DataFrame([{
-            "Spreadsheet column": c,
-            "EcoTaxa columns": p["ecotaxa_column"].replace(";", ", "),
-            "Proposed": (f"in the list, instead of {sources[p['field']]}" if sources.get(p["field"]) else "in the list")
-                        if p["existing"] else "new EcoTaxa column",
-            "Type": TYPES[p["type"]], "Unit": p["unit"], "Use": False} for c, p in zip(new, proposals)])
-        with st.form(f"unused_{state}"):
-            got = st.data_editor(unused.style.apply(lambda col: [YELLOW] * len(col), subset=["Spreadsheet column", "Proposed"]),
-                                 hide_index=True, width="stretch", disabled=["Spreadsheet column", "Proposed"], key="unused_table",
-                                 column_config={"Type": st.column_config.SelectboxColumn(options=list(TYPES.values())),
-                                                "Use": st.column_config.CheckboxColumn(help="This column fills these EcoTaxa columns")})
-            if st.form_submit_button("Use the ticked columns", type="primary"):
-                done, errors = [], []
-                for r in got.to_dict("records"):
-                    if not r["Use"]:
-                        continue
-                    column = r["Spreadsheet column"]
-                    cols = ";".join(c.strip().lower() for c in re.split(r"[;,]", r["EcoTaxa columns"] or "") if c.strip())
-                    same = [f["field"] for f in fields if f["ecotaxa_columns"] == cols]
-                    if same:  # a field of the list: only its column changes (the one before goes to table 1)
-                        name = same[0]
-                    else:
-                        name = cols.split(";")[0].split("_", 1)[-1]  # a new field is named after its column
-                        try:
-                            metadata.add_field(name, cols, "f" if r["Type"] == TYPES["f"] else "t", r["Unit"] or "",
-                                               description=column)
-                        except ValueError as e:
-                            errors.append(f"`{column}`: {e}")
-                            continue
-                    chosen[name] = column
-                    done.append(f"`{column}` → `{cols.replace(';', '`, `')}`")
-                message = ("Used: " + "; ".join(done) + ". Save the metadata to keep it." if done else "")
-                if errors:
-                    message += " Not used: " + "; ".join(errors)
-                st.session_state["table_message"] = message or "No column ticked."
-                st.rerun()
-    else:
-        st.caption("Every column of the spreadsheet is used (or holds the bin names).")
-
-    # ---- 2. columns used: check them, then validate
     used = [f for f in fields if sources[f["field"]]]
-    st.markdown(f"**2 · Columns of the spreadsheet used ({len(used)})**: check them")
-    st.caption("Each column fills these EcoTaxa columns. Choose another column if it is not the right one, untick "
-               "**Use** to leave it out (it goes back to table 1), then **Apply the changes**.")
-    used_table = pd.DataFrame([{
-        "Spreadsheet column": sources[f["field"]], "EcoTaxa columns": f["ecotaxa_columns"].replace(";", ", "),
-        "Type": TYPES[f["type"]], "Unit": f["unit"], "If empty": defaults[f["field"]], "Use": True} for f in used],
-        columns=["Spreadsheet column", "EcoTaxa columns", "Type", "Unit", "If empty", "Use"])
-    with st.form(f"used_{state}"):
-        got = st.data_editor(used_table, hide_index=True, width="stretch", disabled=["EcoTaxa columns", "Type", "Unit"], key="used_table",
-                             column_config={"Spreadsheet column": st.column_config.SelectboxColumn(options=columns),
-                                            "If empty": st.column_config.TextColumn(help="Used when the spreadsheet has no value")})
-        if st.form_submit_button("Apply the changes"):
-            for f, r in zip(used, got.to_dict("records")):
-                chosen[f["field"]] = (r["Spreadsheet column"] or "") if r["Use"] else ""
-                chosen_defaults[f["field"]] = str(r["If empty"] or "")
-            st.session_state["table_message"] = "Changes applied. Save the metadata to keep them."
-            st.rerun()
-
-    # ---- 3. fields of the list without a column in this spreadsheet: for information
     missing = [f for f in fields if not sources[f["field"]]]
-    st.markdown(f"**3 · EcoTaxa columns of the list not in this spreadsheet ({len(missing)})**: for information")
-    st.caption("They get the value **If empty** for every bin (e.g. 5 m for the depth of the underway intake), or stay "
-               "empty. To add or remove EcoTaxa columns: **Edit the list** below.")
-    missing_table = pd.DataFrame([{
-        "EcoTaxa columns": f["ecotaxa_columns"].replace(";", ", "), "Type": TYPES[f["type"]], "Unit": f["unit"],
-        "Description": f["description"], "If empty": defaults[f["field"]]} for f in missing],
-        columns=["EcoTaxa columns", "Type", "Unit", "Description", "If empty"])
-    with st.form(f"missing_{state}"):
-        got = st.data_editor(missing_table, hide_index=True, width="stretch", key="missing_table",
-                             disabled=["EcoTaxa columns", "Type", "Unit", "Description"])
-        if st.form_submit_button("Apply the values if empty"):
-            for f, r in zip(missing, got.to_dict("records")):
-                chosen_defaults[f["field"]] = str(r["If empty"] or "")
-            st.session_state["table_message"] = "Values if empty applied. Save the metadata to keep them."
-            st.rerun()
+
+    # ======================================== B · spreadsheet columns -> EcoTaxa columns (settings)
+    with st.container(border=True):
+        st.subheader("B · Match the columns: spreadsheet → EcoTaxa")
+        st.caption("Settings, not data: which EcoTaxa columns each column of your spreadsheet fills. One tab at a time, "
+                   "each with its button; nothing is written before **Save** in block D.")
+        competing = metadata.competing_columns(new, rows, fields, sources)
+        if competing:
+            by = {g["field"]: g["ecotaxa_columns"] for g in fields}
+            st.warning("**Several columns of the spreadsheet for the same EcoTaxa column**: only one goes to the EcoTaxa "
+                       "tables. Check that the one used is the right one (e.g. the corrected values), else tick the other "
+                       "in the tab *To add*.\n" + "\n".join(
+                           f"- `{by[f].replace(';', '`, `')}`: **{cols[0]}** used; also " + ", ".join(f"`{c}`" for c in cols[1:])
+                           for f, cols in competing.items()))
+        tab_new, tab_used, tab_missing = st.tabs([f"➕ To add ({len(new)})", f"✅ Used ({len(used)})",
+                                                  f"∅ Not in the spreadsheet ({len(missing)})"])
+
+        with tab_new:  # columns of the spreadsheet not used yet: map them, then validate
+            st.markdown("**Columns of your spreadsheet not used yet**")
+            if new:
+                st.caption("Not in the EcoTaxa tables for now. For each column the closest field of the list is proposed "
+                           "first (e.g. `sal_corrected` → `sample_salinity_pss`, in place of the column it uses now); "
+                           "otherwise a new EcoTaxa column (`sample_…`): correct its name, type and unit if needed. Tick "
+                           "**Use**, then **Use the ticked columns**. Unticked columns stay out of the EcoTaxa tables.")
+                proposals = [metadata.propose_field(c, rows, fields) for c in new]
+                unused = pd.DataFrame([{
+                    "Spreadsheet column": c,
+                    "EcoTaxa columns": p["ecotaxa_column"].replace(";", ", "),
+                    "Proposed": (f"in the list, instead of {sources[p['field']]}" if sources.get(p["field"]) else "in the list")
+                                if p["existing"] else "new EcoTaxa column",
+                    "Type": TYPES[p["type"]], "Unit": p["unit"], "Use": False} for c, p in zip(new, proposals)])
+                with st.form(f"unused_{state}"):
+                    got = st.data_editor(unused.style.apply(lambda col: [YELLOW] * len(col), subset=["Spreadsheet column", "Proposed"]),
+                                         hide_index=True, width="stretch", disabled=["Spreadsheet column", "Proposed"], key="unused_table",
+                                         column_config={"Type": st.column_config.SelectboxColumn(options=list(TYPES.values())),
+                                                        "Use": st.column_config.CheckboxColumn(help="This column fills these EcoTaxa columns")})
+                    if st.form_submit_button("Use the ticked columns", type="primary"):
+                        done, errors = [], []
+                        for r in got.to_dict("records"):
+                            if not r["Use"]:
+                                continue
+                            column = r["Spreadsheet column"]
+                            cols = ";".join(c.strip().lower() for c in re.split(r"[;,]", r["EcoTaxa columns"] or "") if c.strip())
+                            same = [f["field"] for f in fields if f["ecotaxa_columns"] == cols]
+                            if same:  # a field of the list: only its column changes (the one before goes back to To add)
+                                name = same[0]
+                            else:
+                                name = cols.split(";")[0].split("_", 1)[-1]  # a new field is named after its column
+                                try:
+                                    metadata.add_field(name, cols, "f" if r["Type"] == TYPES["f"] else "t", r["Unit"] or "",
+                                                       description=column)
+                                except ValueError as e:
+                                    errors.append(f"`{column}`: {e}")
+                                    continue
+                            chosen[name] = column
+                            done.append(f"`{column}` → `{cols.replace(';', '`, `')}`")
+                        message = ("Used: " + "; ".join(done) + ". Save the metadata (block D) to keep it." if done else "")
+                        if errors:
+                            message += " Not used: " + "; ".join(errors)
+                        st.session_state["table_message"] = message or "No column ticked."
+                        st.rerun()
+            else:
+                st.caption("Every column of the spreadsheet is used (or holds the bin names).")
+
+        with tab_used:  # columns used: check them, then validate
+            st.markdown("**Columns of your spreadsheet used**: check them")
+            st.caption("Each column fills these EcoTaxa columns. Choose another column if it is not the right one, untick "
+                       "**Use** to leave it out (it goes back to *To add*), then **Apply the changes**.")
+            used_table = pd.DataFrame([{
+                "Spreadsheet column": sources[f["field"]], "EcoTaxa columns": f["ecotaxa_columns"].replace(";", ", "),
+                "Type": TYPES[f["type"]], "Unit": f["unit"], "If empty": defaults[f["field"]], "Use": True} for f in used],
+                columns=["Spreadsheet column", "EcoTaxa columns", "Type", "Unit", "If empty", "Use"])
+            with st.form(f"used_{state}"):
+                got = st.data_editor(used_table, hide_index=True, width="stretch", disabled=["EcoTaxa columns", "Type", "Unit"], key="used_table",
+                                     column_config={"Spreadsheet column": st.column_config.SelectboxColumn(options=columns),
+                                                    "If empty": st.column_config.TextColumn(help="Used when the spreadsheet has no value")})
+                if st.form_submit_button("Apply the changes"):
+                    for f, r in zip(used, got.to_dict("records")):
+                        chosen[f["field"]] = (r["Spreadsheet column"] or "") if r["Use"] else ""
+                        chosen_defaults[f["field"]] = str(r["If empty"] or "")
+                    st.session_state["table_message"] = "Changes applied. Save the metadata (block D) to keep them."
+                    st.rerun()
+
+        with tab_missing:  # fields of the list without a column in this spreadsheet: for information
+            st.markdown("**EcoTaxa columns of the shared list that your spreadsheet does not have**: for information")
+            st.caption("They get the value **If empty** for every bin (e.g. 5 m for the depth of the underway intake), or "
+                       "stay empty. To add or remove EcoTaxa columns: **Shared list of EcoTaxa columns**, at the bottom.")
+            missing_table = pd.DataFrame([{
+                "EcoTaxa columns": f["ecotaxa_columns"].replace(";", ", "), "Type": TYPES[f["type"]], "Unit": f["unit"],
+                "Description": f["description"], "If empty": defaults[f["field"]]} for f in missing],
+                columns=["EcoTaxa columns", "Type", "Unit", "Description", "If empty"])
+            with st.form(f"missing_{state}"):
+                got = st.data_editor(missing_table, hide_index=True, width="stretch", key="missing_table",
+                                     disabled=["EcoTaxa columns", "Type", "Unit", "Description"])
+                if st.form_submit_button("Apply the values if empty"):
+                    for f, r in zip(missing, got.to_dict("records")):
+                        chosen_defaults[f["field"]] = str(r["If empty"] or "")
+                    st.session_state["table_message"] = "Values if empty applied. Save the metadata (block D) to keep them."
+                    st.rerun()
 
     mapping = {f["field"]: {"source": sources[f["field"]], "default": defaults[f["field"]]} for f in fields}
-
     bins = common.complete_bins(str(folder))
     out_columns, out, problems = metadata.build(rows, bin_column, mapping, bins, mode)
-    st.markdown(f"**{len(out)} bins** · EcoTaxa columns: " + ", ".join(f"`{c}`" for c in out_columns if c != "bin"))
-    if problems:
-        summary = pd.Series([p["check"] for p in problems]).value_counts()
-        st.warning(f"**{len(problems)} point(s) to check** before the EcoTaxa tables: "
-                   + " · ".join(f"{check} ({n})" for check, n in summary.items())
-                   + ". Correct the spreadsheet, then choose it again.")
-        st.dataframe(pd.DataFrame(problems), width="stretch", hide_index=True,
-                     column_config={"check": st.column_config.TextColumn("Check", width="medium"),
-                                    "detail": st.column_config.TextColumn("Detail", width="large")})
-    else:
-        st.success("No problem found in the spreadsheet.")
-    with st.expander("Preview of the metadata"):
-        st.dataframe(pd.DataFrame(out[:200]), width="stretch", hide_index=True)
-    if st.button("Save the metadata for the EcoTaxa tables", type="primary", disabled=not out,
-                 help=f"Writes 03_metadata/{metadata.OUTPUT_CSV}, used by step 5. Nothing is saved before this click: "
-                      "click again after correcting the spreadsheet, then make the zips of the corrected bins again."):
-        metadata.write(meta_dir, out_columns, out, mapping, str(sheet_path), bin_column, mode)
-        report = metadata.write_report(str(folder / project.METADATA_CHECK), problems, len(out), str(sheet_path))
-        common.progress.clear()
-        st.success(f"Saved: `03_metadata/{metadata.OUTPUT_CSV}`, {len(out)} bins, {len(out_columns) - 1} columns, used by "
-                   f"step 5. Check report: `{project.METADATA_CHECK}/{Path(report).name}`.")
-    meta_rows, meta_problems = out, problems
 
-with st.expander("✏️ Edit the list of EcoTaxa columns"):
-    st.caption(f"The list shared by every project (`{Path(metadata.FIELDS_CSV).name}` of the app). In the toolbar of "
-               "the table (top right): **+** adds a row, the **bin** deletes the rows selected with the boxes on their "
-               "left; double-click a cell to change it. Then **Save the list**. Several EcoTaxa columns of one field are "
-               "separated by `;`. A removed field is no longer proposed; metadata already saved keep it until step 3 is "
-               "saved again. Latitude, longitude and depth cannot be removed.")
-    list_mtime = Path(metadata.FIELDS_CSV).stat().st_mtime
-    list_edited = st.data_editor(
-        pd.DataFrame(metadata.load_fields(), columns=metadata.FIELD_KEYS), hide_index=True, width="stretch",
-        num_rows="dynamic", key=f"fields_list_{list_mtime}",
-        column_config={"field": st.column_config.TextColumn("Field", help="Lower-case letters, digits and _, e.g. oxygen"),
-                       "ecotaxa_columns": st.column_config.TextColumn(
-                           "EcoTaxa columns", help="Start with sample_ (or object_, acq_, process_), e.g. sample_oxygen_umol_kg"),
-                       "type": st.column_config.SelectboxColumn("Type", options=["f", "t"], help="f = number, t = text"),
-                       "unit": st.column_config.TextColumn("Unit"),
-                       "default": st.column_config.TextColumn("If empty", help="Value used when the spreadsheet has none"),
-                       "min": st.column_config.TextColumn("Lowest expected", help="Values outside the range are listed in the checks"),
-                       "max": st.column_config.TextColumn("Highest expected"),
-                       "description": st.column_config.TextColumn("Description")})
-    if st.button("Save the list"):
-        try:
-            metadata.save_fields(list_edited.to_dict("records"))
-        except ValueError as e:
-            st.error("Nothing saved: " + str(e))
+    # ======================================== C · checks
+    with st.container(border=True):
+        st.subheader("C · Check")
+        if problems:
+            summary = pd.Series([p["check"] for p in problems]).value_counts()
+            st.warning(f"**{len(problems)} point(s) to check** before the EcoTaxa tables: "
+                       + " · ".join(f"{check} ({n})" for check, n in summary.items())
+                       + ". Correct the spreadsheet, then choose it again.")
+            st.dataframe(pd.DataFrame(problems), width="stretch", hide_index=True,
+                         column_config={"check": st.column_config.TextColumn("Check", width="medium"),
+                                        "detail": st.column_config.TextColumn("Detail", width="large")})
         else:
-            st.session_state["table_message"] = "The list of EcoTaxa columns is saved."
-            st.rerun()
+            st.success("No problem found in the spreadsheet.")
+
+    # ======================================== D · preview of what will be written, then save
+    with st.container(border=True):
+        st.subheader("👀 D · Preview of the EcoTaxa metadata table")
+        st.info(f"**Look at it before saving**: this is what goes into the EcoTaxa tables of step 5, "
+                    f"**{len(out)} bins × {len(out_columns) - 1} columns**"
+                    + (f" (the first {PREVIEW} rows shown)" if len(out) > PREVIEW else "")
+                    + ". Check the column names, the units and a few values against your spreadsheet.")
+        preview = pd.DataFrame(out[:PREVIEW], columns=list(out_columns)).fillna("").astype(str)
+        styled = preview.style.map(lambda v: EMPTY if v == "" else NA if v == metadata.NOT_APPLICABLE else "").apply(
+            lambda r: [FLAGGED if c == "bin" and r.get("sample_metadata_flag") in ("3", "9") else "" for c in r.index], axis=1)
+        st.dataframe(styled, width="stretch", hide_index=True, height=min(420, 38 + 35 * len(preview)),
+                     column_config={c: st.column_config.Column(f"{c} [{t}]") for c, t in out_columns.items() if c != "bin"})
+        st.caption("[f] number, [t] text. Pink: empty · grey: 'not applicable' (not asked in this sampling mode) · "
+                   "orange bin: metadata missing or out of range (`sample_metadata_flag` 9 or 3).")
+        looked = st.checkbox("I have looked at the preview", key=f"looked_{state}")
+        if st.button("Save the metadata for the EcoTaxa tables", type="primary", disabled=not out or not looked,
+                     help=f"Writes 03_metadata/{metadata.OUTPUT_CSV}, used by step 5. Nothing is saved before this click: "
+                          "click again after correcting the spreadsheet, then make the zips of the corrected bins again."):
+            metadata.write(meta_dir, out_columns, out, mapping, str(sheet_path), bin_column, mode)
+            report = metadata.write_report(str(folder / project.METADATA_CHECK), problems, len(out), str(sheet_path))
+            common.progress.clear()
+            st.success(f"Saved: `03_metadata/{metadata.OUTPUT_CSV}`, {len(out)} bins, {len(out_columns) - 1} columns, used by "
+                       f"step 5. Check report: `{project.METADATA_CHECK}/{Path(report).name}`.")
+    meta_rows, meta_problems = out, problems
 
 # ---------------------------------------------------------------- figures of the metadata
 st.subheader("Sampling metadata: maps and figures")
@@ -261,12 +299,14 @@ st.caption("These values become the `sample_…` and `object_lat` / `object_lon`
 stats = common.known_stats(folder)
 if not meta_rows:
     st.info("The map and the figures appear once a spreadsheet is chosen above.")
+    edit_list()
     st.stop()
 if not stats:
     st.info("The figures need the image counts of each bin: read the raw data in step 2 first.")
     st.page_link(common.STEP_PAGES[2], label="Go to 2 · Raw data QC", icon="➡️")
+    edit_list()
     st.stop()
-bin_problems = project.check_bins(stats, metadata.bin_time, project.is_discrete(str(root)))
+bin_problems = project.check_bins(stats, metadata.bin_time, project.is_discrete(str(folder)))
 df, variables, depth = qc.frame(stats, meta_rows, meta_problems + bin_problems)
 figures = qc.charts(df, variables, depth)
 TOP_MAPS = [("rois_per_ml", "Particle concentration (images mL⁻¹)"), ("sample_chla_mg_m3", "Chlorophyll a (mg m⁻³)")]
@@ -331,3 +371,4 @@ try:  # every figure of steps 2 and 3 as PNG in the figures/ folder of their ste
 except Exception as e:  # e.g. vl-convert not installed yet: the page still works
     st.caption(f":orange[The figures could not be saved: {e}]")
 st.page_link(common.STEP_PAGES[4], label="Next: 4 · Blobs and features extraction", icon="➡️")
+edit_list()

@@ -216,20 +216,23 @@ other pages; each page shows it at the top, with a **Rescan** button.
 
 ### Step 3 · Sampling metadata and QC
 
-1. **Browse…** → the sample spreadsheet (CSV or Excel; choose the sheet). It needs one row per bin and a column
-   with the bin name; the app finds that column.
-2. Three tables, each validated with its own button (nothing changes before):
-   - **1 · Columns of the spreadsheet not used yet** (yellow): for each, the closest field of the list is proposed
+The page has four framed blocks, in order: **A** your spreadsheet (the source, read only), **B** the matching of its
+columns to the EcoTaxa columns (settings), **C** the checks, **D** the preview of what will be written, then Save.
+
+1. **A · Your spreadsheet**: **Browse…** → the sample spreadsheet (CSV or Excel; choose the sheet). It needs one row
+   per bin and a column with the bin name; the app finds that column. *Look at the spreadsheet* shows its first rows.
+2. **B · Match the columns**: three tabs, each validated with its own button (nothing is written before Save):
+   - **➕ To add** (yellow): the columns of the spreadsheet not used yet; for each, the closest field of the list is proposed
      first (`sal`, `sal_corrected`, `Salinity (PSS)` are all `sample_salinity_pss`, in place of the column it uses
      now, e.g. `lat_corrected` instead of `lat`); otherwise a new EcoTaxa column (`sample_…`, type, unit) to correct
      if needed. Tick **Use** → **Use the ticked columns**. Unticked columns stay out of the EcoTaxa tables.
-   - **2 · Columns of the spreadsheet used**: check them; choose another column, change **If empty**, or untick
-     **Use** to leave a column out (it goes back to table 1) → **Apply the changes**. One column per field.
-   - **3 · EcoTaxa columns of the list not in this spreadsheet**, for information: they get **If empty** for every
+   - **✅ Used**: the columns of the spreadsheet used; check them; choose another column, change **If empty**, or untick
+     **Use** to leave a column out (it goes back to *To add*) → **Apply the changes**. One column per field.
+   - **∅ Not in the spreadsheet**: the EcoTaxa columns of the list your spreadsheet does not have, for information: they get **If empty** for every
      bin (5 m for the depth of the underway intake) → **Apply the values if empty**.
    `make_metadata.py` prints the unused columns with a ready `--map` (or `--add-field`) line.
 
-   **Sampling mode** (above the tables, saved with the choices; `make_metadata.py --mode continuous|discrete`). One
+   **Sampling mode** (in block A, saved with the choices; `make_metadata.py --mode continuous|discrete`). One
    mode per project: a cruise with both continuous and discrete samples is two projects.
    - *Continuous sampling* (underway intake, in situ; the default): the fields of discrete samples are not asked for
      (column `sampling` of `metadata_columns.csv`: Niskin date, time, bottle, CTD cast, Niskin salinity, station,
@@ -241,8 +244,8 @@ other pages; each page shows it at the top, with a **Rescan** button.
      `sample_net_mesh_um`) is a net sample (`sample_sampling_type` = `net`), its Niskin fields `not applicable`;
      otherwise a Niskin sample (`niskin`), its net fields `not applicable`. Empty for a bin not in the spreadsheet.
    Choices saved before the modes: discrete if a Niskin field had a column, else continuous.
-   A field added by mistake, or to correct: see **Edit the list** below.
-3. Read the **points to check** (also in `04_sampling_metadata_qc/sampling_metadata_qc_report_<date>.txt` once written). They do not stop the EcoTaxa
+   A field added by mistake, or to correct: see the **Shared list of EcoTaxa columns** below.
+3. **C · Check**: read the **points to check** (also in `04_sampling_metadata_qc/sampling_metadata_qc_report_<date>.txt` once written). They do not stop the EcoTaxa
    tables: every bin gets its row, and two columns say how complete it is, `sample_metadata_flag` (1 every field
    filled, 3 a value out of range, 9 a value missing or the bin not in the spreadsheet; IODE scale, as the QC) and
    `sample_metadata_missing` (the empty fields, `ok` if none). The classification can start in EcoTaxa; once the
@@ -270,7 +273,7 @@ Rules applied to every cruise:
   `object_depth_min/max`.
 - `object_date/time` and `sample_date/time`: the time the IFCB analysed the bin (from its name). The Niskin
   sampling time goes to `sample_niskin_date/time`. Dates and times are always text `[t]`.
-- **✏️ Edit the list of EcoTaxa columns** (below the table): **+** adds a field (name starting with `sample_`, type,
+- **⚙️ Shared list of EcoTaxa columns (all the projects)** (at the bottom of the page): **+** adds a field (name starting with `sample_`, type,
   unit, expected range), the bin deletes the selected rows, a double-click changes a cell; then **Save the list**.
   The list is checked first and is shared by every project. On the command line: `--add-field`, `--remove-field`.
 
