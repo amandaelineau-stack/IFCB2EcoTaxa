@@ -127,7 +127,7 @@ three files. Failed acquisitions and bead runs should be moved out of `01_raw/` 
 
 1. Install [git](https://git-scm.com) and Python 3.10 or newer (or Miniconda).
 2. Get the code: `git clone https://github.com/amandaelineau-stack/IFCB_EcoTaxa_pipeline.git`.
-3. Double-click `IFCB_EcoTaxa_pipeline\create_shortcut.bat` once: an **IFCB pipeline** shortcut appears on the desktop.
+3. Double-click `IFCB_EcoTaxa_pipeline\create_shortcut.bat` once: an **IFCB2EcoTaxa** shortcut appears on the desktop.
 4. Start the app from the shortcut. On the first start, the launcher installs the requirements (a few minutes).
    Keep the black window open while you use the app; close it to stop the app.
 

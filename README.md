@@ -100,13 +100,13 @@ Every script has `--help`. The protocol gives examples and what each check means
 
 ## The app
 
-<img src="docs/ifcb_app_icon.png" alt="IFCB pipeline app icon: the IFCB instrument, an arrow, and a grid of plankton vignettes" width="128" align="right">
+<img src="docs/ifcb_app_icon.png" alt="IFCB2EcoTaxa app icon: the IFCB instrument, an arrow, and a grid of plankton vignettes" width="128" align="right">
 
 The same five steps, one page each, in the menu on the left: **Current status** (one or several projects at once: bins, raw data QC, features, metadata and EcoTaxa tables with their dates, and the steps done out of order), group **Process** (steps 1 to 5 and Compare EcoTaxa tables), then **EcoTaxa statistics** (live and read only, with each person's own EcoTaxa account: classification progress of the IFCB projects, validated objects per taxon, living and not living) and **BODC · iFDO submission** (the spreadsheet and reference files for BODC). The icon of each step tells where it stands for the project chosen: ✅ done, ⚠️ something to look at, ☐ to do, ⏳ running. **Browse…** buttons for the folders and the spreadsheet, progress bars, the figures and the images shown on the page.
 
 On Windows:
 
-1. Double-click `create_shortcut.bat` once: it puts an **IFCB pipeline** shortcut on the desktop.
+1. Double-click `create_shortcut.bat` once: it puts an **IFCB2EcoTaxa** shortcut on the desktop.
 2. Start the app from that shortcut. Keep the black window open while you use the app, and close it to stop the app.
 
 The launcher (`start_ifcb_app.bat`) uses the conda environment `ifcb_app` when there is one, otherwise the Python of the computer. On the first start, it installs the requirements (Streamlit, pandas, Pillow, openpyxl, vl-convert, WHOI ifcb-features and SeaSTAR from the branch `feature/one-acquisition-per-bin` of [amandaelineau-stack/seastar](https://github.com/amandaelineau-stack/seastar), pull request [NOC-OI/seastar#22](https://github.com/NOC-OI/seastar/pull/22), until it is released; an older SeaSTAR is replaced at start). Installing WHOI ifcb-features needs [git](https://git-scm.com).

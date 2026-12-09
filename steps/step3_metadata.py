@@ -323,57 +323,58 @@ bin_problems = project.check_bins(stats, metadata.bin_time, project.is_discrete(
 df, variables, depth = qc.frame(stats, meta_rows, meta_problems + bin_problems)
 figures = qc.charts(df, variables, depth)
 TOP_MAPS = [("rois_per_ml", "Particle concentration (images mL⁻¹)"), ("sample_chla_mg_m3", "Chlorophyll a (mg m⁻³)")]
-st.markdown("#### Maps along the track")
-globe_col, text_col = st.columns([1, 5], vertical_alignment="center")
-placed = df.dropna(subset=["object_lon", "object_lat"]) if {"object_lon", "object_lat"} <= set(df.columns) else df.iloc[0:0]
-if len(placed):
-    globe_col.altair_chart(qc.locator_globe(placed["object_lon"], placed["object_lat"]), width="content")
-text_col.caption("The globe shows where the cruise is (red frame). On the maps, each point is a bin at its position, "
-                 "coloured by its value (violet low, yellow high). Dark grey: the coast (Natural Earth 1:50m); blue: "
-                 "the isobaths 200, 1000, 2000 and 4000 m, with their depth (NOAA ETOPO1; not drawn offline). "
-                 "Shift + mouse wheel to zoom, drag to move, double-click to reset; hover a point for its values.")
-# One map per row: at their fixed size (true proportions) two side by side overflowed a laptop screen
-for c, title in TOP_MAPS:
-    st.markdown(f"**{title}**")
-    key = qc.figure_name(c, "map")
-    if key in figures:
-        st.altair_chart(figures[key][1], width="content")
-    else:
-        st.info("No value or no position for this variable.")
-if qc.BATHY_ERROR:
-    st.caption(f":orange[The isobaths could not be drawn ({qc.BATHY_ERROR['reason']}); tried again next time.]")
-
-st.markdown("#### Quality flags")
-_, counts = qc.position_map(df)
-flags = qc.flag_chart(df)
-if flags is not None:
-    st.altair_chart(flags, width="content")
-st.markdown(" · ".join(f"**{s}**: {n} bin{'s' if n > 1 else ''}" for s, n in counts.items()))
-st.caption("🔴 bad run of the raw data QC (step 2, flag 4) · 🟠 metadata missing or out of range "
-           "(`sample_metadata_flag` 9 or 3), or a position to check · 🔵 nothing to report. Hover a point for its "
-           "reasons. Bin-name typos and bins without metadata are in the tables above only. The positions are the "
-           "columns chosen above (e.g. lat_corrected): the IFCB records none.")
-
-st.markdown("#### Each variable")
-st.caption("Against the time the IFCB analysed the bin, against depth (only when the depth varies: not for an underway "
-           "intake at a constant depth), against longitude (west → east) and latitude (south → north), and along the "
-           "track. A point far from the others is often a typo; only the bins flagged for a reason the figure shows "
-           "are coloured, and the legend names the reason.")
 on_top = {c for c, _ in TOP_MAPS}
-for c, title, by_depth in variables:
-    if not by_depth:
-        continue  # the instrument values are in step 2
-    kinds = ("time", "depth", "longitude", "latitude") + (() if c in on_top else ("map",))  # no map twice
-    shown = [(a, figures[k][1]) for a in kinds for k in [qc.figure_name(c, a)] if k in figures]
-    st.markdown(f"##### {title}")
-    plots = [chart for kind, chart in shown if kind != "map"]
-    for i in range(0, len(plots), 2):
-        for col, chart in zip(st.columns(2), plots[i:i + 2]):
-            col.altair_chart(chart, width="stretch")
-    for kind, chart in shown:
-        if kind == "map":
-            st.altair_chart(chart, width="content")  # its own row, at its fixed size (true proportions)
-with st.expander("Table of the values plotted"):
+shown_vars = [(c, title) for c, title, by_depth in variables if by_depth]  # the instrument values are in step 2
+# One tab per subject, so that the page stays short (Amanda, 2026-12-09)
+tabs = st.tabs(["🗺️ Maps", "🚩 Quality flags"] + [title for _, title in shown_vars] + ["Table"])
+with tabs[0]:
+    globe_col, text_col = st.columns([1, 5], vertical_alignment="center")
+    placed = df.dropna(subset=["object_lon", "object_lat"]) if {"object_lon", "object_lat"} <= set(df.columns) else df.iloc[0:0]
+    if len(placed):
+        globe_col.altair_chart(qc.locator_globe(placed["object_lon"], placed["object_lat"]), width="content")
+    text_col.caption("The globe shows where the cruise is (red frame). On the maps, each point is a bin at its position, "
+                     "coloured by its value (violet low, yellow high). Dark grey: the coast (Natural Earth 1:50m); blue: "
+                     "the isobaths 200, 1000, 2000 and 4000 m, with their depth (NOAA ETOPO1; not drawn offline). "
+                     "Shift + mouse wheel to zoom, drag to move, double-click to reset; hover a point for its values.")
+    # One map per row: at their fixed size (true proportions) two side by side overflowed a laptop screen
+    for c, title in TOP_MAPS:
+        st.markdown(f"**{title}**")
+        key = qc.figure_name(c, "map")
+        if key in figures:
+            st.altair_chart(figures[key][1], width="content")
+        else:
+            st.info("No value or no position for this variable.")
+    if qc.BATHY_ERROR:
+        st.caption(f":orange[The isobaths could not be drawn ({qc.BATHY_ERROR['reason']}); tried again next time.]")
+with tabs[1]:
+    _, counts = qc.position_map(df)
+    flags = qc.flag_chart(df)
+    if flags is not None:
+        st.altair_chart(flags, width="content")
+    st.markdown(" · ".join(f"**{s}**: {n} bin{'s' if n > 1 else ''}" for s, n in counts.items()))
+    st.caption("🔴 bad run of the raw data QC (step 2, flag 4) · 🟠 metadata missing or out of range "
+               "(`sample_metadata_flag` 9 or 3), or a position to check · 🔵 nothing to report. Hover a point for its "
+               "reasons. Bin-name typos and bins without metadata are in block C only. The positions are the "
+               "columns chosen above (e.g. lat_corrected): the IFCB records none.")
+for tab, (c, title) in zip(tabs[2:], shown_vars):
+    with tab:
+        st.caption("Against the time the IFCB analysed the bin, against depth (only when the depth varies: not for an "
+                   "underway intake at a constant depth), against longitude (west → east) and latitude (south → north), "
+                   "and along the track. A point far from the others is often a typo; only the bins flagged for a reason "
+                   "the figure shows are coloured, and the legend names the reason.")
+        kinds = ("time", "depth", "longitude", "latitude") + (() if c in on_top else ("map",))  # no map twice
+        shown = [(a, figures[k][1]) for a in kinds for k in [qc.figure_name(c, a)] if k in figures]
+        plots = [chart for kind, chart in shown if kind != "map"]
+        for i in range(0, len(plots), 2):
+            for col, chart in zip(st.columns(2), plots[i:i + 2]):
+                col.altair_chart(chart, width="stretch")
+        for kind, chart in shown:
+            if kind == "map":
+                st.altair_chart(chart, width="content")  # its own row, at its fixed size (true proportions)
+        if not shown:
+            st.info("No value for this variable.")
+with tabs[-1]:
+    st.caption("The values plotted, one row per bin.")
     st.dataframe(df, width="stretch", hide_index=True)
 try:  # every figure of steps 2 and 3 as PNG in the figures/ folder of their step, written again only when the data change
     with st.spinner("Saving the figures (up to a minute when the data changed, this is normal)…",

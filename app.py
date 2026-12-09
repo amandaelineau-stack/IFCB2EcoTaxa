@@ -12,7 +12,7 @@ from PIL import Image
 import common
 
 REPO = Path(__file__).resolve().parent
-st.set_page_config(page_title="IFCB pipeline", page_icon=Image.open(REPO / "ifcb_app.ico"), layout="wide")
+st.set_page_config(page_title="IFCB2EcoTaxa", page_icon=Image.open(REPO / "ifcb_app.ico"), layout="wide")
 
 # A widget's value is forgotten when its page is left: kept here, as this file runs before every page.
 for key in ("project", "parent", "mode", "serial", "cruise_id", "cruise_name", "meta_file", "meta_project"):

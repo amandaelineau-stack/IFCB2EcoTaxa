@@ -104,13 +104,6 @@ would look good). The NOC IFCB QC procedure, in development, will add more.
   accurate yet (a long chain wider than the camera field counted as cut), to be worked out with the NOC IFCB QC
   procedure.""")
 
-st.subheader("Map of the bins")
-saved_meta = common.metadata_rows(folder)
-if saved_meta:
-    common.flag_map(qc.frame(stats, saved_meta, bin_problems + common.saved_metadata_problems(folder))[0])
-else:
-    st.info("The IFCB records no position: the map of the bins appears once the metadata are saved (step 3).")
-
 df, variables, _ = qc.frame(stats, None, bin_problems)
 figures = qc.charts(df, variables, None)
 HOW_TO_READ = ("Each point is a bin, against the time the IFCB analysed it. Only the bins flagged for a reason the figure "
@@ -118,35 +111,44 @@ HOW_TO_READ = ("Each point is a bin, against the time the IFCB analysed it. Only
                "bin. Drag to pan, Shift + mouse wheel to zoom, double-click to reset.")
 RUN = ["rois_per_ml", "roi_count", "triggers"]  # the values behind the acq_ columns of the EcoTaxa tables
 names = [c for c, _, _ in variables]
-groups = [("Run in the IFCB: concentration, ROIs and triggers",
-           "In the EcoTaxa tables (step 5): `acq_volume_analyzed_ml` (the volume analysed, from which the "
-           "concentration is computed) and "
+groups = [("Run in the IFCB",
+           "Concentration, ROIs and triggers. In the EcoTaxa tables (step 5): `acq_volume_analyzed_ml` (the volume "
+           "analysed, from which the concentration is computed) and "
            "`acq_roi_count` and `acq_trigger_count` with `acq_qc_images_per_trigger_flag` (their ratio under 0.85: flag 4), summed up in `acq_qc_flag`, "
            "`acq_qc_flag_causes` and `acq_qc_procedure`. The run time (`acq_qc_run_time_s`) is "
            "checked in the table above.", [c for c in names if c in RUN]),
-          ("Humidity: a value without a flag",
-           "Shown here only, not in the EcoTaxa tables yet: once the NOC IFCB QC procedure sets their limits, they will "
-           "be checks of the run, i.e. `acq_qc_…` columns with their flag.", [c for c in names if c not in RUN])]
-for title, where, cols in groups:
-    if not cols:
-        continue
-    st.subheader(title)
-    st.caption(where + " " + HOW_TO_READ)
-    for i in range(0, len(cols), 2):
-        for col, c in zip(st.columns(2), cols[i:i + 2]):
-            col.altair_chart(figures[qc.figure_name(c, "time")][1], width="stretch")
-
-st.subheader("Flow: position of the images in the camera field")
-st.caption("ROI x against ROI y of every ROI of a bin, as the RoiXY graph of IFCBacquire and the plot of the IFCB "
-           "dashboard. The ROIs should form one compact band: spread out, or moved, they point to a bad flow. A point "
-           "is the top left corner of a ROI.")
-roi_bin = st.selectbox("Bin", bins, key=f"roi_bin_{folder}")
-frame_right = max(s.get("right_edge", 0) for s in stats.values())
-with st.spinner("Reading the .adc file (a few seconds on a network drive)…", show_time=True):
-    rois = project.roi_positions(str(folder), roi_bin)
-if rois:
-    st.altair_chart(qc.zoomable(qc.roi_chart(rois, frame_right)), width="stretch")
-    st.caption(f"{len(rois)} ROIs")
-with st.expander("Table of the values"):
+          ("Humidity",
+           "A value without a flag, shown here only, not in the EcoTaxa tables yet: once the NOC IFCB QC procedure sets "
+           "its limits, it will be a check of the run, i.e. an `acq_qc_…` column with its flag.",
+           [c for c in names if c not in RUN])]
+groups = [g for g in groups if g[2]]
+# One tab per subject, so that the page stays short (Amanda, 2026-12-09)
+tabs = st.tabs(["🗺️ Map of the bins"] + [f"📈 {title}" for title, _, _ in groups]
+               + ["🎯 Flow (ROI x / y)", "Table"])
+with tabs[0]:
+    saved_meta = common.metadata_rows(folder)
+    if saved_meta:
+        common.flag_map(qc.frame(stats, saved_meta, bin_problems + common.saved_metadata_problems(folder))[0])
+    else:
+        st.info("The IFCB records no position: the map of the bins appears once the metadata are saved (step 3).")
+for tab, (title, where, cols) in zip(tabs[1:], groups):
+    with tab:
+        st.caption(where + " " + HOW_TO_READ)
+        for i in range(0, len(cols), 2):
+            for col, c in zip(st.columns(2), cols[i:i + 2]):
+                col.altair_chart(figures[qc.figure_name(c, "time")][1], width="stretch")
+with tabs[-2]:
+    st.caption("ROI x against ROI y of every ROI of a bin, as the RoiXY graph of IFCBacquire and the plot of the IFCB "
+               "dashboard. The ROIs should form one compact band: spread out, or moved, they point to a bad flow. A point "
+               "is the top left corner of a ROI.")
+    roi_bin = st.selectbox("Bin", bins, key=f"roi_bin_{folder}")
+    frame_right = max(s.get("right_edge", 0) for s in stats.values())
+    with st.spinner("Reading the .adc file (a few seconds on a network drive)…", show_time=True):
+        rois = project.roi_positions(str(folder), roi_bin)
+    if rois:
+        st.altair_chart(qc.zoomable(qc.roi_chart(rois, frame_right)), width="stretch")
+        st.caption(f"{len(rois)} ROIs")
+with tabs[-1]:
+    st.caption("The values of each bin, read from its `.adc` and `.hdr`.")
     st.dataframe(df, width="stretch", hide_index=True)
 st.page_link(common.STEP_PAGES[3], label="Next: 3 · Sampling metadata and QC", icon="➡️")
