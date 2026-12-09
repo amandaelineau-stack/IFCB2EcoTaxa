@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 import common
+import metadata
 import project
 from ui import DEFAULT_PARENT, folder_input
 
@@ -20,11 +21,22 @@ def new_name():
 
 def create():
     try:
-        root = project.create_project(st.session_state["parent"], new_name())
+        root = project.create_project(st.session_state["parent"], new_name(), st.session_state["new_sampling"])
     except (ValueError, OSError) as e:
         st.session_state["create_error"] = str(e)
         return
     st.session_state.update(project=root, mode=OPEN, create_error="", created_note=f"Project created: {root}")
+
+
+SAMPLING_HELP = ("One mode per project: a cruise with both is two projects. **Continuous** (underway intake, in situ): "
+                 "the fields of discrete samples (Niskin, CTD, station, volumes, concentration factor, net) are not "
+                 "asked for in step 3 and get 'not applicable' (concentration factor 1); gaps between bins are checked "
+                 "in step 2. **Discrete** (Niskin bottles, nets): those fields are asked for, and the gaps are not checked.")
+
+
+def set_sampling(root, key):
+    project.set_sampling_mode(root, st.session_state[key])
+    common.rescan()
 
 
 def create_missing():
@@ -39,7 +51,7 @@ st.caption("Prepares the images and measurements of an Imaging FlowCytobot (IFCB
            "files. Everything runs on this computer.")
 
 for k, v in (("mode", OPEN), ("project", ""), ("parent", DEFAULT_PARENT), ("serial", ""), ("cruise_id", ""),
-             ("cruise_name", ""), ("create_error", ""), ("created_note", "")):
+             ("cruise_name", ""), ("create_error", ""), ("created_note", ""), ("new_sampling", "continuous")):
     st.session_state.setdefault(k, v)
 
 st.header("1 · Choose the IFCB project")
@@ -51,6 +63,8 @@ if st.session_state["mode"] == CREATE:
         c1.text_input("IFCB serial number", key="serial", placeholder="225")
         c2.text_input("Cruise ID", key="cruise_id", placeholder="ce26008")
         c3.text_input("Cruise or project name", key="cruise_name", placeholder="ar7e")
+        st.radio("Sampling", project.SAMPLING_MODES, format_func=metadata.MODES.get, key="new_sampling",
+                 horizontal=True, help=SAMPLING_HELP)
         folder_input("Create the project in", "parent", "The folder that holds the IFCB projects, e.g. Y:\\",
                      status=(True, "found") if Path(st.session_state["parent"]).is_dir() else (False, "folder not found"))
         name = new_name()
@@ -85,6 +99,14 @@ if info:
     st.caption(f"IFCB serial number **{info['serial']}** · cruise ID **{info['cruise_id']}** · name **{info['cruise_name']}**")
 else:
     st.caption(":orange[The folder name does not follow ifcb_sn<serial>_<cruise ID>_<name>.]")
+key = f"sampling_{folder}"
+st.session_state.setdefault(key, project.sampling_mode(str(folder)))
+st.radio("Sampling", project.SAMPLING_MODES, format_func=metadata.MODES.get, key=key, horizontal=True,
+         on_change=set_sampling, args=(str(folder), key), help=SAMPLING_HELP + f" Saved in `{project.SETTINGS_JSON}` at the root of the project.")
+saved_mode = metadata.read_choices(str(folder / project.METADATA)).get("mode")
+if saved_mode and saved_mode != st.session_state[key]:
+    st.warning(f"The metadata of step 3 were saved in **{metadata.MODES[saved_mode].lower()}** mode: save step 3 "
+               "again, then run step 2 again and make the EcoTaxa tables again (the gap column depends on the mode).")
 
 st.subheader("Where the project stands")
 steps = common.states(folder)

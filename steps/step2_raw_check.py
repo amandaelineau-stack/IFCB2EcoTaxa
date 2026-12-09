@@ -123,8 +123,7 @@ groups = [("Run in the IFCB",
            [c for c in names if c not in RUN])]
 groups = [g for g in groups if g[2]]
 # One tab per subject, so that the page stays short (Amanda, 2026-12-09)
-tabs = st.tabs(["🗺️ Map of the bins"] + [f"📈 {title}" for title, _, _ in groups]
-               + ["🎯 Flow (ROI x / y)", "Table"])
+tabs = st.tabs(["🗺️ Map of the bins"] + [title for title, _, _ in groups] + ["Flow (ROI x / y)", "Table of values"])
 with tabs[0]:
     saved_meta = common.metadata_rows(folder)
     if saved_meta:

@@ -13,6 +13,15 @@ import common
 
 REPO = Path(__file__).resolve().parent
 st.set_page_config(page_title="IFCB2EcoTaxa", page_icon=Image.open(REPO / "ifcb_app.ico"), layout="wide")
+# Tabs drawn as tabs (Amanda, 2026-12-09: Streamlit's plain underlined labels were hard to see)
+st.html("""<style>
+[data-testid="stTab"] {padding: .45rem 1.1rem; margin-right: .3rem; border: 1px solid #d5d9e0;
+  border-bottom: none; border-radius: .55rem .55rem 0 0; background: #f3f5f8;}
+[data-testid="stTab"] p {font-size: 1rem;}
+[data-testid="stTab"][aria-selected="true"] {background: #ffffff; border-color: #9aa5b5;}
+[data-testid="stTab"][aria-selected="true"] p {font-weight: 600;}
+[data-testid="stTab"] .react-aria-SelectionIndicator {display: none;}
+</style>""")
 
 # A widget's value is forgotten when its page is left: kept here, as this file runs before every page.
 for key in ("project", "parent", "mode", "serial", "cruise_id", "cruise_name", "meta_file", "meta_project"):

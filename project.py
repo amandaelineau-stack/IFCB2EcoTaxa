@@ -125,15 +125,18 @@ def project_name(serial, cruise_id, cruise_name):
     return "ifcb_sn{}_{}_{}".format(*parts)
 
 
-def create_project(parent_dir, name):
-    """Create the project and its standard sub-folders. Never touches existing content."""
+def create_project(parent_dir, name, mode="continuous"):
+    """Create the project, its standard sub-folders and project.json (sampling mode). Never touches existing content."""
     if not os.path.isdir(parent_dir):
         raise FileNotFoundError("Parent folder does not exist: " + parent_dir)
     root = os.path.join(parent_dir, name)
     if os.path.exists(root):
         raise FileExistsError("A project with this name already exists: " + root)
+    if mode not in SAMPLING_MODES:
+        raise ValueError(f"Sampling mode: {mode!r}, not one of {SAMPLING_MODES}")
     for d in STANDARD_DIRS:
         os.makedirs(os.path.join(root, d))
+    set_sampling_mode(root, mode)
     return root
 
 
@@ -394,10 +397,39 @@ RUN_TIME_PER_ML = 1200 / 5  # s: a 5 mL sample takes about 1200 s
 TRIGGER_LOSS = 0.15  # roiCount / triggerCount under 0.85: bad
 
 
-def is_discrete(root):
-    """True when the metadata of step 3 were saved in discrete mode (Niskin, net); False before step 3."""
+SETTINGS_JSON = "project.json"  # at the root: basic information of the project, chosen in step 1 (sampling mode)
+SAMPLING_MODES = ("continuous", "discrete")  # their labels: metadata.MODES
+
+
+def settings(root):
+    try:
+        with open(os.path.join(root, SETTINGS_JSON), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def sampling_mode(root):
+    """'continuous' or 'discrete', a basic information of the project chosen in step 1 (project.json). Older projects
+    without it: the mode saved with the metadata of step 3, else continuous."""
+    mode = settings(root).get("sampling_mode")
+    if mode in SAMPLING_MODES:
+        return mode
     import metadata  # here: metadata imports project
-    return metadata.saved_mode(metadata.read_choices(os.path.join(root, METADATA))) == "discrete"
+    return metadata.saved_mode(metadata.read_choices(os.path.join(root, METADATA)))
+
+
+def set_sampling_mode(root, mode):
+    if mode not in SAMPLING_MODES:
+        raise ValueError(f"Sampling mode: {mode!r}, not one of {SAMPLING_MODES}")
+    values = settings(root) | {"sampling_mode": mode}
+    with open(os.path.join(root, SETTINGS_JSON), "w", encoding="utf-8") as f:
+        json.dump(values, f, indent=1)
+
+
+def is_discrete(root):
+    """True for a project of discrete samples (Niskin, net): no gap check."""
+    return sampling_mode(root) == "discrete"
 
 
 def check_bins(stats, bin_time, discrete=False):

@@ -9,7 +9,8 @@ Which spreadsheet column fills each field, in this order of priority:
   3. the columns whose names look like the field, as the app proposes them, and the field's value if empty.
 --mode continuous (underway intake, in situ: the default) or discrete (Niskin bottles, nets); a cruise with both is two
 projects. In continuous mode the fields of discrete samples (Niskin, CTD, station, volumes, concentration factor, net)
-are not asked for: they get "not applicable" (or their value if empty: concentration factor 1). Saved with the choices.
+are not asked for: they get "not applicable" (or their value if empty: concentration factor 1). The mode belongs to
+the project (project.json, chosen in step 1 or with create_project.py --mode): --mode changes it for the project.
 The columns used are printed, so check them. The points to check are printed and saved in
 04_sampling_metadata_qc/sampling_metadata_qc_report_<date>.txt. With --check-only nothing is written.
 
@@ -72,8 +73,8 @@ def main():
     parser.add_argument("--remove-field", action="append", metavar="FIELD",
                         help="remove a field from the list shared by every project")
     parser.add_argument("--mode", choices=list(metadata.MODES),
-                        help="continuous (underway, in situ) or discrete (Niskin, net) sampling; default: the mode "
-                             "saved for this project, else continuous")
+                        help="continuous (underway, in situ) or discrete (Niskin, net) sampling; changes the mode of "
+                             "the project (project.json); default: the mode of the project")
     parser.add_argument("--check-only", action="store_true",
                         help="print the checks, write nothing (except the fields of --add-field)")
     args = parser.parse_args()
@@ -98,7 +99,9 @@ def main():
         print(f"Removed the field {name} from {metadata.FIELDS_CSV}.")
     for spec in args.add_field or []:
         add_field(spec)
-    mode = args.mode or metadata.saved_mode(saved)
+    mode = args.mode or project.sampling_mode(root)
+    if args.mode and not args.check_only:
+        project.set_sampling_mode(root, args.mode)
     fields = {f["field"]: f for f in metadata.fields_for(mode)}
     maps, defaults = pairs(args.map, "--map"), pairs(args.default, "--default")
     for name in list(maps) + list(defaults):

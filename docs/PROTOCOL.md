@@ -88,6 +88,7 @@ One folder per cruise and instrument, named `ifcb_sn<serial>_<cruise ID>_<name>`
 
 ```
 ifcb_sn225_ce26008_ar7e/
+├── project.json                             the sampling mode of the project (step 1)
 ├── 01_raw/D<yyyymmdd>/<bin>.hdr .adc .roi     the IFCB files, as copied from the instrument
 ├── 02_raw_qc/                             step 2
 │   ├── bins_values.csv                         images, volume analysed, instrument values of each bin
@@ -241,8 +242,9 @@ columns to the EcoTaxa columns (settings), **C** the checks, **D** the preview o
      bin (5 m for the depth of the underway intake) → **Apply the values if empty**.
    `make_metadata.py` prints the unused columns with a ready `--map` (or `--add-field`) line.
 
-   **Sampling mode** (in block A, saved with the choices; `make_metadata.py --mode continuous|discrete`). One
-   mode per project: a cruise with both continuous and discrete samples is two projects.
+   **Sampling mode**: a basic information of the project, chosen in step 1 (when the project is created, or changed
+   there later) and saved in `project.json` at the root of the project; block A only shows it. On the command line:
+   `create_project.py --mode`, or `make_metadata.py --mode continuous|discrete`, which changes it. One mode per project: a cruise with both continuous and discrete samples is two projects.
    - *Continuous sampling* (underway intake, in situ; the default): the fields of discrete samples are not asked for
      (column `sampling` of `metadata_columns.csv`: Niskin date, time, bottle, CTD cast, Niskin salinity, station,
      initial and final volumes, concentration factor, net name and mesh). They are written anyway, so every cruise
@@ -389,7 +391,7 @@ flowchart LR
 ### Create the project
 
 ```bash
-python create_project.py Y:\ --serial 225 --cruise-id jc278 --name pap2025new
+python create_project.py Y:\ --serial 225 --cruise-id jc278 --name pap2025new --mode continuous
 ```
 
 - The first argument, `Y:\` here, is the **parent folder**: the folder that holds the projects, not the project
@@ -454,7 +456,7 @@ python make_metadata.py Y:\ifcb_sn225_jc278_pap2025new Y:\ifcb_sn225_jc278_pap20
 ```
 
 `--mode continuous` (underway intake, in situ: the default) or `--mode discrete` (Niskin bottles, nets): one mode per
-project, saved with the choices (see the app protocol, step 3). A cruise with both is two projects.
+project, saved in `project.json` (step 1; `--mode` changes it). A cruise with both is two projects.
 
 1. The first run guesses the spreadsheet column of each field from its name, writes the file and prints, field by
    field, the column used (or the default value), then the columns of the spreadsheet not used, with a ready

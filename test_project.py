@@ -190,8 +190,26 @@ def test_timeline():
                    for x in project.timeline(root)["order"])
 
 
+def test_sampling_mode():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = project.create_project(tmp, "ifcb_sn225_ce26008_ar7e", "discrete")
+        assert project.sampling_mode(root) == "discrete" and project.is_discrete(root)
+        project.set_sampling_mode(root, "continuous")
+        assert not project.is_discrete(root)
+        os.remove(os.path.join(root, project.SETTINGS_JSON))  # an older project: the mode saved with the metadata
+        with open(os.path.join(root, project.METADATA, "metadata_ecotaxa.json"), "w") as f:
+            f.write('{"mode": "discrete"}')
+        assert project.is_discrete(root)
+        try:
+            project.set_sampling_mode(root, "niskin")
+            assert False
+        except ValueError:
+            pass
+
+
 if __name__ == "__main__":
     test_create_and_scan()
+    test_sampling_mode()
     test_warnings()
     test_timeline()
     print("ok")

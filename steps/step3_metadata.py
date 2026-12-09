@@ -133,12 +133,10 @@ with box_a:
         bin_column = st.selectbox("Column with the bin name", columns,
                                   index=columns.index(bin_guess) if bin_guess in columns else 0,
                                   help="Links each row to the images of that bin")
-        saved_mode = metadata.saved_mode(saved)
-        mode = st.radio("Sampling", list(metadata.MODES), index=list(metadata.MODES).index(saved_mode), horizontal=True,
-                        format_func=metadata.MODES.get, key=f"sampling_mode_{folder}",
-                        help="One mode per project: a cruise with both is two projects. Continuous: the fields of discrete "
-                             "samples (Niskin, CTD, station, volumes, concentration factor, net) are not asked for and get "
-                             "'not applicable' (concentration factor 1).")
+        mode = project.sampling_mode(str(folder))  # a basic information of the project, chosen in step 1
+        mc1, mc2 = st.columns([4, 1], vertical_alignment="center")
+        mc1.markdown(f"Sampling: **{metadata.MODES[mode]}** (set in step 1, for the whole project)")
+        mc2.page_link(common.STEP_PAGES[1], label="Change it", icon="✏️")
 
 if ok:
     fields = metadata.fields_for(mode)
@@ -330,9 +328,9 @@ TOP_MAPS = [("rois_per_ml", "Particle concentration (images mL⁻¹)"), ("sample
 on_top = {c for c, _ in TOP_MAPS}
 shown_vars = [(c, title) for c, title, by_depth in variables if by_depth]  # the instrument values are in step 2
 # One tab per subject, so that the page stays short (Amanda, 2026-12-09)
-tabs = st.tabs(["🗺️ Maps", "🚩 Quality flags"] + [title for _, title in shown_vars] + ["Table"])
+tabs = st.tabs(["🗺️ Maps", "🚩 Quality flags"] + [title for _, title in shown_vars] + ["Table of values"])
 with tabs[0]:
-    globe_col, text_col = st.columns([1, 5], vertical_alignment="center")
+    globe_col = text_col = st  # one under the other: side by side, the globe overlapped the text on a laptop screen
     placed = df.dropna(subset=["object_lon", "object_lat"]) if {"object_lon", "object_lat"} <= set(df.columns) else df.iloc[0:0]
     if len(placed):
         globe_col.altair_chart(qc.locator_globe(placed["object_lon"], placed["object_lat"]), width="content")
