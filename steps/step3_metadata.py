@@ -104,14 +104,18 @@ with box_a:
                "changed) and the app works on a copy `<name>_<date-time>`: the version used for the tables, the one to "
                "correct next. Each Save after a correction makes a new version; older ones go to "
                f"`03_metadata/{metadata.ARCHIVE_DIR}/`.")
-    original = sorted(meta_dir.glob("*_original.*"))
-    if original:
-        st.caption("Original: " + ", ".join(f"`{p.name}`" for p in original))
     c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
     c1.text_input(f":green[✅ **Metadata spreadsheet** · found]" if ok else ":red[⚠️ **Metadata spreadsheet** · "
                   + ("file not found]" if sheet_path else "not chosen yet]"), key="meta_file",
                   help="One row per bin, with a column holding the bin name (e.g. D20250810T164958_IFCB225)")
     c2.button("Browse…", key="b_meta_file", on_click=browse_file, args=("meta_file",), width="stretch")
+    if ok:
+        used = saved.get("source_file") == str(sheet_path)
+        original = sorted(p.name for p in meta_dir.glob("*_original.*"))
+        st.markdown(f"📄 **Read now: `{sheet_path.name}`** · "
+                    + ("the version used for the current EcoTaxa metadata (last Save)" if used else
+                       "not saved yet: **Save** (block D) makes it the version used")
+                    + (f" · original kept: `{'`, `'.join(original)}`" if original else ""))
     if saved:
         st.caption(f"Metadata last saved {saved['written'].replace('T', ' ')}: "
                    f"`03_metadata/{metadata.OUTPUT_CSV}` ({len(saved['columns'])} columns).")
