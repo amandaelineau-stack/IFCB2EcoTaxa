@@ -84,7 +84,7 @@ the date of each step and the steps done out of order), **Process** (steps 1 to 
 
 ## 2. The project folder
 
-One folder per cruise and instrument, named `ifcb_sn<serial>_<cruise ID>_<name>`, e.g. `Y:\ifcb_sn225_ce26008_ar7e`.
+One folder per cruise and instrument, named `ifcb_sn<serial>_<cruise ID>_<name>_<sampling>`, e.g. `Y:\ifcb_sn225_ce26008_ar7e_discrete`: the sampling mode (`continuous` or `discrete`) ends the name, as a cruise with both is two projects. Projects made before 9 December 2026 have no mode in their name (e.g. `Y:\ifcb_sn225_ce26008_ar7e`).
 
 ```
 ifcb_sn225_ce26008_ar7e/
@@ -396,7 +396,7 @@ python create_project.py Y:\ --serial 225 --cruise-id jc278 --name pap2025new --
 
 - The first argument, `Y:\` here, is the **parent folder**: the folder that holds the projects, not the project
   itself. The project folder is made inside it, named from `--serial`, `--cruise-id` and `--name`
-  (`ifcb_sn<serial>_<cruise id>_<name>`). On a local disk: `python create_project.py D:\IFCB --serial 225 ...` makes
+  (`ifcb_sn<serial>_<cruise id>_<name>_<sampling>`, `--mode continuous` by default). On a local disk: `python create_project.py D:\IFCB --serial 225 ...` makes
   `D:\IFCB\ifcb_sn225_jc278_pap2025new\`.
 - Creates `Y:\ifcb_sn225_jc278_pap2025new\` with the standard folders (section 2). If the project already exists, only
   its missing folders are created; nothing already there is changed.

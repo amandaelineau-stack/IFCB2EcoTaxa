@@ -6,6 +6,10 @@ import project
 
 def test_create_and_scan():
     assert project.project_name(" 225", "CE26008", "AR7E") == "ifcb_sn225_ce26008_ar7e"
+    assert project.project_name("225", "ce26008", "ar7e", "discrete") == "ifcb_sn225_ce26008_ar7e_discrete"
+    assert project.scan_name("Y:/ifcb_sn225_ce26008_ar7e_discrete")["mode"] == "discrete"
+    assert project.scan_name("Y:/ifcb_sn225_ce26008_ar7e") == {"serial": "225", "cruise_id": "ce26008",
+                                                               "cruise_name": "ar7e", "mode": None}
     assert project.extractor_name("v1.3.1 (commit 1d0687e)") == "whoi_v4_release131"
     assert project.extractor_name(None) == "whoi_v4"
     with tempfile.TemporaryDirectory() as tmp:
@@ -129,7 +133,7 @@ def test_create_and_scan():
         ok = {"bins": 3, "complete_bins": 3, "bad_bins": 1, "features": 2, "ecotaxa_zips": 2}
         assert not project.day_incomplete(ok) and not project.day_incomplete({**ok, "features": 3})  # bad bin with or without
         assert project.day_incomplete({**ok, "ecotaxa_zips": 1})  # a good bin without its zip
-        assert s["name_info"] == {"serial": "225", "cruise_id": "ce26008", "cruise_name": "ar7e"}
+        assert s["name_info"] == {"serial": "225", "cruise_id": "ce26008", "cruise_name": "ar7e", "mode": None}
         assert all(s["present"].values())
 
         try:

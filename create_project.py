@@ -3,9 +3,10 @@ r"""Create an IFCB project with the NOC folder layout (step 1 of the app).
     python create_project.py <parent folder> --serial 225 --cruise-id ce26008 --name ar7e --mode discrete
 
 <parent folder> is the folder that holds the projects, not the project itself: with Y:\ the project is
-Y:\ifcb_sn225_ce26008_ar7e. Example: python create_project.py Y:\ --serial 225 --cruise-id ce26008 --name ar7e
+Y:\ifcb_sn225_ce26008_ar7e_discrete (the sampling mode ends the name: a cruise with both modes is two projects).
+Example: python create_project.py Y:\ --serial 225 --cruise-id ce26008 --name ar7e --mode discrete
 
-Creates <parent folder>/ifcb_sn225_ce26008_ar7e/ with its numbered folders (01_raw/ ... 07_bodc/, log/) and
+Creates <parent folder>/ifcb_sn225_ce26008_ar7e_discrete/ with its numbered folders (01_raw/ ... 07_bodc/, log/) and
 project.json, which holds the sampling mode (--mode continuous, the default, or discrete; one mode per project).
 If the project already exists, only its missing folders are created (and its mode set when --mode is given):
 nothing else that is already there is changed. Then copy the day folders (DYYYYMMDD) of the IFCB into 01_raw/.
@@ -31,11 +32,14 @@ def main():
     args = parser.parse_args()
 
     try:
-        name = project.project_name(args.serial, args.cruise_id, args.name)
+        name = project.project_name(args.serial, args.cruise_id, args.name, args.mode or "continuous")
+        older = project.project_name(args.serial, args.cruise_id, args.name)  # a project made before the mode in the name
     except ValueError as e:
         sys.exit(str(e))
     parent = os.path.abspath(args.parent)
     root = os.path.join(parent, name)
+    if not os.path.isdir(root) and os.path.isdir(os.path.join(parent, older)):
+        root = os.path.join(parent, older)
     if os.path.isdir(root):
         created = project.create_missing_dirs(root)
         if args.mode:

@@ -14,7 +14,8 @@ OPEN, CREATE = "Open an existing project", "Create a new project"
 
 def new_name():
     try:
-        return project.project_name(st.session_state["serial"], st.session_state["cruise_id"], st.session_state["cruise_name"])
+        return project.project_name(st.session_state["serial"], st.session_state["cruise_id"], st.session_state["cruise_name"],
+                                    st.session_state["new_sampling"])
     except ValueError:
         return None
 
@@ -79,7 +80,7 @@ if st.session_state["mode"] == CREATE:
     st.stop()
 
 folder = folder_input("IFCB project folder", "project",
-                      "ifcb_sn<serial>_<cruise ID>_<name>, e.g. Y:\\ifcb_sn225_ce26008_ar7e",
+                      "ifcb_sn<serial>_<cruise ID>_<name>_<sampling>, e.g. Y:\\ifcb_sn225_ce26008_ar7e_discrete",
                       status=common.project_status(Path(st.session_state["project"]) if st.session_state["project"] else None))
 if st.session_state["created_note"]:
     st.success(st.session_state["created_note"])
@@ -96,13 +97,17 @@ if missing:
 
 info = s["name_info"]
 if info:
-    st.caption(f"IFCB serial number **{info['serial']}** · cruise ID **{info['cruise_id']}** · name **{info['cruise_name']}**")
+    st.caption(f"IFCB serial number **{info['serial']}** · cruise ID **{info['cruise_id']}** · name **{info['cruise_name']}**"
+               + (f" · sampling **{info['mode']}**" if info["mode"] else ""))
 else:
-    st.caption(":orange[The folder name does not follow ifcb_sn<serial>_<cruise ID>_<name>.]")
+    st.caption(":orange[The folder name does not follow ifcb_sn<serial>_<cruise ID>_<name>_<sampling>.]")
 key = f"sampling_{folder}"
 st.session_state.setdefault(key, project.sampling_mode(str(folder)))
 st.radio("Sampling", project.SAMPLING_MODES, format_func=metadata.MODES.get, key=key, horizontal=True,
          on_change=set_sampling, args=(str(folder), key), help=SAMPLING_HELP + f" Saved in `{project.SETTINGS_JSON}` at the root of the project.")
+if info and info["mode"] and info["mode"] != st.session_state[key]:
+    st.warning(f"The project name ends with **{info['mode']}**, but the sampling chosen is **{st.session_state[key]}**: "
+               "rename the folder (close the app first), or choose the sampling of its name.")
 saved_mode = metadata.read_choices(str(folder / project.METADATA)).get("mode")
 if saved_mode and saved_mode != st.session_state[key]:
     st.warning(f"The metadata of step 3 were saved in **{metadata.MODES[saved_mode].lower()}** mode: save step 3 "

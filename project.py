@@ -117,12 +117,15 @@ def _slug(text):
     return re.sub(r"[^a-z0-9]+", "", text.strip().lower())
 
 
-def project_name(serial, cruise_id, cruise_name):
-    """ifcb_sn<serial>_<cruiseid>_<cruisename>, e.g. ifcb_sn225_ce26008_ar7e."""
+def project_name(serial, cruise_id, cruise_name, mode=None):
+    """ifcb_sn<serial>_<cruiseid>_<cruisename>_<mode>, e.g. ifcb_sn225_ce26008_ar7e_discrete: the sampling mode in the
+    name, as a cruise with both modes is two projects (Amanda, 2026-12-09). Without mode: the older names."""
     parts = [_slug(serial), _slug(cruise_id), _slug(cruise_name)]
     if not all(parts):
         raise ValueError("Serial number, cruise ID and cruise name are all required")
-    return "ifcb_sn{}_{}_{}".format(*parts)
+    if mode is not None and mode not in SAMPLING_MODES:
+        raise ValueError(f"Sampling mode: {mode!r}, not one of {SAMPLING_MODES}")
+    return "ifcb_sn{}_{}_{}".format(*parts) + (f"_{mode}" if mode else "")
 
 
 def create_project(parent_dir, name, mode="continuous"):
@@ -410,9 +413,9 @@ def settings(root):
 
 
 def sampling_mode(root):
-    """'continuous' or 'discrete', a basic information of the project chosen in step 1 (project.json). Older projects
-    without it: the mode saved with the metadata of step 3, else continuous."""
-    mode = settings(root).get("sampling_mode")
+    """'continuous' or 'discrete', a basic information of the project chosen in step 1 (project.json, and the end of
+    the project name). Older projects without them: the mode saved with the metadata of step 3, else continuous."""
+    mode = settings(root).get("sampling_mode") or (scan_name(root) or {}).get("mode")
     if mode in SAMPLING_MODES:
         return mode
     import metadata  # here: metadata imports project
@@ -667,9 +670,10 @@ def raw_bin_paths(root, bins):
 
 
 def scan_name(root):
-    """{serial, cruise_id, cruise_name} from ifcb_sn<serial>_<cruise ID>_<name>, or None."""
-    m = re.match(r"ifcb_sn([^_]+)_([^_]+)_(.+)$", os.path.basename(os.path.normpath(root)))
-    return {"serial": m.group(1), "cruise_id": m.group(2), "cruise_name": m.group(3)} if m else None
+    """{serial, cruise_id, cruise_name, mode} from ifcb_sn<serial>_<cruise ID>_<name>[_<mode>], or None; mode is None
+    in the older names."""
+    m = re.match(r"ifcb_sn([^_]+)_([^_]+)_(.+?)(?:_(continuous|discrete))?$", os.path.basename(os.path.normpath(root)))
+    return {"serial": m.group(1), "cruise_id": m.group(2), "cruise_name": m.group(3), "mode": m.group(4)} if m else None
 
 
 def scan_project(root):
