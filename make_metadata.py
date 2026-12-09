@@ -154,9 +154,9 @@ def main():
         print(f"  … and {len(problems) - 50} more in the report")
     if args.check_only:
         return
-    metadata.write(meta_dir, out_columns, out, mapping, sheet_path, bin_column, mode)
+    sheet_path = metadata.write(meta_dir, out_columns, out, mapping, sheet_path, bin_column, mode)
     report = metadata.write_report(os.path.join(root, project.METADATA_CHECK), problems, len(out), sheet_path)
-    print(f"\nWritten: {os.path.join(meta_dir, metadata.OUTPUT_CSV)}\nReport:  {report}")
+    print(f"\nWritten: {os.path.join(meta_dir, metadata.OUTPUT_CSV)}\nSpreadsheet used (correct this one next time): {sheet_path}\nReport:  {report}")
 
 
 if __name__ == "__main__":

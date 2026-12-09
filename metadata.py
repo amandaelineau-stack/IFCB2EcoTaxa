@@ -21,7 +21,8 @@ FIELDS_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), "metadata_
 FIELD_KEYS = ["field", "ecotaxa_columns", "type", "unit", "default", "min", "max", "description", "sampling"]
 COLUMN_RE = re.compile(r"(sample|object|acq|process)_[a-z0-9_]+")
 OUTPUT_CSV, OUTPUT_JSON = "metadata_ecotaxa.csv", "metadata_ecotaxa.json"
-ARCHIVE_DIR = "archive"  # in 03_metadata/: the spreadsheet and the metadata of each save
+ARCHIVE_DIR = "archives"  # in 03_metadata/: the older spreadsheet versions and the metadata of each save
+VERSION = re.compile(r"_(original|\d{8}-\d{6})$")  # <name>_original, <name>_<YYYYMMDD-HHMMSS>
 # From the bin name, as SeaSTAR writes object_date/object_time: the time the IFCB analysed the sample
 BIN_COLUMNS = {"sample_date": "t", "sample_time": "t"}
 # Per bin, on the IODE scale of the QC: 1 every field filled, 3 a value out of range, 9 a value missing (or the bin not in
@@ -490,35 +491,66 @@ def read_report(path):
 
 def write(metadata_dir, columns, out, mapping, source_file, bin_column, mode="continuous"):
     """metadata_ecotaxa.csv, and metadata_ecotaxa.json with the column types (for SeaSTAR's --bindcol) and the
-    choices made, so that the page can show them again."""
+    choices made, so that the page can show them again. The spreadsheet versions are kept first (keep_spreadsheet);
+    returns the path of the spreadsheet version used, the one to correct next."""
+    now = datetime.datetime.now()
+    stamp = now.strftime("%Y%m%d-%H%M%S")
+    source_file = keep_spreadsheet(metadata_dir, source_file, stamp)
     with open(os.path.join(metadata_dir, OUTPUT_CSV), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, list(columns))
         w.writeheader()
         w.writerows(out)
-    now = datetime.datetime.now()
     with open(os.path.join(metadata_dir, OUTPUT_JSON), "w", encoding="utf-8") as f:
         json.dump({"columns": columns, "mapping": mapping, "source_file": source_file, "bin_column": bin_column, "mode": mode,
                    "written": now.isoformat(timespec="seconds")}, f, indent=1)
-    archive(metadata_dir, source_file, now.strftime("%Y%m%d-%H%M%S"))
+    for name in (OUTPUT_CSV, OUTPUT_JSON):
+        stem, ext = os.path.splitext(name)
+        shutil.copy2(os.path.join(metadata_dir, name), os.path.join(metadata_dir, ARCHIVE_DIR, f"{stem}_{stamp}{ext}"))
+    return source_file
 
 
-def archive(metadata_dir, source_file, stamp):
-    """Copies in 03_metadata/archive/ at each save: the spreadsheet as first read (<name>_source), each later
-    version of it that changed (<name>_<stamp>), and the metadata written (metadata_ecotaxa_<stamp>)."""
-    folder = os.path.join(metadata_dir, ARCHIVE_DIR)
-    os.makedirs(folder, exist_ok=True)
-    if os.path.isfile(source_file):
-        stem, ext = os.path.splitext(os.path.basename(source_file))
-        kept = sorted((f for f in os.listdir(folder) if f.startswith(stem + "_") and f.endswith(ext)
-                       and not f.startswith("metadata_ecotaxa_")),
-                      key=lambda f: os.path.getmtime(os.path.join(folder, f)))
-        if not kept or not filecmp.cmp(source_file, os.path.join(folder, kept[-1]), shallow=False):
-            name = f"{stem}_{stamp if kept else 'source'}{ext}"
-            shutil.copy2(source_file, os.path.join(folder, name))
-            os.utime(os.path.join(folder, name))  # copy time, to find the last copy (copy2 keeps the file's own time)
-    for out in (OUTPUT_CSV, OUTPUT_JSON):
-        stem, ext = os.path.splitext(out)
-        shutil.copy2(os.path.join(metadata_dir, out), os.path.join(folder, f"{stem}_{stamp}{ext}"))
+def _move(src, dst):
+    """Rename, or copy when Windows refuses (file open in Excel): nothing is lost either way."""
+    try:
+        shutil.move(src, dst)
+    except PermissionError:
+        shutil.copy2(src, dst)
+
+
+def keep_spreadsheet(metadata_dir, source_file, stamp):
+    """Versions of the spreadsheet (Amanda, 2026-12-09). In 03_metadata/: <name>_original, the file as first read,
+    never changed, and <name>_<stamp>, the latest, used for the tables and the one to correct. Each version used is
+    also copied to archives/ at its save (Excel changes the latest in place, so this copy is the version as used);
+    older versions leave the root. A spreadsheet unchanged since the last save makes no new version."""
+    stem, ext = os.path.splitext(os.path.basename(source_file))
+    name = VERSION.sub("", stem)
+    archives = os.path.join(metadata_dir, ARCHIVE_DIR)
+    os.makedirs(archives, exist_ok=True)
+    inside = os.path.normcase(os.path.dirname(os.path.abspath(source_file))) == os.path.normcase(os.path.abspath(metadata_dir))
+    original = os.path.join(metadata_dir, f"{name}_original{ext}")
+    if not os.path.exists(original):
+        (_move if inside else shutil.copy2)(source_file, original)
+        if inside and not os.path.exists(source_file):
+            source_file = original
+    versions = sorted(f for f in os.listdir(archives) if f.endswith(ext) and VERSION.sub("", f[:-len(ext)]) == name)
+    if versions and filecmp.cmp(source_file, os.path.join(archives, versions[-1]), shallow=False):
+        return source_file
+    latest = os.path.join(metadata_dir, f"{name}_{stamp}{ext}")
+    stamped = inside and VERSION.search(stem) and not stem.endswith("_original")
+    (_move if stamped else shutil.copy2)(source_file, latest)
+    shutil.copy2(latest, os.path.join(archives, os.path.basename(latest)))
+    for f in os.listdir(metadata_dir):  # older versions leave the root: their copy is in archives/
+        path, kept = os.path.join(metadata_dir, f), os.path.join(archives, f)
+        if f.endswith(ext) and VERSION.sub("", f[:-len(ext)]) == name and f not in (os.path.basename(latest),
+                                                                                os.path.basename(original)):
+            try:
+                if not os.path.exists(kept):
+                    shutil.move(path, kept)
+                elif filecmp.cmp(path, kept, shallow=False):
+                    os.remove(path)
+            except PermissionError:
+                pass  # open in Excel: left at the root
+    return latest
 
 
 def read_choices(metadata_dir):

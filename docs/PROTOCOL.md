@@ -95,7 +95,9 @@ ifcb_sn225_ce26008_ar7e/
 │   ├── bins_qc_report_<date>.txt                 the bins that look failed and the gaps
 │   └── figures/bins_*.png          instrument figures
 ├── 03_metadata/
-│   ├── <your spreadsheet>.csv / .xlsx        the sample spreadsheet (one row per bin)
+│   ├── <name>_original.csv / .xlsx           the sample spreadsheet as first read (kept, never changed)
+│   ├── <name>_<YYYYMMDD-HHMMSS>.csv / .xlsx  its latest version: used for the tables, the one to correct
+│   ├── archives/                             each version used, and metadata_ecotaxa_<YYYYMMDD-HHMMSS>.csv/.json
 │   ├── metadata_ecotaxa.csv                  written by step 3
 │   └── metadata_ecotaxa.json                 its column types and the choices made
 ├── 04_sampling_metadata_qc/                        step 3
@@ -216,11 +218,18 @@ other pages; each page shows it at the top, with a **Rescan** button.
 
 ### Step 3 · Sampling metadata and QC
 
-The page has four framed blocks, in order: **A** your source spreadsheet (read only), **B** the matching of its
+The page has four framed blocks, in order: **A** your spreadsheet (its latest version), **B** the matching of its
 columns to the EcoTaxa columns (settings), **C** the checks, **D** the preview of what will be written, then Save.
 
-1. **A · Your source spreadsheet**: **Browse…** → the sample spreadsheet (CSV or Excel; choose the sheet). It needs one row
+1. **A · Your spreadsheet**: **Browse…** → the sample spreadsheet (CSV or Excel; choose the sheet). It needs one row
    per bin and a column with the bin name; the app finds that column. *Look at the spreadsheet* shows its first rows.
+   **Versions of the spreadsheet.** At the first **Save**, the file chosen becomes `<name>_original` (a file outside the
+   project is copied in) and the app works on a copy `<name>_<YYYYMMDD-HHMMSS>`: the version used for the tables. Correct
+   that one in Excel, then Save again: it becomes a new `<name>_<YYYYMMDD-HHMMSS>` and the field points to it, so the app
+   always reopens the version of the last tables, never the original. `03_metadata/` keeps only the original and the latest;
+   `archives/` keeps a copy of every version as it was when it was used (Excel changes the latest in place, so this
+   copy is the only exact record) and the `metadata_ecotaxa` table of each Save. A Save without change to the
+   spreadsheet makes no new version.
 2. **B · Match the columns**: three tabs, each validated with its own button (nothing is written before Save):
    - **➕ To add** (yellow): the columns of the spreadsheet not used yet; for each, the closest field of the list is proposed
      first (`sal`, `sal_corrected`, `Salinity (PSS)` are all `sample_salinity_pss`, in place of the column it uses

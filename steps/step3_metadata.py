@@ -41,7 +41,7 @@ def sheet_names(path, mtime):
     return pd.ExcelFile(path).sheet_names
 
 
-st.caption("Four blocks, in order: **A** your source spreadsheet (never changed), **B** which of its columns "
+st.caption("Four blocks, in order: **A** your spreadsheet (the latest version, the one to correct), **B** which of its columns "
            "fills each EcoTaxa column (the EcoTaxa names come from one list shared by all the projects, so every cruise "
            "gets the same columns), **C** the checks, **D** the preview of the metadata of the final EcoTaxa table: look at it, then "
            "save. `sample_date` / `sample_time` (and `object_date` / `object_time`, written by SeaSTAR) are the time the "
@@ -99,8 +99,14 @@ if st.session_state.get("table_message"):
 # ======================================== A · the spreadsheet (source, read only)
 box_a = st.container(border=True)
 with box_a:
-    st.subheader("A · Your source spreadsheet")
-    st.caption("The source: one row per bin (CSV or Excel). Read only, the app never changes it.")
+    st.subheader("A · Your spreadsheet")
+    st.caption("One row per bin (CSV or Excel). At the first Save the file read becomes `<name>_original` (kept, never "
+               "changed) and the app works on a copy `<name>_<date-time>`: the version used for the tables, the one to "
+               "correct next. Each Save after a correction makes a new version; older ones go to "
+               f"`03_metadata/{metadata.ARCHIVE_DIR}/`.")
+    original = sorted(meta_dir.glob("*_original.*"))
+    if original:
+        st.caption("Original: " + ", ".join(f"`{p.name}`" for p in original))
     c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
     c1.text_input(f":green[✅ **Metadata spreadsheet** · found]" if ok else ":red[⚠️ **Metadata spreadsheet** · "
                   + ("file not found]" if sheet_path else "not chosen yet]"), key="meta_file",
@@ -282,13 +288,20 @@ if ok:
                    "orange bin: metadata missing or out of range (`sample_metadata_flag` 9 or 3).")
         looked = st.checkbox("I have looked at the preview", key=f"looked_{state}")
         if st.button("Save the metadata for the EcoTaxa tables", type="primary", disabled=not out or not looked,
-                     help=f"Writes 03_metadata/{metadata.OUTPUT_CSV}, used by step 5, and keeps a dated copy of it and of the spreadsheet in 03_metadata/{metadata.ARCHIVE_DIR}/. Nothing is saved before this click: "
-                          "click again after correcting the spreadsheet, then make the zips of the corrected bins again."):
-            metadata.write(meta_dir, out_columns, out, mapping, str(sheet_path), bin_column, mode)
-            report = metadata.write_report(str(folder / project.METADATA_CHECK), problems, len(out), str(sheet_path))
+                     help=f"Writes 03_metadata/{metadata.OUTPUT_CSV}, used by step 5. The spreadsheet is kept as "
+                          "<name>_original (the first one read) and <name>_<date-time> (the version used, the one to "
+                          f"correct next); older versions go to 03_metadata/{metadata.ARCHIVE_DIR}/. Nothing is saved "
+                          "before this click: click again after correcting the spreadsheet, then make the zips of the "
+                          "corrected bins again."):
+            used = metadata.write(meta_dir, out_columns, out, mapping, str(sheet_path), bin_column, mode)
+            report = metadata.write_report(str(folder / project.METADATA_CHECK), problems, len(out), used)
             common.progress.clear()
-            st.success(f"Saved: `03_metadata/{metadata.OUTPUT_CSV}`, {len(out)} bins, {len(out_columns) - 1} columns, used by "
-                       f"step 5. Check report: `{project.METADATA_CHECK}/{Path(report).name}`.")
+            st.session_state["meta_project"] = None  # shows the version used, the one to correct next
+            st.session_state["table_message"] = (
+                f"Saved: `03_metadata/{metadata.OUTPUT_CSV}`, {len(out)} bins, {len(out_columns) - 1} columns, used by "
+                f"step 5. Spreadsheet used: `{Path(used).name}` (correct this one next time). Check report: "
+                f"`{project.METADATA_CHECK}/{Path(report).name}`.")
+            st.rerun()
     meta_rows, meta_problems = out, problems
 
 # ---------------------------------------------------------------- figures of the metadata
