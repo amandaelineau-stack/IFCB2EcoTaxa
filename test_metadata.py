@@ -181,10 +181,29 @@ def test_clip_lines():
     assert len(qc.coastline()) > 10000  # the 1:50m outline is read
 
 
+def test_archive():
+    tmp = tempfile.mkdtemp()
+    sheet = os.path.join(tmp, "cruise.csv")
+    def save(text, stamp):
+        with open(sheet, "w") as f:
+            f.write(text)
+        metadata.archive(tmp, sheet, stamp)  # what write() calls after writing, with a known stamp
+    for name in (metadata.OUTPUT_CSV, metadata.OUTPUT_JSON):
+        open(os.path.join(tmp, name), "w").close()
+    save("a\n", "20261209-100000")
+    save("a\n", "20261209-110000")  # same spreadsheet: no new copy of it
+    save("b\n", "20261209-120000")
+    files = sorted(os.listdir(os.path.join(tmp, metadata.ARCHIVE_DIR)))
+    assert [f for f in files if f.startswith("cruise")] == ["cruise_20261209-120000.csv", "cruise_source.csv"], files
+    assert "metadata_ecotaxa_20261209-110000.csv" in files and "metadata_ecotaxa_20261209-120000.json" in files
+    shutil.rmtree(tmp)
+
+
 if __name__ == "__main__":
     test_build()
     test_checks()
     test_add_field()
     test_new_columns()
     test_clip_lines()
+    test_archive()
     print("ok")

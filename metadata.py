@@ -8,10 +8,12 @@ SeaSTAR only has to bind each column to itself.
 """
 import csv
 import datetime
+import filecmp
 import json
 import math
 import os
 import re
+import shutil
 
 import project
 
@@ -19,6 +21,7 @@ FIELDS_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), "metadata_
 FIELD_KEYS = ["field", "ecotaxa_columns", "type", "unit", "default", "min", "max", "description", "sampling"]
 COLUMN_RE = re.compile(r"(sample|object|acq|process)_[a-z0-9_]+")
 OUTPUT_CSV, OUTPUT_JSON = "metadata_ecotaxa.csv", "metadata_ecotaxa.json"
+ARCHIVE_DIR = "archive"  # in 03_metadata/: the spreadsheet and the metadata of each save
 # From the bin name, as SeaSTAR writes object_date/object_time: the time the IFCB analysed the sample
 BIN_COLUMNS = {"sample_date": "t", "sample_time": "t"}
 # Per bin, on the IODE scale of the QC: 1 every field filled, 3 a value out of range, 9 a value missing (or the bin not in
@@ -492,9 +495,30 @@ def write(metadata_dir, columns, out, mapping, source_file, bin_column, mode="co
         w = csv.DictWriter(f, list(columns))
         w.writeheader()
         w.writerows(out)
+    now = datetime.datetime.now()
     with open(os.path.join(metadata_dir, OUTPUT_JSON), "w", encoding="utf-8") as f:
         json.dump({"columns": columns, "mapping": mapping, "source_file": source_file, "bin_column": bin_column, "mode": mode,
-                   "written": datetime.datetime.now().isoformat(timespec="seconds")}, f, indent=1)
+                   "written": now.isoformat(timespec="seconds")}, f, indent=1)
+    archive(metadata_dir, source_file, now.strftime("%Y%m%d-%H%M%S"))
+
+
+def archive(metadata_dir, source_file, stamp):
+    """Copies in 03_metadata/archive/ at each save: the spreadsheet as first read (<name>_source), each later
+    version of it that changed (<name>_<stamp>), and the metadata written (metadata_ecotaxa_<stamp>)."""
+    folder = os.path.join(metadata_dir, ARCHIVE_DIR)
+    os.makedirs(folder, exist_ok=True)
+    if os.path.isfile(source_file):
+        stem, ext = os.path.splitext(os.path.basename(source_file))
+        kept = sorted((f for f in os.listdir(folder) if f.startswith(stem + "_") and f.endswith(ext)
+                       and not f.startswith("metadata_ecotaxa_")),
+                      key=lambda f: os.path.getmtime(os.path.join(folder, f)))
+        if not kept or not filecmp.cmp(source_file, os.path.join(folder, kept[-1]), shallow=False):
+            name = f"{stem}_{stamp if kept else 'source'}{ext}"
+            shutil.copy2(source_file, os.path.join(folder, name))
+            os.utime(os.path.join(folder, name))  # copy time, to find the last copy (copy2 keeps the file's own time)
+    for out in (OUTPUT_CSV, OUTPUT_JSON):
+        stem, ext = os.path.splitext(out)
+        shutil.copy2(os.path.join(metadata_dir, out), os.path.join(folder, f"{stem}_{stamp}{ext}"))
 
 
 def read_choices(metadata_dir):

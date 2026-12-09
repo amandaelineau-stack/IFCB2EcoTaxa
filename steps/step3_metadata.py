@@ -282,7 +282,7 @@ if ok:
                    "orange bin: metadata missing or out of range (`sample_metadata_flag` 9 or 3).")
         looked = st.checkbox("I have looked at the preview", key=f"looked_{state}")
         if st.button("Save the metadata for the EcoTaxa tables", type="primary", disabled=not out or not looked,
-                     help=f"Writes 03_metadata/{metadata.OUTPUT_CSV}, used by step 5. Nothing is saved before this click: "
+                     help=f"Writes 03_metadata/{metadata.OUTPUT_CSV}, used by step 5, and keeps a dated copy of it and of the spreadsheet in 03_metadata/{metadata.ARCHIVE_DIR}/. Nothing is saved before this click: "
                           "click again after correcting the spreadsheet, then make the zips of the corrected bins again."):
             metadata.write(meta_dir, out_columns, out, mapping, str(sheet_path), bin_column, mode)
             report = metadata.write_report(str(folder / project.METADATA_CHECK), problems, len(out), str(sheet_path))
