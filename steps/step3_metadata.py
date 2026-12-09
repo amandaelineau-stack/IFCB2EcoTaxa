@@ -41,7 +41,7 @@ def sheet_names(path, mtime):
     return pd.ExcelFile(path).sheet_names
 
 
-st.caption("Four blocks, in order: **A** your spreadsheet (the source, never changed), **B** which of its columns "
+st.caption("Four blocks, in order: **A** your source spreadsheet (never changed), **B** which of its columns "
            "fills each EcoTaxa column (the EcoTaxa names come from one list shared by all the projects, so every cruise "
            "gets the same columns), **C** the checks, **D** the preview of the metadata of the final EcoTaxa table: look at it, then "
            "save. `sample_date` / `sample_time` (and `object_date` / `object_time`, written by SeaSTAR) are the time the "
@@ -99,7 +99,7 @@ if st.session_state.get("table_message"):
 # ======================================== A · the spreadsheet (source, read only)
 box_a = st.container(border=True)
 with box_a:
-    st.subheader("A · Your spreadsheet")
+    st.subheader("A · Your source spreadsheet")
     st.caption("The source: one row per bin (CSV or Excel). Read only, the app never changes it.")
     c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
     c1.text_input(f":green[✅ **Metadata spreadsheet** · found]" if ok else ":red[⚠️ **Metadata spreadsheet** · "

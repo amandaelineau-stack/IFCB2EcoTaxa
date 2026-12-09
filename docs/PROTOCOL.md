@@ -216,10 +216,10 @@ other pages; each page shows it at the top, with a **Rescan** button.
 
 ### Step 3 · Sampling metadata and QC
 
-The page has four framed blocks, in order: **A** your spreadsheet (the source, read only), **B** the matching of its
+The page has four framed blocks, in order: **A** your source spreadsheet (read only), **B** the matching of its
 columns to the EcoTaxa columns (settings), **C** the checks, **D** the preview of what will be written, then Save.
 
-1. **A · Your spreadsheet**: **Browse…** → the sample spreadsheet (CSV or Excel; choose the sheet). It needs one row
+1. **A · Your source spreadsheet**: **Browse…** → the sample spreadsheet (CSV or Excel; choose the sheet). It needs one row
    per bin and a column with the bin name; the app finds that column. *Look at the spreadsheet* shows its first rows.
 2. **B · Match the columns**: three tabs, each validated with its own button (nothing is written before Save):
    - **➕ To add** (yellow): the columns of the spreadsheet not used yet; for each, the closest field of the list is proposed
