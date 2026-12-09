@@ -21,7 +21,7 @@ def show(root):
         s = project.scan_project(root)
     print(f"Project: {root}")
     if not s["name_info"]:
-        print("  The folder name does not follow ifcb_sn<serial>_<cruise ID>_<name>_<sampling>.")
+        print("  The folder name does not follow ifcb_sn<serial>_<cruise ID>_<name>_<samplingmode>.")
     missing = [d for d, ok in s["present"].items() if not ok]
     if missing:
         print("  Missing folders: " + ", ".join(missing))

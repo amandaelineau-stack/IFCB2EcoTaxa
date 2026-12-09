@@ -9,7 +9,7 @@ This app was first developed in a fork of SeaSTAR and published in its `devel` b
 Each project has one folder per step, numbered so that they show in the order of the processing:
 
 ```
-ifcb_sn<serial>_<cruise ID>_<name>_<sampling>/   e.g. ifcb_sn225_ce26008_ar7e_discrete (continuous or discrete)
+ifcb_sn<serial>_<cruise ID>_<name>_<samplingmode>/   e.g. ifcb_sn225_ce26008_ar7e_discrete (continuous or discrete)
     project.json                                the sampling mode of the project (step 1)
     01_raw/D<yyyymmdd>/<bin>.hdr .adc .roi      the IFCB files
     02_raw_qc/                               step 2: bins_values.csv, bins_flags.csv, report, figures/

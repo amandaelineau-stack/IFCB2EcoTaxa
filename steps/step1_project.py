@@ -80,7 +80,7 @@ if st.session_state["mode"] == CREATE:
     st.stop()
 
 folder = folder_input("IFCB project folder", "project",
-                      "ifcb_sn<serial>_<cruise ID>_<name>_<sampling>, e.g. Y:\\ifcb_sn225_ce26008_ar7e_discrete",
+                      "ifcb_sn<serial>_<cruise ID>_<name>_<samplingmode>, e.g. Y:\\ifcb_sn225_ce26008_ar7e_discrete",
                       status=common.project_status(Path(st.session_state["project"]) if st.session_state["project"] else None))
 if st.session_state["created_note"]:
     st.success(st.session_state["created_note"])
@@ -100,7 +100,7 @@ if info:
     st.caption(f"IFCB serial number **{info['serial']}** · cruise ID **{info['cruise_id']}** · name **{info['cruise_name']}**"
                + (f" · sampling **{info['mode']}**" if info["mode"] else ""))
 else:
-    st.caption(":orange[The folder name does not follow ifcb_sn<serial>_<cruise ID>_<name>_<sampling>.]")
+    st.caption(":orange[The folder name does not follow ifcb_sn<serial>_<cruise ID>_<name>_<samplingmode>.]")
 key = f"sampling_{folder}"
 st.session_state.setdefault(key, project.sampling_mode(str(folder)))
 st.radio("Sampling", project.SAMPLING_MODES, format_func=metadata.MODES.get, key=key, horizontal=True,
