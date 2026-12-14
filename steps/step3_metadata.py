@@ -138,6 +138,14 @@ with box_a:
         mc1.markdown(f"Sampling: **{metadata.MODES[mode]}** (set in step 1, for the whole project)")
         mc2.page_link(common.STEP_PAGES[1], label="Change it", icon="✏️")
 
+def shown(cols):
+    """sample_lat (+ object_lat): the sample_ column first, its object_ copy after (same value)."""
+    cols = cols.split(";")
+    main = [c for c in cols if not c.startswith("object_")] or cols
+    copies = [c for c in cols if c not in main]
+    return ", ".join(main) + (f" (+ {', '.join(copies)}, same value)" if copies else "")
+
+
 if ok:
     fields = metadata.fields_for(mode)
     old = saved.get("mapping", {}) if same_file else {}
@@ -148,8 +156,17 @@ if ok:
     sources = {f["field"]: chosen[f["field"]] if f["field"] in chosen else
                old.get(f["field"], {}).get("source", metadata.guess_source(f, columns) or "") or "" for f in fields}
     defaults = {f["field"]: chosen_defaults.get(f["field"], old.get(f["field"], {}).get("default", f["default"])) for f in fields}
-    new, discrete = metadata.discrete_columns(metadata.new_columns(columns, rows, bin_column, set(sources.values())),
+    # A spreadsheet column named like a column a used field already fills (object_lat while latitude comes from
+    # sample_lat) is a copy: left out, not proposed (Amanda, 2026-12-14: sample_ and object_ get the same value)
+    copies = {c for f in fields if sources[f["field"]] in columns for c in f["ecotaxa_columns"].split(";")} - set(sources.values())
+    copies |= set(metadata.FLAG_COLUMNS) | set(metadata.SAMPLING_COLUMNS)  # computed by the app, never read
+    copied = [c for c in columns if str(c).strip().lower() in copies]
+    new, discrete = metadata.discrete_columns(metadata.new_columns(columns, rows, bin_column, set(sources.values()) | set(copied)),
                                               rows, mode)
+    if copied:
+        box_a.caption("Left out: " + ", ".join(f"`{c}`" for c in copied) + ". The position and depth chosen in block B fill both "
+                      "the `sample_` and the `object_` columns, always with the same value; the flag and sampling type "
+                      "columns are computed by the app.")
     if discrete:
         box_a.info("Continuous sampling: these columns of discrete samples are left out: "
                    + ", ".join(f"`{c}`" for c in discrete) + ". Choose *Discrete sampling* if the project is Niskin or net samples.")
@@ -225,7 +242,7 @@ if ok:
             st.caption("Each column fills these EcoTaxa columns. Choose another column if it is not the right one, untick "
                        "**Use** to leave it out (it goes back to *To add*), then **Apply the changes**.")
             used_table = pd.DataFrame([{
-                "Spreadsheet column": sources[f["field"]], "EcoTaxa columns": f["ecotaxa_columns"].replace(";", ", "),
+                "Spreadsheet column": sources[f["field"]], "EcoTaxa columns": shown(f["ecotaxa_columns"]),
                 "Type": TYPES[f["type"]], "Unit": f["unit"], "If empty": defaults[f["field"]], "Use": True} for f in used],
                 columns=["Spreadsheet column", "EcoTaxa columns", "Type", "Unit", "If empty", "Use"])
             with st.form(f"used_{state}"):
@@ -244,7 +261,7 @@ if ok:
             st.caption("They get the value **If empty** for every bin (e.g. 5 m for the depth of the underway intake), or "
                        "stay empty. To add or remove EcoTaxa columns: **Shared list of EcoTaxa columns**, at the bottom.")
             missing_table = pd.DataFrame([{
-                "EcoTaxa columns": f["ecotaxa_columns"].replace(";", ", "), "Type": TYPES[f["type"]], "Unit": f["unit"],
+                "EcoTaxa columns": shown(f["ecotaxa_columns"]), "Type": TYPES[f["type"]], "Unit": f["unit"],
                 "Description": f["description"], "If empty": defaults[f["field"]]} for f in missing],
                 columns=["EcoTaxa columns", "Type", "Unit", "Description", "If empty"])
             with st.form(f"missing_{state}"):
