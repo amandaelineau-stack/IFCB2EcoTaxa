@@ -84,6 +84,7 @@ def ecotaxa_panel():
         st.progress(done / total if total else 1.0,
                     text=f"Making the EcoTaxa {'tables' if status.get('tables_only') else 'zips'}: {done} / {total} bins · {left} · {status['workers']} at a time · "
                          f"blobs: {'yes' if status['blobs'] else 'no'} · started {status['started'].replace('T', ' ')}")
+        common.preparing(status)
         if status["errors"]:
             st.warning(f"{len(status['errors'])} bin(s) failed so far, see the list when it ends.")
         st.caption("You can close this tab: it goes on as long as this computer stays on and awake.")

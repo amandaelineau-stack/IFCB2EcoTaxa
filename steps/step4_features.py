@@ -56,6 +56,7 @@ def features_panel():
                     text=f"Extracting the features with WHOI ifcb-features {status.get('whoi_version')}: "
                          f"{done} / {total} bins · about {common.duration(left)} left · "
                          f"{status['workers']} cores · started {status['started'].replace('T', ' ')}")
+        common.preparing(status)
         if status["errors"]:
             st.warning(f"{len(status['errors'])} bin(s) failed so far, see the list when it ends.")
         st.caption("You can close this tab: the extraction goes on as long as this computer stays on and awake.")

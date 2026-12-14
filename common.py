@@ -149,6 +149,15 @@ def duration(minutes):
     return f"{minutes / 60:.1f} h" if minutes >= 90 else f"{max(1, round(minutes))} min"
 
 
+def preparing(status):
+    """Under the bar of a background job, while no bin is done yet: what it does (the bar alone at 0 looked stuck)."""
+    if not status["done"]:
+        from datetime import datetime
+        s = round((datetime.now() - datetime.fromisoformat(status["started"])).total_seconds())
+        st.info(f"⏳ Preparing ({s} s): reading the project on the drive, then the first bins. Up to a few minutes on a "
+                "network drive, this is normal.")
+
+
 def bin_choice(folder, key, todo, done_label):
     """Which bins to run (steps 4, 5 and 6), as three separate choices: all bins or chosen days/bins; bins already
     done (not in `todo`; `done_label` says what "done" means) skipped or replaced; bad bins of step 2 (flag 4) left

@@ -66,6 +66,7 @@ def bodc_panel():
         st.progress(done / total if total else 1.0,
                     text=f"Reading the raw files: {done} / {total} bins · {project.time_left(done, total, elapsed)} · "
                          f"started {status['started'].replace('T', ' ')}")
+        common.preparing(status)
         st.caption("You can close this tab: it goes on as long as this computer stays on and awake.")
         st.button("Stop", key="stop_bodc", on_click=common.stop_extraction, args=(status["pid"],))
         return
