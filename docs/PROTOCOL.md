@@ -188,6 +188,8 @@ other pages; each page shows it at the top, with a **Rescan** button.
 - Click **Read the raw data** if the page asks: it reads the `.adc` and `.hdr` of the bins not read yet (about 25 s
   per bin on the network drive; the feature extraction also reads them). A bar shows the bins read and the time
   left. It is saved every 20 bins: if the page is left, the next run goes on from there.
+- The page then writes `02_raw_qc/bins_flags.csv` (put in the EcoTaxa tables by step 5) and the report
+  `02_raw_qc/bins_qc_report_<YYYYMMDD-HHMMSS>.txt`, again each time the results change: nothing to click.
 - Read the list of the bins to look at (the checks are in section 6 below; *What each check means* on the page).
   **Move the failed acquisitions out of `01_raw/`** (e.g. to `Failed_acquisitions_rawdata/`) and click **Rescan**, so
   that step 4 does not spend time on them.
