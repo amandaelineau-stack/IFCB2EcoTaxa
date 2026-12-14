@@ -26,7 +26,18 @@ def plural_bins(n):
 scan_project = st.cache_data(ttl=600, show_spinner="Reading the project folder (up to a minute on a network drive, this is normal)…")(project.scan_project)
 bins_without_features = st.cache_data(ttl=600, show_spinner="Looking for the bins without features (up to a minute on a network drive)…")(
     project.bins_without_features)
-complete_bins = st.cache_data(ttl=600, show_spinner="Listing the bins (up to a minute on a network drive)…")(project.complete_bins)
+_complete_bins = st.cache_data(ttl=600, show_spinner="Listing the bins (up to a minute on a network drive)…")(project.complete_bins)
+
+
+def complete_bins(root):
+    """The complete bins of 01_raw/, kept 10 min; an empty list is not kept (Y: disconnected: read again next time)."""
+    bins = _complete_bins(root)
+    if not bins:
+        _complete_bins.clear()
+    return bins
+
+
+complete_bins.clear = _complete_bins.clear
 bins_with_blobs = st.cache_data(ttl=600, show_spinner="Listing the blobs (up to a minute on a network drive)…")(project.bins_with_blobs)
 latest_whoi_release = st.cache_data(ttl=24 * 3600, show_spinner=False)(project.latest_whoi_release)  # GitHub asked once a day
 
