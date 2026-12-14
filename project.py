@@ -594,7 +594,7 @@ def count_sample_columns(root):
     """Most sample_ columns the EcoTaxa tables of the project can get: the metadata, the QC results, the ones
     SeaSTAR writes from its options (id, operator, checked by, project, ship, cruise) and its acq_ columns of the .hdr,
     made sample_ by make_ecotaxa (ecotaxa.acq_to_sample)."""
-    names = {"sample_sn"}
+    names = set()
     try:
         from seastartool.jobs.ifcb_to_ecotaxa.job import HDR_SETTINGS
         names |= {"sample_" + v for v in HDR_SETTINGS.values()}

@@ -65,12 +65,12 @@ def add_blobs(zip_path, root):
     return added
 
 
-FIXED_ACQ = ("acq_id", "acq_instrument")  # fields of the EcoTaxa acquisition itself, not free columns
+KEEP_ACQ = ("acq_id", "acq_instrument", "acq_sn")  # the instrument, not the sample (acq_sn: Amanda, 2026-12-14)
 
 
 def acq_to_sample(name):
-    """acq_x → sample_x, except the fixed fields acq_id and acq_instrument (one acquisition = the sample)."""
-    return "sample_" + name[4:] if name.startswith("acq_") and name not in FIXED_ACQ else name
+    """acq_x → sample_x (one acquisition = the sample), except acq_id, acq_instrument and acq_sn (serial number)."""
+    return "sample_" + name[4:] if name.startswith("acq_") and name not in KEEP_ACQ else name
 
 
 def add_columns(zip_path, columns, values=None, after=None, drop=(), rename=None):
