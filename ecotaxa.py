@@ -65,11 +65,14 @@ def add_blobs(zip_path, root):
     return added
 
 
-KEEP_ACQ = ("acq_id", "acq_instrument", "acq_sn")  # the instrument, not the sample (acq_sn: Amanda, 2026-12-14)
+KEEP_ACQ = ("acq_id", "acq_instrument")  # fields of the EcoTaxa acquisition itself
+ACQ_RENAMED = {"acq_sn": "process_ifcb_sn"}  # serial number of the IFCB: data of the instrument (Amanda, 2026-12-14)
 
 
 def acq_to_sample(name):
-    """acq_x → sample_x (one acquisition = the sample), except acq_id, acq_instrument and acq_sn (serial number)."""
+    """acq_x → sample_x (one acquisition = the sample), except acq_id and acq_instrument; acq_sn → process_ifcb_sn."""
+    if name in ACQ_RENAMED:
+        return ACQ_RENAMED[name]
     return "sample_" + name[4:] if name.startswith("acq_") and name not in KEEP_ACQ else name
 
 
