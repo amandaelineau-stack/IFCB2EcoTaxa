@@ -97,8 +97,8 @@ ifcb_sn225_ce26008_ar7e/
 ├── 03_metadata/
 │   ├── <name>_final_<YYYYMMDD-HHMMSS>.csv / .xlsx  the sample spreadsheet used for the tables, the one to correct
 │   ├── archives/                             <name>_original_<YYYYMMDD-HHMMSS> (first spreadsheet read, never changed,
-│   │                                         one per project), <name>_<YYYYMMDD-HHMMSS> (each final as used),
-│   │                                         and the older metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv/.json
+│   │                                         one per project), <name>_<YYYYMMDD-HHMMSS> (a final replaced by another
+│   │                                         file), and the older metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv/.json
 │   ├── metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv  written by step 3 (UTC time of the Save)
 │   └── metadata_ecotaxa.json                 its column types and the choices made
 ├── 04_sampling_metadata_qc/                        step 3
@@ -235,8 +235,10 @@ columns to the EcoTaxa columns (settings), **C** the checks, **D** the preview o
    **Versions of the spreadsheet** (one original, one final). At each **Save** the spreadsheet used becomes
    `<name>_final_<YYYYMMDD-HHMMSS>`, the only spreadsheet at the root of `03_metadata/` (with the `metadata_for_ecotaxa`
    table and `metadata_ecotaxa.json`): the one to correct in Excel, and the field points to it, so the app always
-   reopens the version of the last tables. A copy of it as used goes to `archives/<name>_<YYYYMMDD-HHMMSS>` (Excel changes
-   the final in place, so this copy is the exact record); the older finals leave the root. The first spreadsheet read
+   reopens the version of the last tables. Corrected in Excel and saved again, it gets the new date-time; its version
+   before the correction is not kept (Amanda, 2026-12-14: no copies), but the `metadata_for_ecotaxa` table of that Save,
+   moved to `archives/` with its `.json`, has every value it gave. A final replaced by another file goes to
+   `archives/<name>_<YYYYMMDD-HHMMSS>`. The first spreadsheet read
    is kept, never changed, as `archives/<name>_original_<YYYYMMDD-HHMMSS>`: one original per project, a spreadsheet
    chosen later (another file) is a new final, not a second original. A file outside the project is copied in, a file
    of `03_metadata/` is renamed. A Save without change to the spreadsheet makes no new version. (Before 14 December 2026:

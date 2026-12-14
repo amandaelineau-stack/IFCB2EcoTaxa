@@ -187,32 +187,36 @@ def test_spreadsheet_versions():
     sheet = os.path.join(tmp, "cruise.csv")
     with open(sheet, "w") as f:
         f.write("a\n")
+    os.utime(sheet, (1.7e9, 1.7e9))  # a file received before its first Save
     root = lambda: sorted(f for f in os.listdir(tmp) if f.endswith(".csv") and not f.startswith("metadata_for_ecotaxa"))
     archived = lambda: sorted(f for f in os.listdir(arch) if not f.startswith("metadata_for_ecotaxa"))
-    v1 = metadata.keep_spreadsheet(tmp, sheet, "20261209-100000")  # first save: original + final
+    v1 = metadata.keep_spreadsheet(tmp, sheet, "20261209-100000")  # first save: original + final, no copy
     assert root() == ["cruise_final_20261209-100000.csv"] and v1 == os.path.join(tmp, root()[0]), root()
-    assert archived() == ["cruise_20261209-100000.csv", "cruise_original_20261209-100000.csv"], archived()
-    assert metadata.keep_spreadsheet(tmp, v1, "20261209-110000") == v1  # unchanged: no new version
-    with open(v1, "a") as f:  # corrected in Excel, in place
+    assert archived() == ["cruise_original_20261209-100000.csv"], archived()
+    assert metadata.keep_spreadsheet(tmp, v1, "20261209-110000") == v1  # unchanged since its Save: kept as it is
+    with open(v1, "a") as f:  # corrected in Excel, in place (modified after the date-time of its name)
         f.write("b\n")
     v2 = metadata.keep_spreadsheet(tmp, v1, "20261209-120000")
-    assert root() == ["cruise_final_20261209-120000.csv"], root()
-    assert archived() == ["cruise_20261209-100000.csv", "cruise_20261209-120000.csv",
-                          "cruise_original_20261209-100000.csv"], archived()
-    with open(os.path.join(arch, "cruise_20261209-100000.csv")) as f:
-        assert f.read() == "a\n"  # the final as used at the first save
+    assert root() == ["cruise_final_20261209-120000.csv"] and archived() == ["cruise_original_20261209-100000.csv"]
     with open(os.path.join(arch, "cruise_original_20261209-100000.csv")) as f:
         assert f.read() == "a\n"
+    os.utime(v2, (1.7e9, 1.7e9))  # not modified since (the test date-times are in the past)
     used = metadata.write(tmp, {"bin": "t"}, [{"bin": "D1"}], {}, v2, "bin")
-    assert used == v2 and any(f.startswith("metadata_for_ecotaxa_") for f in os.listdir(arch))
-    assert metadata.read_choices(tmp)["source_file"] == v2
-    other = os.path.join(tmp, "other.csv")  # another spreadsheet read later: a version, never a second original
+    assert used == v2 and metadata.read_choices(tmp)["source_file"] == v2
+    assert not [f for f in os.listdir(arch) if f.startswith("metadata_for_ecotaxa")]  # no copy of the current table
+    first = [f for f in os.listdir(tmp) if f.startswith("metadata_for_ecotaxa")]
+    other = os.path.join(tmp, "other.csv")  # another spreadsheet read later: a new final, never a second original
     with open(other, "w") as f:
         f.write("o\n")
-    v3 = metadata.keep_spreadsheet(tmp, other, "20261214-090000")
-    assert root() == ["other_final_20261214-090000.csv"] and v3.endswith("other_final_20261214-090000.csv"), root()
+    os.utime(other, (1.7e9, 1.7e9))
+    import time
+    time.sleep(1.1)  # another date-time for the second table
+    v3 = metadata.write(tmp, {"bin": "t"}, [{"bin": "D1"}], {}, other, "bin")
+    assert root()[0].startswith("other_final_") and len(root()) == 1 and v3 == os.path.join(tmp, root()[0]), root()
     assert [f for f in archived() if "_original" in f] == ["cruise_original_20261209-100000.csv"]
-    assert "cruise_20261209-120000.csv" in archived() and "other_20261214-090000.csv" in archived()
+    assert "cruise_20261209-120000.csv" in archived(), archived()  # the final replaced by another file
+    tables = sorted(f for f in os.listdir(arch) if f.startswith("metadata_for_ecotaxa"))
+    assert tables == sorted([first[0], first[0].replace(".csv", ".json")]), tables  # the replaced table and its choices
     old = os.path.join(tmp, "old_original.csv")  # a project of before 2026-12-14: its _original at the root goes to archives/
     with open(old, "w") as f:
         f.write("x\n")

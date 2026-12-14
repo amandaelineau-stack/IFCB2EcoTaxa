@@ -9,6 +9,7 @@ SeaSTAR only has to bind each column to itself.
 import csv
 import datetime
 import filecmp
+import io
 import json
 import math
 import os
@@ -505,8 +506,30 @@ def write(metadata_dir, columns, out, mapping, source_file, bin_column, mode="co
     now = datetime.datetime.now(datetime.timezone.utc)
     stamp = now.strftime("%Y%m%d-%H%M%S")  # as project.stamp(), same instant as "written"
     source_file = keep_spreadsheet(metadata_dir, source_file, stamp)
+    text = io.StringIO(newline="")
+    w = csv.DictWriter(text, list(columns))
+    w.writeheader()
+    w.writerows(out)
+    current = project.metadata_csv(os.path.dirname(os.path.abspath(metadata_dir)))
+    choices = read_choices(metadata_dir)
+    try:  # a Save that changes nothing (same table, same choices) keeps the files as they are: no new version
+        with open(current, newline="", encoding="utf-8") as f:
+            if (f.read() == text.getvalue() and choices.get("mapping") == mapping and choices.get("columns") == columns
+                    and choices.get("source_file") == source_file):
+                return source_file
+    except (OSError, TypeError):
+        pass
     archives = os.path.join(metadata_dir, ARCHIVE_DIR)
-    for f in os.listdir(metadata_dir):  # the older tables leave the root (copied to archives/ at their save)
+    try:  # the choices of the table being replaced go to archives/ with it, under the same date-time
+        with open(os.path.join(metadata_dir, OUTPUT_JSON), encoding="utf-8") as f:
+            written = json.load(f).get("written", "")
+        old = datetime.datetime.fromisoformat(written).astimezone(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
+        kept = os.path.join(archives, f"metadata_for_ecotaxa_{old}.json")
+        if not os.path.exists(kept):
+            shutil.copy2(os.path.join(metadata_dir, OUTPUT_JSON), kept)
+    except (OSError, ValueError):
+        pass
+    for f in os.listdir(metadata_dir):  # the older tables leave the root (Amanda, 2026-12-14: no copy of the current ones)
         if project.METADATA_CSV.fullmatch(f) or f == "metadata_ecotaxa.csv":
             path, kept = os.path.join(metadata_dir, f), os.path.join(archives, f)
             if os.path.exists(kept) and filecmp.cmp(path, kept, shallow=False):
@@ -515,14 +538,10 @@ def write(metadata_dir, columns, out, mapping, source_file, bin_column, mode="co
                 _move(path, kept)
     name = f"metadata_for_ecotaxa_{stamp}"
     with open(os.path.join(metadata_dir, name + ".csv"), "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, list(columns))
-        w.writeheader()
-        w.writerows(out)
+        f.write(text.getvalue())
     with open(os.path.join(metadata_dir, OUTPUT_JSON), "w", encoding="utf-8") as f:
         json.dump({"columns": columns, "mapping": mapping, "source_file": source_file, "bin_column": bin_column, "mode": mode,
                    "written": now.isoformat(timespec="seconds")}, f, indent=1)
-    shutil.copy2(os.path.join(metadata_dir, name + ".csv"), os.path.join(archives, name + ".csv"))
-    shutil.copy2(os.path.join(metadata_dir, OUTPUT_JSON), os.path.join(archives, name + ".json"))
     return source_file
 
 
@@ -538,14 +557,14 @@ SHEET_EXT = (".csv", ".xlsx", ".xls")
 
 
 def keep_spreadsheet(metadata_dir, source_file, stamp):
-    """Versions of the spreadsheet (Amanda, 2026-12-09 and 12-14). At each Save:
-    - the first spreadsheet ever read is kept, never changed, as `archives/<name>_original_<stamp>`: ONE original per
-      project (a spreadsheet read later, another file, is a new version, not a second original);
-    - the version used becomes `<name>_final_<stamp>`, the ONLY spreadsheet at the root of 03_metadata/, used for the
-      tables and the one to correct (in archives/ Excel would change the archived copy);
-    - a copy of it as used goes to `archives/<name>_<stamp>` (Excel changes the final in place: this copy is the
-      exact record); the older finals leave the root.
-    A spreadsheet unchanged since the last Save makes no new version."""
+    """Versions of the spreadsheet (Amanda, 2026-12-09 and 12-14): one original, one final, no copies.
+    - The first spreadsheet ever read is kept, never changed, as `archives/<name>_original_<stamp>`: ONE per project
+      (a spreadsheet read later, another file, is a new final, not a second original).
+    - The version used becomes `<name>_final_<stamp>`, the ONLY spreadsheet at the root of 03_metadata/: used for the
+      tables, the one to correct. Corrected in Excel (in place) and saved again, it is renamed with the new date-time:
+      its version before the correction is not kept (the metadata_for_ecotaxa table of that Save, in archives/, has
+      every value it gave). A final replaced by another file goes to `archives/<name>_<stamp>`.
+    - A final unchanged since its Save (not modified after the date-time of its name) is kept as it is."""
     stem, ext = os.path.splitext(os.path.basename(source_file))
     name = VERSION.sub("", stem)
     output = name in ("metadata_for_ecotaxa", "metadata_ecotaxa")
@@ -561,20 +580,18 @@ def keep_spreadsheet(metadata_dir, source_file, stamp):
             if same(source_file, os.path.join(metadata_dir, f)):
                 source_file = os.path.join(archives, f)
     inside = same(os.path.dirname(os.path.abspath(source_file)), metadata_dir)  # at the root of 03_metadata/
+    final = re.search(r"_final_(\d{8}-\d{6})$", stem)
+    if inside and final:  # the final of the last Save: unchanged since then?
+        saved_at = datetime.datetime.strptime(final.group(1), "%Y%m%d-%H%M%S").replace(tzinfo=datetime.timezone.utc)
+        if os.path.getmtime(source_file) <= saved_at.timestamp() + 2:
+            return source_file
     if not any(is_original(f) for f in os.listdir(archives)):
         original = os.path.join(archives, f"{name}_original_{stamp}{ext}")
-        (_move if inside else shutil.copy2)(source_file, original)
-        if inside and not os.path.exists(source_file):
-            source_file, inside = original, False
-    versions = sorted(f for f in os.listdir(archives) if f.endswith(ext) and re.fullmatch(
-        re.escape(name) + r"_\d{8}-\d{6}", f[:-len(ext)]))
-    if versions and filecmp.cmp(source_file, os.path.join(archives, versions[-1]), shallow=False):
-        return source_file
+        shutil.copy2(source_file, original)  # the file chosen stays where it is: it becomes the final below
     latest = os.path.join(metadata_dir, f"{name}_final_{stamp}{ext}")
     # a file of the root becomes the new final (renamed); a file elsewhere, an original or an output of the app is copied
     (_move if inside and not output and not is_original(stem) else shutil.copy2)(source_file, latest)
-    shutil.copy2(latest, os.path.join(archives, f"{name}_{stamp}{ext}"))
-    for f in os.listdir(metadata_dir):  # every other spreadsheet version leaves the root: its copy is in archives/
+    for f in os.listdir(metadata_dir):  # every other spreadsheet version leaves the root
         base, e = os.path.splitext(f)
         if (e.lower() not in SHEET_EXT or not VERSION.search(base) or base.startswith("metadata_for_ecotaxa")
                 or f == os.path.basename(latest)):
@@ -586,8 +603,6 @@ def keep_spreadsheet(metadata_dir, source_file, stamp):
                 shutil.move(path, kept)
             elif filecmp.cmp(path, kept, shallow=False):
                 os.remove(path)
-            elif not os.path.exists(os.path.join(archives, f)):
-                shutil.move(path, os.path.join(archives, f))  # changed after its Save: kept under its own name
         except PermissionError:
             pass  # open in Excel: left at the root
     return latest
