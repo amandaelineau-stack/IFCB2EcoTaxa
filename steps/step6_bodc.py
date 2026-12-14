@@ -59,6 +59,8 @@ bodc_status = common.extraction_status(folder, "bodc")
 def bodc_panel():
     status = common.extraction_status(folder, "bodc")
     if status and status["running"]:
+        if not (bodc_status and bodc_status["running"]):  # started by the button of this fragment, which reran it alone, without
+            st.rerun()  # its 5-s refresh (the bar stayed at 0): the whole page again, with the refresh this time
         st.session_state["bodc_started"] = True
         done, total = status["done"], status["total"]
         from datetime import datetime

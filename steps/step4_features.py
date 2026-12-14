@@ -42,13 +42,15 @@ if common.metadata_rows(folder) is None:  # advised, not required: the extractio
             "clean project, but it is not required.")
     st.page_link(common.STEP_PAGES[3], label="Go to 3 · Sampling metadata and QC", icon="➡️")
 
-status = common.extraction_status(folder)
+features_status = common.extraction_status(folder)
 
 
-@st.fragment(run_every=5 if status and status["running"] else None)
+@st.fragment(run_every=5 if features_status and features_status["running"] else None)
 def features_panel():
     status = common.extraction_status(folder)
     if status and status["running"]:
+        if not (features_status and features_status["running"]):  # started by the button of this fragment, which reran it alone, without
+            st.rerun()  # its 5-s refresh (the bar stayed at 0): the whole page again, with the refresh this time
         st.session_state["extraction_started"] = True
         done, total = status["done"], status["total"]
         left = common.minutes(total - done, status["workers"])

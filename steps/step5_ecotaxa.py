@@ -76,6 +76,8 @@ ecotaxa_status = common.extraction_status(folder, "ecotaxa")
 def ecotaxa_panel():
     status = common.extraction_status(folder, "ecotaxa")
     if status and status["running"]:
+        if not (ecotaxa_status and ecotaxa_status["running"]):  # started by the button of this fragment, which reran it alone, without
+            st.rerun()  # its 5-s refresh (the bar stayed at 0): the whole page again, with the refresh this time
         st.session_state["ecotaxa_started"] = True
         done, total = status["done"], status["total"]
         from datetime import datetime
@@ -171,6 +173,8 @@ def upload_panel():
     import ecotaxa_api
     status = common.extraction_status(folder, "ecotaxa_upload")
     if status and status["running"]:
+        if not (upload_status and upload_status["running"]):  # started by the button of this fragment, which reran it alone, without
+            st.rerun()  # its 5-s refresh (the bar stayed at 0): the whole page again, with the refresh this time
         done, total = status["done"], status["total"]
         from datetime import datetime
         elapsed = (datetime.now() - datetime.fromisoformat(status["started"])).total_seconds()
