@@ -188,6 +188,12 @@ def guess_source(field, columns):
     """A spreadsheet column whose name looks like the field, e.g. 'Latitude' for lat, 'Depth min (m)' for depth_min."""
     norm = {c: re.sub(r"[^a-z0-9]+", "_", c.lower()).strip("_") for c in columns}
     f = field["field"]
+    # a column named exactly like one of the field's EcoTaxa columns (a metadata_for_ecotaxa file read again): the
+    # sample_ one first, its object_ copy otherwise
+    for col in sorted(field["ecotaxa_columns"].split(";"), key=lambda c: c.startswith("object_")):
+        for c, n in norm.items():
+            if n == col:
+                return c
     for c, n in norm.items():
         if n == f or n in [col.split("_", 1)[1] for col in field["ecotaxa_columns"].split(";")]:
             return c
@@ -533,6 +539,8 @@ def keep_spreadsheet(metadata_dir, source_file, stamp):
     older versions leave the root. A spreadsheet unchanged since the last save makes no new version."""
     stem, ext = os.path.splitext(os.path.basename(source_file))
     name = VERSION.sub("", stem)
+    if name in ("metadata_for_ecotaxa", "metadata_ecotaxa"):  # a metadata file of the app read again as the spreadsheet:
+        name = "spreadsheet_from_" + name                     # its versions must not take the name of the output
     archives = os.path.join(metadata_dir, ARCHIVE_DIR)
     os.makedirs(archives, exist_ok=True)
     inside = os.path.normcase(os.path.dirname(os.path.abspath(source_file))) == os.path.normcase(os.path.abspath(metadata_dir))
@@ -545,7 +553,7 @@ def keep_spreadsheet(metadata_dir, source_file, stamp):
     if versions and filecmp.cmp(source_file, os.path.join(archives, versions[-1]), shallow=False):
         return source_file
     latest = os.path.join(metadata_dir, f"{name}_{stamp}{ext}")
-    stamped = inside and VERSION.search(stem) and not stem.endswith("_original")
+    stamped = inside and VERSION.search(stem) and not stem.endswith("_original") and VERSION.sub("", stem) == name
     (_move if stamped else shutil.copy2)(source_file, latest)
     shutil.copy2(latest, os.path.join(archives, os.path.basename(latest)))
     for f in os.listdir(metadata_dir):  # older versions leave the root: their copy is in archives/

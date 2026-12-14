@@ -159,13 +159,13 @@ if ok:
     # A spreadsheet column named like a column a used field already fills (object_lat while latitude comes from
     # sample_lat) is a copy: left out, not proposed (Amanda, 2026-12-14: sample_ and object_ get the same value)
     copies = {c for f in fields if sources[f["field"]] in columns for c in f["ecotaxa_columns"].split(";")} - set(sources.values())
-    copies |= set(metadata.FLAG_COLUMNS) | set(metadata.SAMPLING_COLUMNS)  # computed by the app, never read
+    copies |= set(metadata.BIN_COLUMNS) | set(metadata.FLAG_COLUMNS) | set(metadata.SAMPLING_COLUMNS)  # computed by the app
     copied = [c for c in columns if str(c).strip().lower() in copies]
     new, discrete = metadata.discrete_columns(metadata.new_columns(columns, rows, bin_column, set(sources.values()) | set(copied)),
                                               rows, mode)
     if copied:
         box_a.caption("Left out: " + ", ".join(f"`{c}`" for c in copied) + ". The position and depth chosen in block B fill both "
-                      "the `sample_` and the `object_` columns, always with the same value; the flag and sampling type "
+                      "the `sample_` and the `object_` columns, always with the same value; the date, time, flag and sampling type "
                       "columns are computed by the app.")
     if discrete:
         box_a.info("Continuous sampling: these columns of discrete samples are left out: "
@@ -276,6 +276,12 @@ if ok:
     mapping = {f["field"]: {"source": sources[f["field"]], "default": defaults[f["field"]]} for f in fields}
     bins = common.complete_bins(str(folder))
     out_columns, out, problems = metadata.build(rows, bin_column, mapping, bins, mode)
+    if not out:
+        named = sum(bool(project.BIN_RE.search(metadata.as_text(r.get(bin_column)))) for r in rows)
+        st.error(f"**No bin of the spreadsheet matches a bin of this project.** Column with the bin name: "
+                 f"`{bin_column}`, {named} of its {len(rows)} rows hold a bin name; the project has {len(bins)} complete "
+                 "bins in `01_raw/`" + (" (is the drive reachable?)" if not bins else "")
+                 + ". Check the column chosen in block A, and that the spreadsheet is the one of this project.")
 
     # ======================================== C · checks
     with st.container(border=True):
