@@ -107,16 +107,25 @@ st.radio("Sampling", project.SAMPLING_MODES, format_func=metadata.MODES.get, key
 if info and info["mode"] and info["mode"] != st.session_state[key]:
     st.warning(f"The project name ends with **{info['mode']}**, but the sampling chosen is **{st.session_state[key]}**: "
                "rename the folder (close the app first), or choose the sampling of its name.")
-with st.container(border=True):
-    st.markdown("**Project information** · the same for every bin, written to the EcoTaxa tables (step 5); "
-                f"saved in `{project.SETTINGS_JSON}` as you type")
+with st.form(f"info_form_{folder}", border=True):  # typed values are kept only by the Save button (Amanda lost some
+    st.markdown("**Project information** · the same for every bin, written to the EcoTaxa tables (step 5); "  # when
+                f"saved in `{project.SETTINGS_JSON}` by the button below")  # leaving the page before they were sent)
     info = project.project_info(str(folder))
+    typed = {}
     for row in (project.PROJECT_INFO[:3], project.PROJECT_INFO[3:]):
         for col, (k, label, column) in zip(st.columns(3), row):
-            col.text_input(label, info[k], key=f"info_{k}_{folder}", help=f"`{column}`" + (
-                               ": the research project or programme the data belong to (e.g. the PAP observatory, the "
-                               "AR7E section), not the EcoTaxa project" if k == "project_name" else ""),
-                           on_change=lambda k=k, w=f"info_{k}_{folder}", r=str(folder): project.set_setting(r, k, st.session_state[w].strip()))
+            typed[k] = col.text_input(label, info[k], help=f"`{column}`" + (
+                ": the research project or programme the data belong to (e.g. the PAP observatory, the AR7E section), "
+                "not the EcoTaxa project" if k == "project_name" else ""))
+    if st.form_submit_button("Save the project information", type="primary"):
+        for k, v in typed.items():
+            if v.strip() != info[k]:
+                project.set_setting(str(folder), k, v.strip())
+        st.session_state["info_saved"] = str(folder)
+        st.rerun()
+    if st.session_state.get("info_saved") == str(folder):
+        st.success(f"Saved in `{folder / project.SETTINGS_JSON}`.")
+        del st.session_state["info_saved"]
     for p in project.info_problems(project.project_info(str(folder))):
         st.caption(f":orange[{p}]")
 saved_mode = metadata.read_choices(str(folder / project.METADATA)).get("mode")
