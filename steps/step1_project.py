@@ -113,7 +113,9 @@ with st.container(border=True):
     info = project.project_info(str(folder))
     for row in (project.PROJECT_INFO[:3], project.PROJECT_INFO[3:]):
         for col, (k, label, column) in zip(st.columns(3), row):
-            col.text_input(label, info[k], key=f"info_{k}_{folder}", help=f"`{column}`",
+            col.text_input(label, info[k], key=f"info_{k}_{folder}", help=f"`{column}`" + (
+                               ": the research project or programme the data belong to (e.g. the PAP observatory, the "
+                               "AR7E section), not the EcoTaxa project" if k == "project_name" else ""),
                            on_change=lambda k=k, w=f"info_{k}_{folder}", r=str(folder): project.set_setting(r, k, st.session_state[w].strip()))
     for p in project.info_problems(project.project_info(str(folder))):
         st.caption(f":orange[{p}]")
