@@ -122,19 +122,15 @@ def make_one(root, bin_name, raw_path, args, bindcols, stats=None):
             last = (run.stderr.strip().splitlines() or run.stdout.strip().splitlines() or ["no message"])[-1]
             raise RuntimeError(f"SeaSTAR failed: {last}")
         # QC columns empty for now (the checks of each trigger and of each image are to come); the versions that made
-        # the table, grouped in the order of the steps: WHOI, SeaSTAR, this pipeline (Amanda, 2026-12-07). One call: the
+        # the table; the process_ columns in the order of ecotaxa.PROCESS_ORDER (Amanda, 2026-12-14). One call: the
         # zip is rewritten once.
         versions = {"process_seastar_release": project.seastar_version() or "",
                     "process_ifcb_ecotaxa_pipeline_release": project.PIPELINE_VERSION,
                     "process_operator": project.process_operator(root), "process_qc_procedure": project.QC_PROCEDURE}
         # acq_operator out: the same as sample_operator. The other acq_ columns of SeaSTAR become sample_: an EcoTaxa
         # acquisition is a subsample, an IFCB sample is never split (Amanda and the EcoTaxa team, 2026-12-14)
-        ecotaxa.add_columns(new, dict.fromkeys(versions, "t"),
-                            versions, after={"process_seastar_release": "process_feature_extractor_release",
-                                             "process_ifcb_ecotaxa_pipeline_release": "process_seastar_release",
-                                             "process_operator": "process_ifcb_ecotaxa_pipeline_release",
-                                             "process_qc_procedure": "process_operator"},
-                            drop=("acq_operator",), rename=ecotaxa.acq_to_sample)
+        ecotaxa.add_columns(new, dict.fromkeys(versions, "t"), versions, drop=("acq_operator",),
+                            rename=ecotaxa.acq_to_sample, order=ecotaxa.PROCESS_ORDER)
         blobs = ecotaxa.add_blobs(new, root) if args.blobs and not args.tables_only else 0
         shutil.copyfile(new, out + ".part")  # never half a zip under its real name (copy: tmp and out may be on two drives)
         os.replace(out + ".part", out)

@@ -65,25 +65,32 @@ def add_blobs(zip_path, root):
     return added
 
 
-KEEP_ACQ = ("acq_id", "acq_instrument")  # fields of the EcoTaxa acquisition itself
-ACQ_RENAMED = {"acq_sn": "process_ifcb_sn"}  # serial number of the IFCB: data of the instrument (Amanda, 2026-12-14)
+KEEP_ACQ = ("acq_id",)  # the id of the EcoTaxa acquisition (= the bin)
+# The instrument and its serial number: data of the instrument, not of the sample (Amanda, 2026-12-14). EcoTaxa's
+# exports (Darwin Core) take the instrument of the project, not acq_instrument.
+ACQ_RENAMED = {"acq_instrument": "process_instrument", "acq_sn": "process_ifcb_sn"}
+# Order of the process_ columns (Amanda, 2026-12-14): instrument, serial number, features, versions, date, time, who
+PROCESS_ORDER = ["process_id", "process_instrument", "process_ifcb_sn", "process_pixel_um", "process_feature_extractor",
+                 "process_feature_extractor_release", "process_seastar_release", "process_ifcb_ecotaxa_pipeline_release",
+                 "process_qc_procedure", "process_date", "process_time", "process_operator"]
 
 
 def acq_to_sample(name):
-    """acq_x → sample_x (one acquisition = the sample), except acq_id and acq_instrument; acq_sn → process_ifcb_sn."""
+    """acq_x → sample_x (one acquisition = the sample), except acq_id; acq_instrument, acq_sn → ACQ_RENAMED."""
     if name in ACQ_RENAMED:
         return ACQ_RENAMED[name]
     return "sample_" + name[4:] if name.startswith("acq_") and name not in KEEP_ACQ else name
 
 
-def add_columns(zip_path, columns, values=None, after=None, drop=(), rename=None):
+def add_columns(zip_path, columns, values=None, after=None, drop=(), rename=None, order=()):
     """Add the columns {name: "t" or "f"} that the tables of an EcoTaxa zip (or one .tsv table) do not have yet, at the
     end of each row: empty or with the value given in `values`
     {name: value} on every row (e.g. the versions of the pipeline and SeaSTAR). `after` {name: column} puts a new column
     just after another one, when the table has it (applied in order, so a column can follow one placed just before).
     `drop`: columns removed (e.g. acq_operator, the same as sample_operator); `rename`: a function of the name of each
-    column kept (e.g. acq_to_sample). Rewritten in place. Returns the number added."""
-    values, after = values or {}, after or {}
+    column kept (e.g. acq_to_sample); `order`: columns put together in this order, where the first of them is (e.g.
+    PROCESS_ORDER). Rewritten in place. Returns the number added."""
+    values, after, order_ = values or {}, after or {}, list(order)
 
     def add(data):
         rows = list(csv.reader(io.StringIO(data.decode("utf-8")), delimiter="\t"))
@@ -103,6 +110,11 @@ def add_columns(zip_path, columns, values=None, after=None, drop=(), rename=None
             if c in new and anchor in order:
                 order.remove(c)
                 order.insert(order.index(anchor) + 1, c)
+        group = [c for c in order if c in order_]
+        if group:
+            at = order.index(group[0])
+            rest = [c for c in order if c not in order_]
+            order = rest[:at] + [c for c in order_ if c in group] + rest[at:]
         if order != rows[0]:
             index = [rows[0].index(c) for c in order]
             rows = [[r[i] for i in index] for r in rows]

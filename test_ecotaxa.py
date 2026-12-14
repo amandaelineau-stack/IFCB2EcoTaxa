@@ -63,10 +63,12 @@ def test_add_columns():
         assert "\r" not in text and text.splitlines()[2].startswith("a_1\tCTD 3 é\t"), text
         other = os.path.join(root, "ecotaxa_y.tsv")  # a column removed (acq_operator in make_ecotaxa)
         with open(other, "w", encoding="utf-8", newline="") as f:
-            f.write("object_id\tacq_operator\tacq_sn\n[t]\t[t]\t[t]\na_1\tSophie\tIFCB225\n")
-        ecotaxa.add_columns(other, {}, drop=("acq_operator",), rename=ecotaxa.acq_to_sample)
+            f.write("object_id\tprocess_date\tacq_operator\tacq_instrument\tacq_sn\n[t]\t[t]\t[t]\t[t]\t[t]\na_1\td\tSophie\tIFCB\tIFCB225\n")
+        ecotaxa.add_columns(other, {"process_operator": "t"}, {"process_operator": "Amanda"}, drop=("acq_operator",),
+                            rename=ecotaxa.acq_to_sample, order=ecotaxa.PROCESS_ORDER)
         with open(other, encoding="utf-8", newline="") as f:
-            assert f.read().splitlines() == ["object_id\tprocess_ifcb_sn", "[t]\t[t]", "a_1\tIFCB225"]
+            assert f.read().splitlines() == ["object_id\tprocess_instrument\tprocess_ifcb_sn\tprocess_date\tprocess_operator",
+                                             "[t]\t[t]\t[t]\t[t]\t[t]", "a_1\tIFCB\tIFCB225\td\tAmanda"]
         assert ecotaxa.acq_to_sample("acq_id") == "acq_id" and ecotaxa.acq_to_sample("acq_qc_x") == "sample_qc_x"
         # a value on every row (the versions of the pipeline and SeaSTAR), placed just after another column
         assert ecotaxa.add_columns(table, {"process_seastar_release": "t", "process_ifcb_ecotaxa_pipeline_release": "t"},
