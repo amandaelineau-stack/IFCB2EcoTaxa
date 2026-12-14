@@ -545,7 +545,7 @@ The operator, project, ship and cruise come from step 1 (`project.json`); `--ope
   several parts when the zips hold more images than **Most images per EcoTaxa project** (1,000,000 by default: above
   that, prediction and annotation get very slow on the EcoTaxa server). The bins are split in time order into parts of
   about the same size, and a bin (one EcoTaxa sample) is never split over two projects. The titles are proposed
-  (`<research project> 1/3`, `2/3`…) and can be edited in the table; **Create the N EcoTaxa projects** makes them in one
+  (the project folder name with spaces, e.g. `ifcb sn225 jc278 pap2025 continuous 1/3`, `2/3`…) and can be edited in the table; **Create the N EcoTaxa projects** makes them in one
   go, private and managed by you, empty or with the settings and members of another project (not its images); your
   account must be allowed to create projects. Their numbers and bins are kept in `log/ecotaxa_parts.json`: each zip
   then goes to its part (a bin added later goes to the part of its time); **Use another EcoTaxa project** forgets

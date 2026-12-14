@@ -197,7 +197,7 @@ def parts_proposal(root, token, zips):
     unknown = sum(1 for b in bins if not objects[b])
     c1, c2 = st.columns(2)
     base = c1.text_input("Title (the part number is added when split)",
-                         project.project_info(str(root)).get("project_name") or root.name, key=f"etx_base_{root}")
+                         root.name.replace("_", " "), key=f"etx_base_{root}")
     most = c2.number_input("Most images per EcoTaxa project", 10_000, None, ecotaxa_api.MAX_OBJECTS, 100_000,
                            key=f"etx_max_{root}", help="With more images, prediction and annotation get very slow on the "
                            "EcoTaxa server: the bins are split, in time order, into parts below this number. A bin (one "
