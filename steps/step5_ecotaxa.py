@@ -112,11 +112,11 @@ def ecotaxa_panel():
     kind = "table" if tables_only else "zip"
     todo, without, done = make_ecotaxa.plan(str(folder), tables_only)
     if not todo:
-        st.success(f"Every bin with features has its EcoTaxa {kind} ({len(done)}). To make some again, choose them below.")
-    names, n, include_bad = common.bin_choice(folder, "eco", todo, f"All bins, skipping those that already have their EcoTaxa {kind}")
+        st.success(f"Every bin with features has its EcoTaxa {kind} ({len(done)}). To make them again, choose *Replace them* below.")
+    names, n, include_bad = common.bin_choice(folder, "eco", todo, f"EcoTaxa {kind} made")
     if not n:
         if names is not None:
-            st.caption(f"Choose days or bins: their {kind}s are made again and replace the old ones once complete.")
+            st.caption(f"Nothing to do: choose days or bins, or replace the {kind}s already made (each is replaced once the new one is complete).")
         return
 
     try:

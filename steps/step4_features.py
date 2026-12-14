@@ -82,11 +82,11 @@ def features_panel():
 
     todo = common.bins_without_features(str(folder))
     if not todo:
-        st.success("Every complete bin has its feature file. To extract some bins again, choose them below.")
-    names, n, include_bad = common.bin_choice(folder, "feat", todo, "All bins, skipping those already extracted")
+        st.success("Every complete bin has its feature file. To extract them again, choose *Replace them* below.")
+    names, n, include_bad = common.bin_choice(folder, "feat", todo, "features extracted")
     if not n:
         if names is not None:
-            st.caption("Choose days or bins: their features are extracted again and replace the old ones.")
+            st.caption("Nothing to do: choose days or bins, or replace the bins already done.")
         return
     cores = os.cpu_count() or 2
     c1, c2 = st.columns([1, 3], vertical_alignment="bottom")

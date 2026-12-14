@@ -264,7 +264,7 @@ columns to the EcoTaxa columns (settings), **C** the checks, **D** the preview o
    tables: every bin gets its row, and two columns say how complete it is, `sample_metadata_flag` (1 every field
    filled, 3 a value out of range, 9 a value missing or the bin not in the spreadsheet; IODE scale, as the QC) and
    `sample_metadata_missing` (the empty fields, `ok` if none). The classification can start in EcoTaxa; once the
-   spreadsheet is corrected, save step 3 again and make these bins again in step 5 (*Chosen days or bins*). A bin added
+   spreadsheet is corrected, save step 3 again and make these bins again in step 5 (*Chosen days or bins*, *Replace them*). A bin added
    to `01_raw/` after step 3 gets its date, time and values *If empty*, flagged 9.
 
 | Check | What to do |
@@ -303,8 +303,8 @@ The figures of steps 2 and 3 are saved automatically in `02_raw_qc/figures/` and
   published a newer release. Keep one version for the whole cruise.
 - **Include the bad bins** (unchecked by default): the bins flagged bad in step 2 (flag 4) are not processed
   unless it is checked. The menu, step 1 and *Current status* count them apart.
-- **Bins**: *All bins, skipping those already extracted* (the default), or *Chosen days or bins, done again* to pick days and bins
-  whose features are extracted again (for example a bin that failed).
+- **Bins**: *All bins* or *Chosen days or bins*; then the bins already done: *Skip them* (the default) or *Replace them (overwrite)*, to
+  extract them again (for example a bin that failed).
 - Choose the number of cores (leave one or two free) → **Run the feature extraction**.
 - The extraction runs in its own process: you can close the tab, but the computer must stay on and awake. The
   progress bar and **Stop** come back when you reopen the page. Bins already done are skipped, so a stopped
@@ -323,7 +323,7 @@ The figures of steps 2 and 3 are saved automatically in `02_raw_qc/figures/` and
   change it; the button stays disabled while the operator is missing.
 - Keep **Add the blob of each image as a second image (img_rank 1)** checked, unless blobs are not wanted.
 - **Include the bad bins** (unchecked by default), as in step 4.
-- **Bins**: *All bins, skipping those that already have their EcoTaxa zip* (the default), or *Chosen days or bins, done again*, for example the bins
+- **Bins**: *All bins* or *Chosen days or bins*; then the bins already done: *Skip them* (the default) or *Replace them (overwrite)*, for example the bins
   whose row of the spreadsheet was corrected (save the metadata of step 3 again first). The new zip replaces the old one only once
   it is complete.
 - **Package images and data for EcoTaxa upload.** It runs in the background like step 4. Zips already made are skipped, unless chosen.

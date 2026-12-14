@@ -91,10 +91,9 @@ def bodc_panel():
             st.download_button(f"Download {os.path.basename(xlsx)}", f.read(), file_name=os.path.basename(xlsx))
 
     todo, done = make_bodc.plan(root)
-    names, n, include_bad = common.bin_choice(folder, "bodc", todo,
-                                              "All bins, skipping those whose reference file is up to date")
+    names, n, include_bad = common.bin_choice(folder, "bodc", todo, "reference file up to date")
     if names is not None and not n:
-        st.caption("Choose days or bins: they are read and hashed again (their UUID is kept).")
+        st.caption("Nothing to do: choose days or bins, or replace the bins already done (their UUID is kept).")
         return
     st.markdown(f"**{n} bin{'s' if n != 1 else ''}** to read and hash" + (f" ({len(done)} up to date)" if done else "")
                 + ". Every file is read in full: on Y:\\ count about the time of the raw data QC. "

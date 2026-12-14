@@ -138,33 +138,50 @@ def duration(minutes):
     return f"{minutes / 60:.1f} h" if minutes >= 90 else f"{max(1, round(minutes))} min"
 
 
-def bin_choice(folder, key, todo, new_label):
-    """Which bins to run (steps 4 and 5): (None, n, include_bad) for the bins `todo` not done yet (`new_label`), or
-    (the days and bins picked, their number of bins, include_bad) for --bins: those are done again even if already
-    done. The bad bins of step 2 (flag 4) are left out unless the box is checked (--include-bad)."""
-    radio = st.container()
+def bin_choice(folder, key, todo, done_label):
+    """Which bins to run (steps 4, 5 and 6), as three separate choices: all bins or chosen days/bins; bins already
+    done (not in `todo`; `done_label` says what "done" means) skipped or replaced; bad bins of step 2 (flag 4) left
+    out unless the box is checked (--include-bad). Returns (None, n, include_bad) for every bin not done yet (the
+    script's default), else (names for --bins, which are done again even if done, n, include_bad)."""
+    bins = complete_bins(str(folder))
     bad = set(project.bad_bins(str(folder)))
+    c1, c2 = st.columns(2)
+    which = c1.radio("Bins", ["all", "chosen"], key=f"{key}_mode_{folder}",
+                     format_func=lambda m: f"All bins ({len(bins)})" if m == "all" else "Chosen days or bins")
+    replace = c2.radio(f"Bins already done ({done_label})", ["skip", "replace"], key=f"{key}_replace_{folder}",
+                       format_func=lambda m: f"Skip them ({len(bins) - len(todo)})" if m == "skip"
+                       else "Replace them (overwrite)") == "replace"
+    if which == "all":
+        chosen = bins
+    else:
+        per_day = {}
+        for b in bins:
+            per_day[b[:9]] = per_day.get(b[:9], 0) + 1
+        d1, d2 = st.columns(2)
+        days = d1.multiselect("Days", list(per_day), key=f"{key}_days_{folder}",
+                              format_func=lambda d: f"{d} ({per_day[d]} bins)")
+        picked = d2.multiselect("Bins", [b for b in bins if b[:9] not in days], key=f"{key}_bins_{folder}")
+        chosen = [b for b in bins if b[:9] in days or b in picked]
     include = st.checkbox(f"Include the bad bins ({len(bad)} with flag 4 in the raw data QC)", value=False,
                           key=f"{key}_bad_{folder}", disabled=not bad,
                           help="Bins flagged bad in step 2 (incomplete run, images lost) are not processed by default: "
                                "see the table of step 2 for their reasons.")
+    if not replace:
+        chosen = [b for b in chosen if b in set(todo)]
+    n = len([b for b in chosen if include or b not in bad])
+    if which == "all" and not replace:
+        return None, n, include
+    return compact(chosen, bins), n, include
 
-    def kept(bins):
-        return [b for b in bins if include or b not in bad]
-    n_new = len(kept(todo))
-    mode = radio.radio("Bins", ["new", "chosen"], horizontal=True, key=f"{key}_mode_{folder}", label_visibility="collapsed",
-                       format_func=lambda m: f"{new_label} ({n_new} to do)" if m == "new" else "Chosen days or bins, done again")
-    if mode == "new":
-        return None, n_new, include
-    bins = complete_bins(str(folder))
-    per_day = {}
+
+def compact(chosen, bins):
+    """`chosen` for --bins, with a whole day written DYYYYMMDD: 1400 bin names are too long for a Windows command line."""
+    chosen = set(chosen)
+    days = {}
     for b in bins:
-        per_day[b[:9]] = per_day.get(b[:9], 0) + 1
-    c1, c2 = radio.columns(2)  # under the choice, above the box
-    days = c1.multiselect("Days", list(per_day), key=f"{key}_days_{folder}",
-                          format_func=lambda d: f"{d} ({per_day[d]} bins)")
-    picked = c2.multiselect("Bins", [b for b in bins if b[:9] not in days], key=f"{key}_bins_{folder}")
-    return days + picked, len(kept([b for b in bins if b[:9] in days] + picked)), include
+        days.setdefault(b[:9], []).append(b)
+    return [n for d, day in days.items()
+            for n in ([d] if all(b in chosen for b in day) else [b for b in day if b in chosen])]
 
 
 # ---------------------------------------------------------------- what the steps know of each other
