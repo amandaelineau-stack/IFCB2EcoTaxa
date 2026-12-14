@@ -157,7 +157,7 @@ flowchart TD
     E --> F{"Points to check?<br/>a point far from the others?"}
     F -->|yes| F1["Correct the spreadsheet<br/>(typos in bin names, values…)"] --> E
     F -->|no| D["4 · Run the feature extraction<br/>(background, ~2 min per bin per core),<br/>look at the images and their blobs"]
-    D --> I["5 · Before the tables: nothing left?<br/>Operator, project, ship, cruise,<br/>blobs box → Package images and data for EcoTaxa upload"]
+    D --> I["5 · Before the tables: nothing left?<br/>Project information of step 1,<br/>blobs box → Package images and data for EcoTaxa upload"]
     I --> K([Import the zips into EcoTaxa])
     I --> L["6 · BODC export: header of the project,<br/>reference files and iFDO spreadsheet"]
 ```
@@ -171,10 +171,13 @@ other pages; each page shows it at the top, with a **Rescan** button.
   the folder has all the standard sub-folders; otherwise click **Create the missing folders**.
 - **New cruise:** *Create a new project* → serial number (e.g. `225`), cruise ID (`ce26008`), name (`ar7e`), the
   folder that holds the projects (`Y:\`) → **Create project**. Then copy the IFCB day folders into `01_raw/`.
-- **Data processed by**: the full name of the person who processes the data with this pipeline, saved in
-  `project.json` and written to `process_operator` in the EcoTaxa tables (step 5 warns while it is empty). The person
-  who ran the IFCB is typed in step 5 (`sample_operator`); SeaSTAR's `acq_operator`, the same name, is removed from
-  the tables.
+- **Project information**, the same for every bin, saved in `project.json` as you type and written to every EcoTaxa
+  table in step 5: **IFCB operated by** (who ran the IFCB, `sample_operator`, required), **Metadata checked by**
+  (`sample_meta_qc_by`), **Data processed by** (who processes the data with this pipeline, `process_operator`), full
+  names of at least 5 characters (SeaSTAR); **Project** (`sample_project`, e.g. `ce26008_AR7E`), **Ship**
+  (`sample_ship`), **Cruise** (`sample_cruise`). Project and cruise are proposed from the project name; older projects
+  get the names typed in step 5 before 2026-12-14. SeaSTAR's `acq_operator`, the same as `sample_operator`, is removed
+  from the tables.
 - **Where the project stands**: one line per step, with its icon and what is left; click a step to open it.
 - Check the table per day: the numbers of **bins** and **complete bins** must be equal. Days where the numbers differ
   are highlighted. After copying new data, click **Rescan the project**.
@@ -312,8 +315,8 @@ The figures of steps 2 and 3 are saved automatically in `02_raw_qc/figures/` and
 
 - **Before the tables** lists the warnings (bins left out, no metadata, runs that failed) and every bin still
   flagged in steps 2 and 3, with its reasons. Correct what can be corrected first.
-- Type once: **Operator** and **Metadata checked by** (full names, at least 5 characters), **Project**
-  (`sample_project`, e.g. `ce26008_AR7E`), **Ship**, **Cruise**. They are remembered for the project.
+- The **project information** of step 1 (operator, checker, processor, project, ship, cruise) is shown, with a link to
+  change it; the button stays disabled while the operator is missing.
 - Keep **Add the blob of each image as a second image (img_rank 1)** checked, unless blobs are not wanted.
 - **Include the bad bins** (unchecked by default), as in step 4.
 - **Bins**: *All bins, skipping those that already have their EcoTaxa zip* (the default), or *Chosen days or bins, done again*, for example the bins
@@ -381,7 +384,7 @@ flowchart LR
     A["Project folder<br/>with 01_raw/"] --> R["2 · python make_figures.py<br/>python show_positions.py"]
     R --> C["3 · python make_metadata.py<br/>&lt;project&gt; &lt;spreadsheet&gt;<br/>then make_figures.py"]
     C --> B["4 · python extract_features.py<br/>&lt;project&gt; --workers N"]
-    B --> D["5 · python make_ecotaxa.py &lt;project&gt;<br/>--operator … --blobs"]
+    B --> D["5 · python make_ecotaxa.py &lt;project&gt;<br/>--blobs"]
     D --> E["06_ecotaxa_tsv_images/zips/*.zip"]
     F["Zips made earlier with<br/>seastar ifcb_to_ecotaxa"] --> G["python ecotaxa.py --blobs<br/>&lt;project&gt; &lt;zips&gt;"]
 ```
@@ -509,13 +512,11 @@ python show_blobs.py Y:\ifcb_sn225_jc278_pap2025new D20250810T164958_IFCB225 --s
 After the metadata file (step 3):
 
 ```bash
-python make_ecotaxa.py Y:\ifcb_sn225_jc278_pap2025new ^
-    --operator "Full Name" --qcdby "Full Name" ^
-    --project-name jc278_PAP2025 --ship "RRS James Cook" --cruise jc278 ^
-    --blobs --workers 8
+python make_ecotaxa.py Y:\ifcb_sn225_jc278_pap2025_continuous --blobs --workers 8
 ```
 
-(`^` continues the line in the Windows command prompt; use `\` in bash.)
+The operator, project, ship and cruise come from step 1 (`project.json`); `--operator "Full Name"`, `--qcdby`,
+`--project-name`, `--ship`, `--cruise` replace them for one run.
 
 - Without `--blobs`, the zips have no blobs.
 - `--tables-only` (in the app: *Tables only, without images*): only the EcoTaxa table of each bin, without images

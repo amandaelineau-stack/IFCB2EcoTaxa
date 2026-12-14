@@ -17,12 +17,14 @@ folder = common.current_project()
 
 def start_ecotaxa(root, settings, n, names=None, include_bad=False):
     (root / "log").mkdir(exist_ok=True)
-    (root / "log" / "ecotaxa_settings.json").write_text(json.dumps(settings, indent=1), encoding="utf-8")
-    cmd = [sys.executable, str(common.REPO / "make_ecotaxa.py"), str(root), "--operator", settings["operator"],
-           "--workers", str(settings["workers"])]
-    for option, key in (("--qcdby", "qcdby"), ("--project-name", "project_name"), ("--ship", "ship"), ("--cruise", "cruise")):
-        if settings[key].strip():
-            cmd += [option, settings[key].strip()]
+    path = root / "log" / "ecotaxa_settings.json"  # the names of older projects stay in it (project.project_info)
+    try:
+        old = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        old = {}
+    path.write_text(json.dumps(old | settings, indent=1), encoding="utf-8")
+    # the project information (step 1) is read by make_ecotaxa.py from project.json
+    cmd = [sys.executable, str(common.REPO / "make_ecotaxa.py"), str(root), "--workers", str(settings["workers"])]
     if settings.get("tables_only"):
         cmd.append("--tables-only")
     elif settings["blobs"]:
@@ -116,32 +118,24 @@ def ecotaxa_panel():
     try:
         saved = json.loads((folder / "log" / "ecotaxa_settings.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        info = project.scan_name(str(folder)) or {}
-        saved = {"project_name": f"{info.get('cruise_id', '')}_{info.get('cruise_name', '').upper()}".strip("_"),
-                 "cruise": info.get("cruise_id", "")}
-    c1, c2, c3 = st.columns(3)
-    operator = c1.text_input("Operator (full name)", saved.get("operator", ""), key=f"op_{folder}",
-                             help="The person who ran the IFCB: sample_operator")
-    qcdby = c2.text_input("Metadata checked by (full name)", saved.get("qcdby", ""), key=f"qc_{folder}")
-    project_name = c3.text_input("Project (sample_project)", saved.get("project_name", ""), key=f"pn_{folder}")
-    c1, c2, c3 = st.columns(3)
-    ship = c1.text_input("Ship (sample_ship)", saved.get("ship", ""), key=f"ship_{folder}")
-    cruise = c2.text_input("Cruise (sample_cruise)", saved.get("cruise", ""), key=f"cr_{folder}")
+        saved = {}
+    info = project.project_info(str(folder))
+    st.markdown(" · ".join(f"{label.removesuffix(' (full name)')}: **{info[k] or '—'}**" for k, label, _ in project.PROJECT_INFO))
+    st.page_link("steps/step1_project.py", label="Change them in step 1 · Project information", icon="✏️")
+    problems = project.info_problems(info)
+    for p in problems:
+        st.caption(f":red[{p}]")
     cores = os.cpu_count() or 2
-    workers = c3.number_input("Bins at a time", 1, cores, saved.get("workers", max(1, cores - 2)), key=f"wk_{folder}")
+    workers = st.number_input("Bins at a time", 1, cores, saved.get("workers", max(1, cores - 2)), key=f"wk_{folder}")
     blobs = False if tables_only else st.checkbox(
         "Add the blob of each image as a second image (img_rank 1)", value=saved.get("blobs", True),
         key=f"blobs_{folder}", help="Each object gets two rows in the EcoTaxa table: the image (img_rank 0) and its "
         "blob (img_rank 1), with the same values")
-    ok_name = len(operator.strip()) >= 5 and (not qcdby.strip() or len(qcdby.strip()) >= 5)
-    if operator and not ok_name:
-        st.caption(":red[SeaSTAR asks for full names, at least 5 characters.]")
     st.markdown(f"**{n} bin{'s' if n > 1 else ''}** to make into EcoTaxa {kind}s"
                 + (f" ({len(done)} already made)" if done and names is None else "")
                 + (" · bins without features are left out" if names is not None and without else ""))
-    st.button("Package images and data for EcoTaxa upload", type="primary", disabled=not ok_name, on_click=start_ecotaxa,
-              args=(folder, {"operator": operator.strip(), "qcdby": qcdby, "project_name": project_name, "ship": ship,
-                             "cruise": cruise, "workers": int(workers),
+    st.button("Package images and data for EcoTaxa upload", type="primary", disabled=bool(problems), on_click=start_ecotaxa,
+              args=(folder, {"workers": int(workers),
                              "blobs": blobs if not tables_only else saved.get("blobs", True), "tables_only": tables_only},
                     n, names, include_bad))
 

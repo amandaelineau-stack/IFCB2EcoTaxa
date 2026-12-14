@@ -108,10 +108,16 @@ st.radio("Sampling", project.SAMPLING_MODES, format_func=metadata.MODES.get, key
 if info and info["mode"] and info["mode"] != st.session_state[key]:
     st.warning(f"The project name ends with **{info['mode']}**, but the sampling chosen is **{st.session_state[key]}**: "
                "rename the folder (close the app first), or choose the sampling of its name.")
-st.text_input("Data processed by (full name)", project.process_operator(str(folder)), key=f"process_op_{folder}",
-              on_change=lambda k=f"process_op_{folder}", r=str(folder): project.set_setting(r, "process_operator", st.session_state[k].strip()),
-              help="The person who processes the data with this pipeline: process_operator of the EcoTaxa tables. "
-                   f"Saved in `{project.SETTINGS_JSON}`. The person who ran the IFCB is asked in step 5 (sample_operator).")
+with st.container(border=True):
+    st.markdown("**Project information** · the same for every bin, written to the EcoTaxa tables (step 5); "
+                f"saved in `{project.SETTINGS_JSON}` as you type")
+    info = project.project_info(str(folder))
+    for row in (project.PROJECT_INFO[:3], project.PROJECT_INFO[3:]):
+        for col, (k, label, column) in zip(st.columns(3), row):
+            col.text_input(label, info[k], key=f"info_{k}_{folder}", help=f"`{column}`",
+                           on_change=lambda k=k, w=f"info_{k}_{folder}", r=str(folder): project.set_setting(r, k, st.session_state[w].strip()))
+    for p in project.info_problems(project.project_info(str(folder))):
+        st.caption(f":orange[{p}]")
 saved_mode = metadata.read_choices(str(folder / project.METADATA)).get("mode")
 if saved_mode and saved_mode != st.session_state[key]:
     st.warning(f"The metadata of step 3 were saved in **{metadata.MODES[saved_mode].lower()}** mode: save step 3 "

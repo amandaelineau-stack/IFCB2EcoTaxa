@@ -400,7 +400,7 @@ RUN_TIME_PER_ML = 1200 / 5  # s: a 5 mL sample takes about 1200 s
 TRIGGER_LOSS = 0.15  # roiCount / triggerCount under 0.85: bad
 
 
-SETTINGS_JSON = "project.json"  # at the root: basic information of the project, chosen in step 1 (sampling mode, process operator)
+SETTINGS_JSON = "project.json"  # at the root: basic information of the project, chosen in step 1 (sampling mode, PROJECT_INFO)
 SAMPLING_MODES = ("continuous", "discrete")  # their labels: metadata.MODES
 
 
@@ -434,9 +434,43 @@ def set_sampling_mode(root, mode):
     set_setting(root, "sampling_mode", mode)
 
 
+# Information of the project for the EcoTaxa tables, typed once in step 1 (Amanda, 2026-12-14; until then in step 5):
+# (key in project.json, label, EcoTaxa column). The keys of the names are those of log/ecotaxa_settings.json, read for
+# older projects.
+PROJECT_INFO = [("operator", "IFCB operated by (full name)", "sample_operator"),
+                ("qcdby", "Metadata checked by (full name)", "sample_meta_qc_by"),
+                ("process_operator", "Data processed by (full name)", "process_operator"),
+                ("project_name", "Project", "sample_project"),
+                ("ship", "Ship", "sample_ship"),
+                ("cruise", "Cruise", "sample_cruise")]
+FULL_NAMES = ("operator", "qcdby", "process_operator")  # SeaSTAR asks for at least 5 characters
+
+
+def project_info(root):
+    """{key: value} of PROJECT_INFO: project.json, else what step 5 saved before 2026-12-14 (log/ecotaxa_settings.json),
+    else from the project name (project ce26008_AR7E, cruise ce26008)."""
+    try:
+        with open(os.path.join(root, "log", "ecotaxa_settings.json"), encoding="utf-8") as f:
+            old = json.load(f)
+    except (OSError, ValueError):
+        name = scan_name(root) or {}
+        old = {"project_name": f"{name.get('cruise_id', '')}_{name.get('cruise_name', '').upper()}".strip("_"),
+               "cruise": name.get("cruise_id", "")}
+    saved = settings(root)
+    return {k: str(saved[k] if k in saved else old.get(k) or "").strip() for k, _, _ in PROJECT_INFO}
+
+
+def info_problems(info):
+    """What is missing or too short in the project information, [] if nothing."""
+    labels = {k: label for k, label, _ in PROJECT_INFO}
+    out = [f"{labels['operator']} is empty (sample_operator, needed by SeaSTAR)."] if not info["operator"] else []
+    out += [f"{labels[k]}: a full name, at least 5 characters." for k in FULL_NAMES if 0 < len(info[k]) < 5]
+    return out
+
+
 def process_operator(root):
     """Who processes the data with this pipeline (process_operator of the EcoTaxa tables), typed in step 1."""
-    return (settings(root).get("process_operator") or "").strip()
+    return project_info(root)["process_operator"]
 
 
 def is_discrete(root):
@@ -816,9 +850,11 @@ def warnings(root, step):
         elif len(qc_bindcols(root)) < len(QC_EXPORT):
             out.append("The result of the raw data QC was saved in an older format (before 2026-12-07): open step 2 "
                        "again (or run make_figures.py) to write the current sample_qc_ columns.")
-        if not process_operator(root):
+        info = project_info(root)
+        if not info["process_operator"]:
             out.append("Nobody is named as the person who processes the data (process_operator of the EcoTaxa "
-                       "tables): type it in step 1 (or create_project.py --process-operator).")
+                       "tables): type it in step 1, Project information (or create_project.py --process-operator).")
+        out += [p + " Type it in step 1, Project information." for p in info_problems(info)]
         n = count_sample_columns(root)
         if n > SAMPLE_COLUMNS_MAX:
             out.append(f"The EcoTaxa tables would have up to {n} sample_ columns, EcoTaxa accepts {SAMPLE_COLUMNS_MAX}: "

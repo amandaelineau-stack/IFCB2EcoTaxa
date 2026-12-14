@@ -1,8 +1,10 @@
 """EcoTaxa import zips of an IFCB project with SeaSTAR, one zip per bin, run in the background by the app.
 
-    python make_ecotaxa.py <project folder> --operator "Full Name" [--qcdby "Full Name"] [--project-name NAME]
-                           [--ship SHIP] [--cruise CRUISE] [--blobs] [--workers N] [--bins BIN_OR_DAY ...]
-                           [--include-bad] [--tables-only]
+    python make_ecotaxa.py <project folder> [--blobs] [--workers N] [--bins BIN_OR_DAY ...] [--include-bad] [--tables-only]
+                           [--operator "Full Name"] [--qcdby "Full Name"] [--project-name NAME] [--ship SHIP] [--cruise CRUISE]
+
+The operator, project, ship and cruise are the project information typed in step 1 (project.json); the options
+replace them for this run only.
 
 Each zip has the images, the WHOI features, the metadata of step 3 (03_metadata/metadata_ecotaxa.csv) and the
 feature extractor version; with --blobs, the blob of each image as a second image (img_rank 1).
@@ -140,11 +142,11 @@ def make_one(root, bin_name, raw_path, args, bindcols, stats=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("project")
-    parser.add_argument("--operator", required=True, help="Full name of the person who ran the IFCB (sample_operator)")
-    parser.add_argument("--qcdby", help="Full name of the person who checked the metadata")
-    parser.add_argument("--project-name", help="sample_project, e.g. ce26008_AR7E")
-    parser.add_argument("--ship")
-    parser.add_argument("--cruise")
+    parser.add_argument("--operator", help="Full name of the person who ran the IFCB (sample_operator); default: step 1")
+    parser.add_argument("--qcdby", help="Full name of the person who checked the metadata; default: step 1")
+    parser.add_argument("--project-name", help="sample_project, e.g. ce26008_AR7E; default: step 1")
+    parser.add_argument("--ship", help="default: step 1")
+    parser.add_argument("--cruise", help="default: step 1")
     parser.add_argument("--blobs", action="store_true", help="add the blob of each image as a second image (img_rank 1)")
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     parser.add_argument("--bins", nargs="+", metavar="BIN_OR_DAY",
@@ -161,6 +163,14 @@ def main():
                  "  pip install --force-reinstall --no-deps -r requirements.txt")
 
     root = os.path.abspath(args.project)
+    info = project.project_info(root)
+    for k in ("operator", "qcdby", "project_name", "ship", "cruise"):
+        if getattr(args, k) is None:
+            setattr(args, k, info[k])
+        else:
+            info[k] = getattr(args, k).strip()
+    if project.info_problems(info):
+        sys.exit("Project information (step 1 of the app, or the options): " + " ".join(project.info_problems(info)))
     log_dir = os.path.join(root, "log")
     skipped = []
     if args.bins:
