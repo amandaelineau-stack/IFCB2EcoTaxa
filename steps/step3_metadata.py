@@ -92,7 +92,7 @@ meta_dir = folder / project.METADATA
 saved = metadata.read_choices(meta_dir)
 if st.session_state.get("meta_project") != str(folder):  # another project: show its own spreadsheet
     st.session_state["meta_project"] = str(folder)
-    st.session_state["meta_file"] = saved.get("source_file", "")
+    st.session_state["meta_file"] = project.metadata_csv(str(folder)) or saved.get("source_file", "")  # the one to correct
 sheet_path = Path(st.session_state["meta_file"]) if st.session_state.get("meta_file") else None
 ok = bool(sheet_path and sheet_path.is_file())
 meta_rows, meta_problems = common.metadata_rows(folder), common.saved_metadata_problems(folder)
@@ -104,18 +104,18 @@ if st.session_state.get("table_message"):
 box_a = st.container(border=True)
 with box_a:
     st.subheader("A · Your spreadsheet")
-    st.caption("One row per bin (CSV or Excel), in `03_metadata/`. It keeps its name: correct it there. At the first Save a "
-               f"copy is kept, never changed, as `{metadata.ARCHIVE_DIR}/<name>_original_<date-time UTC>` (one per project). "
-               "The EcoTaxa tables use `metadata_for_ecotaxa_<date-time>.csv`, written by the Save (block E); the older ones "
-               f"go to `{metadata.ARCHIVE_DIR}/`.")
+    st.caption("One row per bin (CSV or Excel). At the first Save it goes, never changed, to "
+               f"`03_metadata/{metadata.ARCHIVE_DIR}/<name>_original_<date-time UTC>` (one per project). The Save writes "
+               "`metadata_for_ecotaxa_<date-time>.csv`: used by the EcoTaxa tables AND the one to correct (open it in Excel, "
+               f"then Save again: its columns already have the EcoTaxa names). The older ones go to `{metadata.ARCHIVE_DIR}/`.")
     c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
     c1.text_input(f":green[✅ **Metadata spreadsheet** · found]" if ok else ":red[⚠️ **Metadata spreadsheet** · "
                   + ("file not found]" if sheet_path else "not chosen yet]"), key="meta_file",
                   help="One row per bin, with a column holding the bin name (e.g. D20250810T164958_IFCB225)")
     c2.button("Browse…", key="b_meta_file", on_click=browse_file, args=("meta_file",), width="stretch")
     if ok:
-        used = saved.get("source_file") == str(sheet_path)
-        original = sorted(f"{metadata.ARCHIVE_DIR}/{p.name}" for p in (meta_dir / metadata.ARCHIVE_DIR).glob("*_original.*"))
+        used = saved.get("source_file") == str(sheet_path) or project.metadata_csv(str(folder)) == str(sheet_path)
+        original = sorted(f"{metadata.ARCHIVE_DIR}/{p.name}" for p in (meta_dir / metadata.ARCHIVE_DIR).glob("*_original*"))
         st.markdown(f"📄 **Read now: `{sheet_path.name}`** · "
                     + ("the version used for the current EcoTaxa metadata (last Save)" if used else
                        "not saved yet: **Save** (block E) makes it the version used")
@@ -398,8 +398,8 @@ if ok:
             clicked = st.button("💾 Save the metadata for the EcoTaxa tables", type="primary", disabled=not out or not looked,
                          width="stretch",
                          help="Writes 03_metadata/metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv (UTC time of the save), used by "
-                              "step 5; the older ones go to 03_metadata/archives/. The spreadsheet keeps its name; the first "
-                              f"one read is kept as {metadata.ARCHIVE_DIR}/<name>_original_<date-time>. Nothing is saved "
+                              "step 5 and the one to correct; the older ones go to 03_metadata/archives/. The first spreadsheet "
+                              f"read goes to {metadata.ARCHIVE_DIR}/<name>_original_<date-time>. Nothing is saved "
                               "before this click: click again after correcting the spreadsheet, then make the zips of the "
                               "corrected bins again.")
             if clicked:

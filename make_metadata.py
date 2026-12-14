@@ -82,7 +82,7 @@ def main():
     root = os.path.abspath(args.project)
     meta_dir = os.path.join(root, project.METADATA)
     saved = metadata.read_choices(meta_dir)
-    sheet_path = os.path.abspath(args.spreadsheet) if args.spreadsheet else saved.get("source_file")
+    sheet_path = os.path.abspath(args.spreadsheet) if args.spreadsheet else (project.metadata_csv(root) or saved.get("source_file"))
     if not sheet_path or not os.path.isfile(sheet_path):
         sys.exit(f"No spreadsheet: give its path (not found: {sheet_path})")
     rows, columns = metadata.read_spreadsheet(sheet_path, args.sheet)
@@ -159,7 +159,7 @@ def main():
         return
     sheet_path = metadata.write(meta_dir, out_columns, out, mapping, sheet_path, bin_column, mode)
     report = metadata.write_report(os.path.join(root, project.METADATA_CHECK), problems, len(out), sheet_path)
-    print(f"\nWritten: {project.metadata_csv(root)}\nSpreadsheet used (correct this one next time): {sheet_path}\nReport:  {report}")
+    print(f"\nWritten: {project.metadata_csv(root)} (also the one to correct next time)\nSpreadsheet read: {sheet_path}\nReport:  {report}")
 
 
 if __name__ == "__main__":

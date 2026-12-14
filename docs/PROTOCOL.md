@@ -95,9 +95,8 @@ ifcb_sn225_ce26008_ar7e/
 │   ├── bins_qc_report_<YYYYMMDD-HHMMSS>.txt                 the bins that look failed and the gaps
 │   └── figures/bins_*.png          instrument figures
 ├── 03_metadata/
-│   ├── <name>.csv / .xlsx              your sample spreadsheet, under its own name: the one to correct
-│   ├── archives/                       <name>_original_<YYYYMMDD-HHMMSS> (UTC; copy of the first spreadsheet read,
-│   │                                   never changed, one per project), the older metadata_for_ecotaxa_*.csv/.json
+│   ├── archives/                       <name>_original_<YYYYMMDD-HHMMSS> (UTC; your spreadsheet, moved there at the
+│   │                                   first Save, never changed, one per project), the older metadata_for_ecotaxa_*
 │   ├── metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv  written by step 3 (UTC time of the Save)
 │   └── metadata_ecotaxa.json                 its column types and the choices made
 ├── 04_sampling_metadata_qc/                        step 3
@@ -231,14 +230,15 @@ columns to the EcoTaxa columns (settings), **C** the checks, **D** the preview o
 
 1. **A · Your spreadsheet**: **Browse…** → the sample spreadsheet (CSV or Excel; choose the sheet). It needs one row
    per bin and a column with the bin name; the app finds that column. *Look at the spreadsheet* shows its first rows.
-   **Versions of the spreadsheet** (Amanda, 2026-12-14). Your spreadsheet keeps its name and its place: it is the one
-   to correct in Excel, and the field points to it. The EcoTaxa tables do not read it: they use the
-   `metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv` written by the Save (block E); the older ones go to `archives/` with
-   their `.json`, so the values of every Save are kept. At the first Save a copy of the spreadsheet is kept, never
-   changed, as `archives/<name>_original_<YYYYMMDD-HHMMSS>` (UTC): one original per project, a spreadsheet chosen
-   later is not a second original. A Save that changes nothing changes no file. (Files named `<name>_final_<date-time>`
-   come from the app of 14 December 2026; `<name>_original` without date-time at the root, from before: moved to
-   `archives/` at the next Save.)
+   **Versions of the spreadsheet** (Amanda, 2026-12-14). At the first **Save** your spreadsheet moves, never changed,
+   to `archives/<name>_original_<YYYYMMDD-HHMMSS>` (UTC; copied if it was outside the project): one original per
+   project. The root of `03_metadata/` then holds only `metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv` and
+   `metadata_ecotaxa.json`. That table is used by the EcoTaxa tables AND is the one to correct: the field points to it;
+   open it in Excel, correct, Save again (its columns have the EcoTaxa names, the app matches them by name). Each Save
+   writes a new table; the older one goes to `archives/` with its `.json`. A Save that changes nothing changes no file.
+   A spreadsheet chosen later goes to `archives/<name>_<YYYYMMDD-HHMMSS>` (never a second original). To add a column
+   left out, choose the original in `archives/` again. (`<name>_original` without date-time at the root, from before
+   14 December 2026: moved to `archives/` at the next Save.)
 2. **B · Match the columns**: three tabs, each validated with its own button (nothing is written before Save):
    - **➕ To add** (yellow): the columns of the spreadsheet not used yet; for each, the closest field of the list is proposed
      first (`sal`, `sal_corrected`, `Salinity (PSS)` are all `sample_salinity_pss`, in place of the column it uses

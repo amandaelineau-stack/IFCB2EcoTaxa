@@ -329,6 +329,8 @@ def build(rows, bin_column, mapping, bins, mode="continuous"):
         if m.group() in by_bin:
             problem("Same bin in several rows", m.group(), f"also in row {by_bin[m.group()][0]}: the first row is used", i)
             continue
+        if as_text(r.get("sample_metadata_missing")).startswith("not in the spreadsheet"):
+            continue  # a table of the app read again: this row was made for a bin the spreadsheet did not have
         by_bin[m.group()] = (i, r)
 
     # A bin name that is not in 01_raw/ is most often a typo of a bin that has no row: pair them by time
@@ -514,9 +516,8 @@ def write(metadata_dir, columns, out, mapping, source_file, bin_column, mode="co
     choices = read_choices(metadata_dir)
     try:  # a Save that changes nothing (same table, same choices) keeps the files as they are: no new version
         with open(current, newline="", encoding="utf-8") as f:
-            if (f.read() == text.getvalue() and choices.get("mapping") == mapping and choices.get("columns") == columns
-                    and choices.get("source_file") == source_file):
-                return source_file
+            if f.read() == text.getvalue() and choices.get("columns") == columns:  # same table: the mapping may differ
+                return source_file  # (the table read again guesses its columns by name), what goes to EcoTaxa does not
     except (OSError, TypeError):
         pass
     archives = os.path.join(metadata_dir, ARCHIVE_DIR)
@@ -536,6 +537,8 @@ def write(metadata_dir, columns, out, mapping, source_file, bin_column, mode="co
                 os.remove(path)
             else:
                 _move(path, kept)
+            if os.path.normcase(os.path.abspath(source_file)) == os.path.normcase(os.path.abspath(path)):
+                source_file = kept  # the table corrected and read again: archived with its .json
     name = f"metadata_for_ecotaxa_{stamp}"
     with open(os.path.join(metadata_dir, name + ".csv"), "w", newline="", encoding="utf-8") as f:
         f.write(text.getvalue())
@@ -557,10 +560,11 @@ SHEET_EXT = (".csv", ".xlsx", ".xls")
 
 
 def keep_spreadsheet(metadata_dir, source_file, stamp):
-    """Versions of the spreadsheet (Amanda, 2026-12-14): the spreadsheet keeps its own name and its place (the one to
-    correct; the table that goes to EcoTaxa is metadata_for_ecotaxa_<stamp>.csv). The first spreadsheet ever read is
-    copied once, never changed, to `archives/<name>_original_<stamp>` (UTC): ONE per project, a spreadsheet read later
-    is not a second original. Returns the path to read."""
+    """Versions of the spreadsheet (Amanda, 2026-12-14, option 2): the root of 03_metadata/ keeps only
+    metadata_for_ecotaxa_<stamp>.csv + metadata_ecotaxa.json, the table used AND the one to correct (read again as the
+    spreadsheet: its columns have the EcoTaxa names). The first spreadsheet read is MOVED (copied if it is outside
+    03_metadata/) to `archives/<name>_original_<stamp>` (UTC), never changed: ONE per project. A spreadsheet of the root
+    read later goes to `archives/<name>_<stamp>`. Returns where the spreadsheet is now."""
     stem, ext = os.path.splitext(os.path.basename(source_file))
     name = VERSION.sub("", stem)
     archives = os.path.join(metadata_dir, ARCHIVE_DIR)
@@ -572,13 +576,17 @@ def keep_spreadsheet(metadata_dir, source_file, stamp):
             _move(os.path.join(metadata_dir, f), os.path.join(archives, f))
             if same(source_file, os.path.join(metadata_dir, f)):
                 source_file = os.path.join(archives, f)
-    if name in ("metadata_for_ecotaxa", "metadata_ecotaxa"):  # an output of the app read again: write() moves those
-        name = "spreadsheet_from_" + name
-        copy = os.path.join(metadata_dir, f"{name}_{stamp}{ext}")
-        shutil.copy2(source_file, copy)
-        source_file = copy
+    if name in ("metadata_for_ecotaxa", "metadata_ecotaxa"):  # the table of a Save corrected: write() archives it
+        return source_file
+    inside = same(os.path.dirname(os.path.abspath(source_file)), metadata_dir)
     if not any(is_original(f) for f in os.listdir(archives)):
-        shutil.copy2(source_file, os.path.join(archives, f"{name}_original_{stamp}{ext}"))
+        kept = os.path.join(archives, f"{name}_original_{stamp}{ext}")
+        (_move if inside else shutil.copy2)(source_file, kept)  # a file elsewhere (Downloads…) is left where it is
+        return kept
+    if inside and not is_original(stem):
+        kept = os.path.join(archives, f"{name}_{stamp}{ext}")
+        _move(source_file, kept)
+        return kept
     return source_file
 
 
