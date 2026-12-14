@@ -67,7 +67,7 @@ def test_add_columns():
         ecotaxa.add_columns(other, {"process_operator": "t"}, {"process_operator": "Amanda"}, drop=("acq_operator",),
                             rename=ecotaxa.acq_to_sample, order=ecotaxa.PROCESS_ORDER, convert=ecotaxa.CONVERT)
         with open(other, encoding="utf-8", newline="") as f:
-            assert f.read().splitlines() == ["object_id\tprocess_acq_instrument\tprocess_ifcb_sn\tprocess_date\tprocess_operator",
+            assert f.read().splitlines() == ["object_id\tprocess_acq_instrument\tprocess_acq_instrument_sn\tprocess_date\tprocess_operator",
                                              "[t]\t[t]\t[t]\t[t]\t[t]", "a_1\tIFCB\t225\td\tAmanda"]
         assert ecotaxa.acq_to_sample("acq_id") == "acq_id" and ecotaxa.acq_to_sample("acq_qc_x") == "sample_qc_x"
         # a value on every row (the versions of the pipeline and SeaSTAR), placed just after another column

@@ -68,11 +68,11 @@ def add_blobs(zip_path, root):
 KEEP_ACQ = ("acq_id",)  # the id of the EcoTaxa acquisition (= the bin)
 # The instrument and its serial number: data of the instrument, not of the sample (Amanda, 2026-12-14). EcoTaxa's
 # exports (Darwin Core) take the instrument of the project, not acq_instrument.
-ACQ_RENAMED = {"acq_instrument": "process_acq_instrument", "acq_sn": "process_ifcb_sn"}
-# process_ifcb_sn: the number only (225, not IFCB225; Amanda, 2026-12-14)
-CONVERT = {"process_ifcb_sn": lambda v: v.removeprefix("IFCB")}
+ACQ_RENAMED = {"acq_instrument": "process_acq_instrument", "acq_sn": "process_acq_instrument_sn"}
+# process_acq_instrument_sn: the number only (225, not IFCB225; Amanda, 2026-12-14)
+CONVERT = {"process_acq_instrument_sn": lambda v: v.removeprefix("IFCB")}
 # Order of the process_ columns (Amanda, 2026-12-14): instrument, serial number, features, versions, date, time, who
-PROCESS_ORDER = ["process_id", "process_acq_instrument", "process_ifcb_sn", "process_pixel_um", "process_feature_extractor",
+PROCESS_ORDER = ["process_id", "process_acq_instrument", "process_acq_instrument_sn", "process_pixel_um", "process_feature_extractor",
                  "process_feature_extractor_release", "process_seastar_release", "process_ifcb_ecotaxa_pipeline_release",
                  "process_qc_procedure", "process_date", "process_time", "process_operator"]
 
