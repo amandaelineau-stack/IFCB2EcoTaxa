@@ -182,6 +182,16 @@ def start_upload(root, ecotaxa_id, update, n):
         (root / "log" / "ecotaxa_upload_project.txt").write_text(str(ecotaxa_id), encoding="utf-8")
 
 
+def project_id_input(label, key, value=None, help=None):
+    """An EcoTaxa project ID: a text field (a number field had + and − buttons, of no use for an ID). None when empty."""
+    text = st.text_input(label, value="" if value is None else str(value), key=key, placeholder="Project ID, e.g. 1234",
+                         help=help).strip()
+    if text and not text.isdigit():
+        st.warning(f"`{text}` is not a project ID: only digits, e.g. 1234.")
+        return None
+    return int(text) if text else None
+
+
 def create_parts(root, token, rows, clone_of):
     """One EcoTaxa project per row {title, bins}, listed in log/ecotaxa_parts.json; the ones created are kept even if
     EcoTaxa refuses a later one. Returns the error, or None."""
@@ -222,11 +232,10 @@ def parts_proposal(root, token, zips):
     st.markdown(f"{len(bins)} bins, about {sum(objects.values()):,} images → **{len(split)} EcoTaxa project"
                 f"{'s' if many else ''}**" + (f" (number of images unknown for {unknown} bins: open step 2 first)" if unknown else ""))
     # outside the form: Enter in a number field of a form would submit it, and create the projects
-    clone_of = st.number_input("Optional: EcoTaxa project ID to copy the settings and members from",
-                               min_value=1, value=None, step=1, key=f"etx_clone_{root}", placeholder="Project ID, e.g. 1234",
-                               help="The project ID in its address on the EcoTaxa site (…/prj/1234), for example the "
-                               "project of a previous cruise. The new projects get its free columns, classification settings "
-                               "and the people who can see or annotate it; not its images. Leave empty for empty projects.")
+    clone_of = project_id_input("Optional: EcoTaxa project ID to copy the settings and members from", f"etx_clone_{root}",
+                                help="The project ID in its address on the EcoTaxa site (…/prj/1234), for example the "
+                                "project of a previous cruise. The new projects get its free columns, classification settings "
+                                "and the people who can see or annotate it; not its images. Leave empty for empty projects.")
     if clone_of:
         try:
             src = ecotaxa_api.project(token, int(clone_of))
@@ -336,8 +345,8 @@ def upload_panel():
         last = int((folder / "log" / "ecotaxa_upload_project.txt").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         last = None
-    ecotaxa_id = st.number_input("EcoTaxa project ID", min_value=1, value=last, step=1, key=f"etx_id_{folder}", placeholder="Project ID, e.g. 1234",
-                                 help="The number in the address of the project on the EcoTaxa site (…/prj/1234)")
+    ecotaxa_id = project_id_input("EcoTaxa project ID", f"etx_id_{folder}", last,
+                                  help="The number in the address of the project on the EcoTaxa site (…/prj/1234)")
     with st.expander("No EcoTaxa project yet? Create it here, split into parts if it is large", expanded=not ecotaxa_id):
         parts_proposal(folder, token, zips)
     if not ecotaxa_id:
