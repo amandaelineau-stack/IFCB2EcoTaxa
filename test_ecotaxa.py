@@ -64,9 +64,10 @@ def test_add_columns():
         other = os.path.join(root, "ecotaxa_y.tsv")  # a column removed (acq_operator in make_ecotaxa)
         with open(other, "w", encoding="utf-8", newline="") as f:
             f.write("object_id\tacq_operator\tacq_sn\n[t]\t[t]\t[t]\na_1\tSophie\tIFCB225\n")
-        ecotaxa.add_columns(other, {}, drop=("acq_operator",))
+        ecotaxa.add_columns(other, {}, drop=("acq_operator",), rename=ecotaxa.acq_to_sample)
         with open(other, encoding="utf-8", newline="") as f:
-            assert f.read().splitlines() == ["object_id\tacq_sn", "[t]\t[t]", "a_1\tIFCB225"]
+            assert f.read().splitlines() == ["object_id\tsample_sn", "[t]\t[t]", "a_1\tIFCB225"]
+        assert ecotaxa.acq_to_sample("acq_id") == "acq_id" and ecotaxa.acq_to_sample("acq_qc_x") == "sample_qc_x"
         # a value on every row (the versions of the pipeline and SeaSTAR), placed just after another column
         assert ecotaxa.add_columns(table, {"process_seastar_release": "t", "process_ifcb_ecotaxa_pipeline_release": "t"},
                                    {"process_seastar_release": "0.19", "process_ifcb_ecotaxa_pipeline_release": "v1"},

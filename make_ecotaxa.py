@@ -8,7 +8,7 @@ Each zip has the images, the WHOI features, the metadata of step 3 (03_metadata/
 feature extractor version; with --blobs, the blob of each image as a second image (img_rank 1).
 Bins that already have their zip are skipped. With --bins, only those bins (or all the bins of a day, e.g.
 D20260729) are made, even if they have their zip: the new zip replaces the old one once complete. Zips: 06_ecotaxa_tsv_images/zips/<cruise name>_<bin>.zip (e.g. pap2025new_D20250810T164958_IFCB225.zip).
-The bad bins of the raw data QC (acq_qc_flag 4 in 02_raw_qc/bins_flags.csv) are left out, unless --include-bad.
+The bad bins of the raw data QC (sample_qc_flag 4 in 02_raw_qc/bins_flags.csv) are left out, unless --include-bad.
 With --tables-only, only the EcoTaxa table of each bin, without images and blobs (much faster), in
 06_ecotaxa_tsv_images/tables/ecotaxa_<cruise name>_<bin>.tsv: to update the metadata and QC columns of objects already in
 EcoTaxa (an import of tables only updates the objects it finds by object_id). The zips are not touched.
@@ -127,13 +127,14 @@ def make_one(root, bin_name, raw_path, args, bindcols, stats=None):
         versions = {"process_seastar_release": project.seastar_version() or "",
                     "process_ifcb_ecotaxa_pipeline_release": project.PIPELINE_VERSION,
                     "process_operator": project.process_operator(root), "process_qc_procedure": project.QC_PROCEDURE}
-        # acq_operator out: the same as sample_operator, and EcoTaxa accepts only 30 free acq_ columns (Amanda, 2026-12-14)
+        # acq_operator out: the same as sample_operator. The other acq_ columns of SeaSTAR become sample_: an EcoTaxa
+        # acquisition is a subsample, an IFCB sample is never split (Amanda and the EcoTaxa team, 2026-12-14)
         ecotaxa.add_columns(new, dict.fromkeys(versions, "t"),
                             versions, after={"process_seastar_release": "process_feature_extractor_release",
                                              "process_ifcb_ecotaxa_pipeline_release": "process_seastar_release",
                                              "process_operator": "process_ifcb_ecotaxa_pipeline_release",
                                              "process_qc_procedure": "process_operator"},
-                            drop=("acq_operator",))
+                            drop=("acq_operator",), rename=ecotaxa.acq_to_sample)
         blobs = ecotaxa.add_blobs(new, root) if args.blobs and not args.tables_only else 0
         shutil.copyfile(new, out + ".part")  # never half a zip under its real name (copy: tmp and out may be on two drives)
         os.replace(out + ".part", out)
@@ -153,7 +154,7 @@ def main():
     parser.add_argument("--bins", nargs="+", metavar="BIN_OR_DAY",
                         help="only these bins (names, or days DYYYYMMDD), made again even if they have their zip")
     parser.add_argument("--include-bad", action="store_true",
-                        help="also the bad bins of the raw data QC (acq_qc_flag 4), left out by default")
+                        help="also the bad bins of the raw data QC (sample_qc_flag 4), left out by default")
     parser.add_argument("--tables-only", action="store_true",
                         help=f"only the EcoTaxa table of each bin, without images, in {TABLE_DIR}/ (to update objects already in EcoTaxa)")
     args = parser.parse_args()
@@ -183,7 +184,7 @@ def main():
     stats = project.load_stats(root)  # image counts, to check the feature files
     columns = metadata.read_choices(os.path.join(root, project.METADATA)).get("columns", {})
     bindcols = metadata.bindcol_args(columns) if os.path.isfile(os.path.join(root, project.METADATA, metadata.OUTPUT_CSV)) else []
-    bindcols += project.qc_bindcols(root)  # the result of the raw data QC, as acq_qc_ columns
+    bindcols += project.qc_bindcols(root)  # the result of the raw data QC, as sample_qc_ columns
     status = {"pid": os.getpid(), "started": datetime.now().isoformat(timespec="seconds"), "workers": args.workers,
               "blobs": args.blobs and not args.tables_only, "tables_only": args.tables_only, "total": len(todo), "done": 0, "errors": [], "finished": None}
     status_path = os.path.join(log_dir, "ecotaxa_status.json")

@@ -65,18 +65,31 @@ def add_blobs(zip_path, root):
     return added
 
 
-def add_columns(zip_path, columns, values=None, after=None, drop=()):
+FIXED_ACQ = ("acq_id", "acq_instrument")  # fields of the EcoTaxa acquisition itself, not free columns
+
+
+def acq_to_sample(name):
+    """acq_x → sample_x, except the fixed fields acq_id and acq_instrument (one acquisition = the sample)."""
+    return "sample_" + name[4:] if name.startswith("acq_") and name not in FIXED_ACQ else name
+
+
+def add_columns(zip_path, columns, values=None, after=None, drop=(), rename=None):
     """Add the columns {name: "t" or "f"} that the tables of an EcoTaxa zip (or one .tsv table) do not have yet, at the
     end of each row: empty or with the value given in `values`
     {name: value} on every row (e.g. the versions of the pipeline and SeaSTAR). `after` {name: column} puts a new column
     just after another one, when the table has it (applied in order, so a column can follow one placed just before).
-    `drop`: columns removed (e.g. acq_operator, the same as sample_operator). Rewritten in place. Returns the number added."""
+    `drop`: columns removed (e.g. acq_operator, the same as sample_operator); `rename`: a function of the name of each
+    column kept (e.g. acq_to_sample). Rewritten in place. Returns the number added."""
     values, after = values or {}, after or {}
 
     def add(data):
         rows = list(csv.reader(io.StringIO(data.decode("utf-8")), delimiter="\t"))
         keep = [i for i, c in enumerate(rows[0]) if c not in drop]
         rows = [[r[i] for i in keep] for r in rows]
+        if rename:
+            rows[0] = [rename(c) for c in rows[0]]
+            if len(set(rows[0])) < len(rows[0]):
+                raise ValueError(f"Two columns with the same name after renaming: {sorted(c for c in rows[0] if rows[0].count(c) > 1)}")
         new = [c for c in columns if c not in rows[0]]
         rows[0] += new
         rows[1] += [f"[{columns[c]}]" for c in new]
