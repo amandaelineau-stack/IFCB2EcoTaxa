@@ -533,8 +533,9 @@ def _move(src, dst):
 
 
 def keep_spreadsheet(metadata_dir, source_file, stamp):
-    """Versions of the spreadsheet (Amanda, 2026-12-09). In 03_metadata/: <name>_original, the file as first read,
-    never changed, and <name>_<stamp>, the latest, used for the tables and the one to correct. Each version used is
+    """Versions of the spreadsheet (Amanda, 2026-12-09). In 03_metadata/archives/: <name>_original, the file as first
+    read, never changed (at the root until 2026-12-14). In 03_metadata/: <name>_<stamp>, the latest, used for the
+    tables and the one to correct (in archives/ Excel would change the archived copy). Each version used is
     also copied to archives/ at its save (Excel changes the latest in place, so this copy is the version as used);
     older versions leave the root. A spreadsheet unchanged since the last save makes no new version."""
     stem, ext = os.path.splitext(os.path.basename(source_file))
@@ -544,12 +545,18 @@ def keep_spreadsheet(metadata_dir, source_file, stamp):
     archives = os.path.join(metadata_dir, ARCHIVE_DIR)
     os.makedirs(archives, exist_ok=True)
     inside = os.path.normcase(os.path.dirname(os.path.abspath(source_file))) == os.path.normcase(os.path.abspath(metadata_dir))
-    original = os.path.join(metadata_dir, f"{name}_original{ext}")
+    original = os.path.join(archives, f"{name}_original{ext}")
+    old_original = os.path.join(metadata_dir, f"{name}_original{ext}")
+    if os.path.exists(old_original) and not os.path.exists(original):
+        _move(old_original, original)
+        if os.path.normcase(os.path.abspath(source_file)) == os.path.normcase(os.path.abspath(old_original)):
+            source_file = original
     if not os.path.exists(original):
         (_move if inside else shutil.copy2)(source_file, original)
         if inside and not os.path.exists(source_file):
             source_file = original
-    versions = sorted(f for f in os.listdir(archives) if f.endswith(ext) and VERSION.sub("", f[:-len(ext)]) == name)
+    versions = sorted(f for f in os.listdir(archives) if f.endswith(ext) and VERSION.sub("", f[:-len(ext)]) == name
+                      and f != os.path.basename(original))
     if versions and filecmp.cmp(source_file, os.path.join(archives, versions[-1]), shallow=False):
         return source_file
     latest = os.path.join(metadata_dir, f"{name}_{stamp}{ext}")

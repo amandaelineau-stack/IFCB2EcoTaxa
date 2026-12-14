@@ -100,10 +100,10 @@ if st.session_state.get("table_message"):
 box_a = st.container(border=True)
 with box_a:
     st.subheader("A · Your spreadsheet")
-    st.caption("One row per bin (CSV or Excel). At the first Save the file read becomes `<name>_original` (kept, never "
-               "changed) and the app works on a copy `<name>_<date-time>`: the version used for the tables, the one to "
-               "correct next. Each Save after a correction makes a new version; older ones go to "
-               f"`03_metadata/{metadata.ARCHIVE_DIR}/`.")
+    st.caption(f"One row per bin (CSV or Excel). At the first Save the file read is kept, never changed, as "
+               f"`03_metadata/{metadata.ARCHIVE_DIR}/<name>_original`, and the app works on a copy "
+               "`03_metadata/<name>_<date-time>`: the version used for the tables, the one to correct next. Each Save "
+               f"after a correction makes a new version; every version is in `03_metadata/{metadata.ARCHIVE_DIR}/`.")
     c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
     c1.text_input(f":green[✅ **Metadata spreadsheet** · found]" if ok else ":red[⚠️ **Metadata spreadsheet** · "
                   + ("file not found]" if sheet_path else "not chosen yet]"), key="meta_file",
@@ -111,7 +111,7 @@ with box_a:
     c2.button("Browse…", key="b_meta_file", on_click=browse_file, args=("meta_file",), width="stretch")
     if ok:
         used = saved.get("source_file") == str(sheet_path)
-        original = sorted(p.name for p in meta_dir.glob("*_original.*"))
+        original = sorted(f"{metadata.ARCHIVE_DIR}/{p.name}" for p in (meta_dir / metadata.ARCHIVE_DIR).glob("*_original.*"))
         st.markdown(f"📄 **Read now: `{sheet_path.name}`** · "
                     + ("the version used for the current EcoTaxa metadata (last Save)" if used else
                        "not saved yet: **Save** (block E) makes it the version used")
@@ -323,7 +323,7 @@ if ok:
                          width="stretch",
                          help="Writes 03_metadata/metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv (UTC time of the save), used by "
                               "step 5; the older ones go to 03_metadata/archives/. The spreadsheet is kept as "
-                              "<name>_original (the first one read) and <name>_<date-time> (the version used, the one to "
+                              f"{metadata.ARCHIVE_DIR}/<name>_original (the first one read) and <name>_<date-time> (the version used, the one to "
                               f"correct next); older versions go to 03_metadata/{metadata.ARCHIVE_DIR}/. Nothing is saved "
                               "before this click: click again after correcting the spreadsheet, then make the zips of the "
                               "corrected bins again.")

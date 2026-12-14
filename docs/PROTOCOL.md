@@ -95,9 +95,9 @@ ifcb_sn225_ce26008_ar7e/
 │   ├── bins_qc_report_<YYYYMMDD-HHMMSS>.txt                 the bins that look failed and the gaps
 │   └── figures/bins_*.png          instrument figures
 ├── 03_metadata/
-│   ├── <name>_original.csv / .xlsx           the sample spreadsheet as first read (kept, never changed)
-│   ├── <name>_<YYYYMMDD-HHMMSS>.csv / .xlsx  its latest version: used for the tables, the one to correct
-│   ├── archives/                             each version used, and metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv/.json
+│   ├── <name>_<YYYYMMDD-HHMMSS>.csv / .xlsx  the latest version of the sample spreadsheet: used for the tables, the one to correct
+│   ├── archives/                             <name>_original (the spreadsheet as first read, never changed), each version
+│   │                                         used, and the older metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv/.json
 │   ├── metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv  written by step 3 (UTC time of the Save)
 │   └── metadata_ecotaxa.json                 its column types and the choices made
 ├── 04_sampling_metadata_qc/                        step 3
@@ -231,8 +231,8 @@ columns to the EcoTaxa columns (settings), **C** the checks, **D** the preview o
 
 1. **A · Your spreadsheet**: **Browse…** → the sample spreadsheet (CSV or Excel; choose the sheet). It needs one row
    per bin and a column with the bin name; the app finds that column. *Look at the spreadsheet* shows its first rows.
-   **Versions of the spreadsheet.** At the first **Save**, the file chosen becomes `<name>_original` (a file outside the
-   project is copied in) and the app works on a copy `<name>_<YYYYMMDD-HHMMSS>`: the version used for the tables. Correct
+   **Versions of the spreadsheet.** At the first **Save**, the file chosen becomes `archives/<name>_original` (a file outside the
+   project is copied in; at the root of `03_metadata/` before 14 December 2026, moved at the next Save) and the app works on a copy `<name>_<YYYYMMDD-HHMMSS>`: the version used for the tables. Correct
    that one in Excel, then Save again: it becomes a new `<name>_<YYYYMMDD-HHMMSS>` and the field points to it, so the app
    always reopens the version of the last tables, never the original. `03_metadata/` keeps only the original and the latest;
    `archives/` keeps a copy of every version as it was when it was used (Excel changes the latest in place, so this

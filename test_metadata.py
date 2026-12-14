@@ -188,20 +188,29 @@ def test_spreadsheet_versions():
         f.write("a\n")
     ls = lambda d="": sorted(f for f in os.listdir(os.path.join(tmp, d)) if f.startswith("cruise"))
     v1 = metadata.keep_spreadsheet(tmp, sheet, "20261209-100000")  # first save: renamed _original + working copy
-    assert ls() == ["cruise_20261209-100000.csv", "cruise_original.csv"] and v1.endswith("cruise_20261209-100000.csv")
+    assert ls() == ["cruise_20261209-100000.csv"] and v1.endswith("cruise_20261209-100000.csv")
     assert metadata.keep_spreadsheet(tmp, v1, "20261209-110000") == v1  # unchanged: no new version
     with open(v1, "a") as f:  # corrected in Excel, in place
         f.write("b\n")
     v2 = metadata.keep_spreadsheet(tmp, v1, "20261209-120000")
-    assert ls() == ["cruise_20261209-120000.csv", "cruise_original.csv"], ls()
-    assert ls(metadata.ARCHIVE_DIR) == ["cruise_20261209-100000.csv", "cruise_20261209-120000.csv"]
+    assert ls() == ["cruise_20261209-120000.csv"], ls()  # only the version to correct stays at the root
+    assert ls(metadata.ARCHIVE_DIR) == ["cruise_20261209-100000.csv", "cruise_20261209-120000.csv", "cruise_original.csv"]
     with open(os.path.join(tmp, metadata.ARCHIVE_DIR, "cruise_20261209-100000.csv")) as f:
         assert f.read() == "a\n"  # the version as used at the first save
-    with open(os.path.join(tmp, "cruise_original.csv")) as f:
+    with open(os.path.join(tmp, metadata.ARCHIVE_DIR, "cruise_original.csv")) as f:
         assert f.read() == "a\n"
     used = metadata.write(tmp, {"bin": "t"}, [{"bin": "D1"}], {}, v2, "bin")
     assert used == v2 and any(f.startswith("metadata_for_ecotaxa_") for f in os.listdir(os.path.join(tmp, metadata.ARCHIVE_DIR)))
     assert metadata.read_choices(tmp)["source_file"] == v2
+    old = os.path.join(tmp, "old.csv")  # a project of before 2026-12-14: its _original at the root goes to archives/
+    with open(old, "w") as f:
+        f.write("x\n")
+    os.rename(old, os.path.join(tmp, "old_original.csv"))
+    with open(os.path.join(tmp, "old_20261209-100000.csv"), "w") as f:
+        f.write("x\n")
+    metadata.keep_spreadsheet(tmp, os.path.join(tmp, "old_20261209-100000.csv"), "20261214-100000")
+    assert not os.path.exists(os.path.join(tmp, "old_original.csv"))
+    assert os.path.exists(os.path.join(tmp, metadata.ARCHIVE_DIR, "old_original.csv"))
     shutil.rmtree(tmp)
 
 

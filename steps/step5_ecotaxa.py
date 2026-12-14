@@ -213,6 +213,16 @@ def parts_proposal(root, token, zips):
                                help="The project ID in its address on the EcoTaxa site (…/prj/1234), for example the "
                                "project of a previous cruise. The new projects get its free columns, classification settings "
                                "and the people who can see or annotate it; not its images. Leave empty for empty projects.")
+    if clone_of:
+        try:
+            src = ecotaxa_api.project(token, int(clone_of))
+            people = {role: ", ".join(m.get("name", "") for m in src.get(role) or [])
+                      for role in ("managers", "annotators", "viewers")}
+            st.caption(f"Copied from EcoTaxa project **{int(clone_of)} · {src['title']}**: its settings and members as they "
+                       "are now" + "".join(f" · {role}: {names}" for role, names in people.items() if names)
+                       + ". To change them, open the new projects in EcoTaxa afterwards (Edit project settings).")
+        except Exception as e:
+            st.warning(f"EcoTaxa project {int(clone_of)} not found, or your account cannot see it ({e}).")
     with st.form(f"etx_parts_{root}", border=False):
         got = st.data_editor(
             pd.DataFrame([{"Title": t, "Bins": len(p), "From": p[0], "To": p[-1], "Images": sum(objects[b] for b in p)}
