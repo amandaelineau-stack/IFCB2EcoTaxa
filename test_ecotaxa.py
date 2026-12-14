@@ -90,8 +90,23 @@ def test_split_title():
         assert ecotaxa_api.split_title(title) == expected, (title, ecotaxa_api.split_title(title))
 
 
+def test_drop_without_blob():
+    with tempfile.TemporaryDirectory() as root:
+        z = os.path.join(root, "a.zip")
+        with zipfile.ZipFile(z, "w") as f:
+            f.writestr("ecotaxa_a.tsv", "object_id\timg_file_name\tobject_numblobs\n[t]\t[t]\t[f]\n"
+                                        "a_1\ta_1.png\t1\na_2\ta_2.png\t0\na_3\ta_3.png\t0.0\n")
+            for n in ("a_1.png", "a_2.png", "a_3.png"):
+                f.writestr(n, b"png")
+        assert ecotaxa.drop_without_blob(z) == 2
+        with zipfile.ZipFile(z) as f:
+            assert sorted(f.namelist()) == ["a_1.png", "ecotaxa_a.tsv"]
+            assert f.read("ecotaxa_a.tsv").decode().splitlines()[2:] == ["a_1\ta_1.png\t1"]
+
+
 if __name__ == "__main__":
     test_add_blobs()
     test_add_columns()
     test_split_title()
+    test_drop_without_blob()
     print("ok")

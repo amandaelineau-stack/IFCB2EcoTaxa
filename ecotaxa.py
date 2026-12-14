@@ -65,6 +65,56 @@ def add_blobs(zip_path, root):
     return added
 
 
+NO_BLOB_COLUMN = "sample_rois_without_blob"
+
+
+def drop_without_blob(zip_path):
+    """Remove the objects where WHOI found no blob (object_numblobs 0: every feature 0, the ratios empty; often a
+    faint particle or noise) from an EcoTaxa zip (table and image) or one .tsv table, rewritten in place (Amanda,
+    2026-12-14). Returns how many were removed; their number goes to NO_BLOB_COLUMN."""
+    removed, gone = 0, set()
+
+    def keep(data):
+        nonlocal removed
+        rows = list(csv.reader(io.StringIO(data.decode("utf-8")), delimiter="\t"))
+        if "object_numblobs" not in rows[0]:
+            return data.decode("utf-8")
+        i, f = rows[0].index("object_numblobs"), rows[0].index("img_file_name") if "img_file_name" in rows[0] else None
+        out = rows[:2]
+        for r in rows[2:]:
+            try:
+                empty = float(r[i]) == 0
+            except ValueError:
+                empty = False
+            if empty:
+                removed += 1
+                if f is not None:
+                    gone.add(r[f])
+            else:
+                out.append(r)
+        text = io.StringIO()
+        csv.writer(text, delimiter="\t", lineterminator="\n").writerows(out)
+        return text.getvalue()
+
+    tmp = zip_path + ".tmp"
+    if zip_path.endswith(".tsv"):
+        with open(zip_path, "rb") as f:
+            text = keep(f.read())
+        with open(tmp, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+    else:
+        with zipfile.ZipFile(zip_path) as src:
+            tables = {item.filename: keep(src.read(item)) for item in src.infolist() if item.filename.endswith(".tsv")}
+            with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as dst:
+                for item in src.infolist():
+                    if item.filename in tables:
+                        dst.writestr(item, tables[item.filename])
+                    elif os.path.basename(item.filename) not in gone:
+                        dst.writestr(item, src.read(item))
+    os.replace(tmp, zip_path)
+    return removed
+
+
 KEEP_ACQ = ("acq_id",)  # the id of the EcoTaxa acquisition (= the bin)
 # The instrument and its serial number: data of the instrument, not of the sample (Amanda, 2026-12-14). EcoTaxa's
 # exports (Darwin Core) take the instrument of the project, not acq_instrument.

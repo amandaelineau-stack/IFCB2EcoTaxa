@@ -131,12 +131,18 @@ def make_one(root, bin_name, raw_path, args, bindcols, stats=None):
                     "process_operator": project.process_operator(root), "process_qc_procedure": project.QC_PROCEDURE}
         # acq_operator out: the same as sample_operator. The other acq_ columns of SeaSTAR become sample_: an EcoTaxa
         # acquisition is a subsample, an IFCB sample is never split (Amanda and the EcoTaxa team, 2026-12-14)
-        ecotaxa.add_columns(new, dict.fromkeys(versions, "t"), versions, drop=("acq_operator",),
+        # ROIs where WHOI found no blob are not taken into account (Amanda, 2026-12-14): out of the table and the zip,
+        # their number in sample_rois_without_blob
+        no_blob = ecotaxa.drop_without_blob(new)
+        values = versions | {ecotaxa.NO_BLOB_COLUMN: str(no_blob)}
+        ecotaxa.add_columns(new, dict.fromkeys(versions, "t") | {ecotaxa.NO_BLOB_COLUMN: "f"}, values,
+                            after={ecotaxa.NO_BLOB_COLUMN: "sample_roi_count"}, drop=("acq_operator",),
                             rename=ecotaxa.acq_to_sample, order=ecotaxa.PROCESS_ORDER, convert=ecotaxa.CONVERT)
         blobs = ecotaxa.add_blobs(new, root) if args.blobs and not args.tables_only else 0
         shutil.copyfile(new, out + ".part")  # never half a zip under its real name (copy: tmp and out may be on two drives)
         os.replace(out + ".part", out)
-    return f"{len(errors)} missing values" + (f", {blobs} blobs" if blobs else "")
+    return (f"{len(errors)} missing values, {no_blob} ROI{'s' if no_blob != 1 else ''} without blob left out"
+            + (f", {blobs} blobs" if blobs else ""))
 
 
 def main():

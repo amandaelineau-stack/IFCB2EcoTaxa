@@ -313,6 +313,10 @@ The figures of steps 2 and 3 are saved automatically in `02_raw_qc/figures/` and
 
 ### Step 5 · EcoTaxa TSV and images
 
+- **ROIs without blob are not taken into account**: after SeaSTAR, the objects where WHOI found no blob
+  (`object_numblobs` 0, every feature 0, often a faint particle or noise: about 0.3 % of the ROIs) are removed from the
+  table and the zip; their number per bin goes to `sample_rois_without_blob` (just after `sample_roi_count`, which
+  still counts them) and to the log ("N ROIs without blob left out").
 - **Before the tables** lists the warnings (bins left out, no metadata, runs that failed) and every bin still
   flagged in steps 2 and 3, with its reasons. Correct what can be corrected first.
 - The **project information** of step 1 (operator, checker, processor, project, ship, cruise) is shown, with a link to

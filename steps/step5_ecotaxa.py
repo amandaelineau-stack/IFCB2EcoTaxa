@@ -44,6 +44,10 @@ def start_ecotaxa(root, settings, n, names=None, include_bad=False):
 st.caption(f"One zip per bin, in `{make_ecotaxa.ZIP_DIR}/`, made by SeaSTAR with the images, the features of step 4, "
            "the metadata of step 3 and the feature extractor version. Each feature file is checked first (one row "
            "per image). Bins that already have their zip are skipped, unless chosen below.")
+st.info("**ROIs without blob are not taken into account.** When WHOI finds no blob in an image (`object_numblobs` 0, "
+        "every feature 0: often a faint particle or noise, about 0.3 % of the ROIs), the image is left out of the EcoTaxa "
+        "table and zip. Their number per bin is in the column `sample_rois_without_blob` and in the log of each run; "
+        "`sample_roi_count` (roiCount of the .hdr) still counts them.", icon="ℹ️")
 
 st.subheader("Before the tables")
 warnings = project.warnings(str(folder), "ecotaxa")

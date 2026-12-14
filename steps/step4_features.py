@@ -11,6 +11,8 @@ import project
 
 st.header("4 · Blobs and features extraction")
 folder = common.current_project()
+st.caption("An image where WHOI finds no blob (`object_numblobs` 0) gets features of 0: it is not taken into account "
+           "after this step, left out of the EcoTaxa tables of step 5 (counted in `sample_rois_without_blob`).")
 
 
 def start_extraction(root, workers, n, names=None, include_bad=False):
