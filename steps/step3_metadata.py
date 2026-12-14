@@ -376,7 +376,25 @@ if not stats:
     st.stop()
 bin_problems = project.check_bins(stats, metadata.bin_time, project.is_discrete(str(folder)))
 df, variables, depth = qc.frame(stats, meta_rows, meta_problems + bin_problems)
-figures = qc.charts(df, variables, depth)
+
+
+# Drawn again only when the values change: drawing them took ~14 s for PAP2025 (1421 bins), at every click of the page
+@st.cache_resource(max_entries=4, show_spinner="Drawing the maps and figures…")
+def draw_charts(df, variables, depth):
+    return qc.charts(df, variables, depth)
+
+
+@st.cache_resource(max_entries=4, show_spinner=False)
+def draw_globe(lon, lat):
+    return qc.locator_globe(lon, lat)
+
+
+@st.cache_resource(max_entries=4, show_spinner=False)
+def draw_position_map(df):
+    return qc.position_map(df)
+
+
+figures = draw_charts(df, variables, depth)
 TOP_MAPS = [("rois_per_ml", "Particle concentration (images mL⁻¹)"), ("sample_chla_mg_m3", "Chlorophyll a (mg m⁻³)")]
 on_top = {c for c, _ in TOP_MAPS}
 shown_vars = [(c, title) for c, title, by_depth in variables if by_depth]  # the instrument values are in step 2
@@ -386,7 +404,7 @@ with tabs[0]:
     globe_col = text_col = st  # one under the other: side by side, the globe overlapped the text on a laptop screen
     placed = df.dropna(subset=["object_lon", "object_lat"]) if {"object_lon", "object_lat"} <= set(df.columns) else df.iloc[0:0]
     if len(placed):
-        globe_col.altair_chart(qc.locator_globe(placed["object_lon"], placed["object_lat"]), width="content")
+        globe_col.altair_chart(draw_globe(placed["object_lon"], placed["object_lat"]), width="content")
     text_col.caption("The globe shows where the cruise is (red frame). On the maps, each point is a bin at its position, "
                      "coloured by its value (violet low, yellow high). Dark grey: the coast (Natural Earth 1:50m); blue: "
                      "the isobaths 200, 1000, 2000 and 4000 m, with their depth (NOAA ETOPO1; not drawn offline). "
@@ -402,7 +420,7 @@ with tabs[0]:
     if qc.BATHY_ERROR:
         st.caption(f":orange[The isobaths could not be drawn ({qc.BATHY_ERROR['reason']}); tried again next time.]")
 with tabs[1]:
-    _, counts = qc.position_map(df)
+    _, counts = draw_position_map(df)
     flags = qc.flag_chart(df)
     if flags is not None:
         st.altair_chart(flags, width="content")
