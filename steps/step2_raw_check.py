@@ -1,5 +1,7 @@
 """Step 2: check the raw data before the features. From the .adc and .hdr of each bin: image counts and volume
 analysed, failed bins and gaps, and the instrument (ROIs and triggers, humidity, ROI positions)."""
+import os
+
 import pandas as pd
 import streamlit as st
 
@@ -46,7 +48,11 @@ else:
 
 discrete = project.is_discrete(str(folder))
 bin_problems = project.check_bins(stats, metadata.bin_time, discrete)
-project.write_qc(str(folder), stats, bin_problems)  # for the EcoTaxa tables, step 5
+qc_file = project.write_qc(str(folder), stats, bin_problems)  # for the EcoTaxa tables, step 5
+last = project.last_report(str(folder), "bins_qc_report")
+if not last or os.path.getmtime(qc_file) > os.path.getmtime(last[0]):  # a report for each new result, as make_figures.py
+    metadata.write_report(str(folder / project.RAW_CHECK), bin_problems, len(bins), f"{project.RAW_CHECK}/bins_values.csv",
+                          "bins_qc_report")
 rows = project.qc_rows(stats, bin_problems, discrete)
 LABELS = {"sample_qc_images": "ROIs", "sample_volume_analyzed_ml": "mL analysed",
           "sample_qc_syringe_volume_ml": "Syringe volume (mL)", "sample_qc_run_time_s": "Run time (s)",

@@ -861,10 +861,11 @@ def warnings(root, step):
         if n > SAMPLE_COLUMNS_MAX:
             out.append(f"The EcoTaxa tables would have up to {n} sample_ columns, EcoTaxa accepts {SAMPLE_COLUMNS_MAX}: "
                        "leave some metadata fields out (step 3).")
-        for name, script in (("sampling_metadata_qc_report", "make_metadata.py"), ("bins_qc_report", "make_figures.py")):
+        for name, script in (("sampling_metadata_qc_report", "Save in step 3 of the app, or run make_metadata.py"),
+                             ("bins_qc_report", "open step 2 · Raw data QC in the app, or run make_figures.py")):
             report = last_report(root, name)
             if report is None:
-                out.append(f"No {name.replace('_', ' ').replace('qc', 'QC')} yet: run {script}.")
+                out.append(f"No {name.replace('_', ' ').replace('qc', 'QC')} yet: {script}.")
             elif not report[1].endswith(", 0 point(s) to check"):
                 out.append(f"Last {name.replace('_', ' ').replace('qc', 'QC')}: {report[1]}, see {report[0]}. Correct them first if you can.")
     return out
