@@ -48,12 +48,12 @@ discrete = project.is_discrete(str(folder))
 bin_problems = project.check_bins(stats, metadata.bin_time, discrete)
 project.write_qc(str(folder), stats, bin_problems)  # for the EcoTaxa tables, step 5
 rows = project.qc_rows(stats, bin_problems, discrete)
-LABELS = {"sample_qc_images": "ROIs", "sample_volume_analyzed_ml": "mL analysed",
-          "sample_qc_syringe_volume_ml": "Syringe volume (mL)", "sample_qc_run_time_s": "Run time (s)",
-          "sample_qc_images_per_trigger": "roiCount / triggerCount", "sample_qc_humidity_pct": "Humidity (%)"}
+LABELS = {"acq_qc_images": "ROIs", "acq_volume_analyzed_ml": "mL analysed",
+          "acq_qc_syringe_volume_ml": "Syringe volume (mL)", "acq_qc_run_time_s": "Run time (s)",
+          "acq_qc_images_per_trigger": "roiCount / triggerCount", "acq_qc_humidity_pct": "Humidity (%)"}
 FLAG_COLOURS = {3: "background-color: rgba(235,104,52,.30)", 4: "background-color: rgba(200,40,40,.40)",
                 9: "background-color: rgba(120,120,120,.15)"}
-bad = [r for r in rows if r["sample_qc_flag"] in (3, 4)]
+bad = [r for r in rows if r["acq_qc_flag"] in (3, 4)]
 gaps = [p for p in bin_problems if p["check"] == "Gap in the sampling"]
 if bad:
     st.warning(f"**{len(bad)} bad bin(s)** (flag 4) out of {len(rows)}. "
@@ -64,9 +64,9 @@ show_all = st.toggle("Show every bin", value=not bad, key=f"qc_all_{folder}")
 shown = rows if show_all else bad
 if shown:
     table = pd.DataFrame([{"Bin": r["bin"], **{LABELS[c]: r[c] for _, c, _, _ in project.QC_COLUMNS},
-                           "Flag": r["sample_qc_flag"], "Reasons": r["sample_qc_flag_causes"]} for r in shown])
+                           "Flag": r["acq_qc_flag"], "Reasons": r["acq_qc_flag_causes"]} for r in shown])
     flags = pd.DataFrame([{LABELS[c]: r[c + "_flag"] for _, c, check, _ in project.QC_COLUMNS if check}
-                          | {"Flag": r["sample_qc_flag"]} for r in shown])
+                          | {"Flag": r["acq_qc_flag"]} for r in shown])
     styled = table.style.apply(lambda col: [FLAG_COLOURS.get(f, "") for f in flags[col.name]]
                                if col.name in flags.columns else [""] * len(col), axis=0)
     st.dataframe(styled, width="stretch", hide_index=True,
@@ -76,8 +76,8 @@ st.caption("One row per bin, one column per value measured: **red** = bad (flag 
            "other values have no flag (the NOC IFCB QC procedure is in development). Flags of the IODE scale, "
            f"used by BODC. The checks with a flag are saved in `{project.RAW_CHECK}/{project.QC_CSV}` and put in the EcoTaxa tables "
            "(step 5) as acquisition columns (one EcoTaxa acquisition per bin): the volume analysed, the run time "
-           "(`sample_qc_run_time_s`), each flag (`…_flag`; images per trigger = `acq_roi_count` / `acq_trigger_count` of the "
-           "same table, so its flag only), the worst flag (`sample_qc_flag`), the reasons (`sample_qc_flag_causes`) and the procedure, "
+           "(`acq_qc_run_time_s`), each flag (`…_flag`; images per trigger = `acq_roi_count` / `acq_trigger_count` of the "
+           "same table, so its flag only), the worst flag (`acq_qc_flag`), the reasons (`acq_qc_flag_causes`) and the procedure, "
            "so that doubtful bins are known before the classification and can be filtered in EcoTaxa. The values "
            "without a flag are shown here only.")
 if bin_problems:
@@ -112,14 +112,14 @@ HOW_TO_READ = ("Each point is a bin, against the time the IFCB analysed it. Only
 RUN = ["rois_per_ml", "roi_count", "triggers"]  # the values behind the acq_ columns of the EcoTaxa tables
 names = [c for c, _, _ in variables]
 groups = [("Run in the IFCB",
-           "Concentration, ROIs and triggers. In the EcoTaxa tables (step 5): `sample_volume_analyzed_ml` (the volume "
+           "Concentration, ROIs and triggers. In the EcoTaxa tables (step 5): `acq_volume_analyzed_ml` (the volume "
            "analysed, from which the concentration is computed) and "
-           "`acq_roi_count` and `acq_trigger_count` with `sample_qc_images_per_trigger_flag` (their ratio under 0.85: flag 4), summed up in `sample_qc_flag`, "
-           "`sample_qc_flag_causes` and `sample_qc_procedure`. The run time (`sample_qc_run_time_s`) is "
+           "`acq_roi_count` and `acq_trigger_count` with `acq_qc_images_per_trigger_flag` (their ratio under 0.85: flag 4), summed up in `acq_qc_flag`, "
+           "`acq_qc_flag_causes` and `acq_qc_procedure`. The run time (`acq_qc_run_time_s`) is "
            "checked in the table above.", [c for c in names if c in RUN]),
           ("Humidity",
            "A value without a flag, shown here only, not in the EcoTaxa tables yet: once the NOC IFCB QC procedure sets "
-           "its limits, it will be a check of the run, i.e. a `sample_qc_…` column with its flag.",
+           "its limits, it will be a check of the run, i.e. an `acq_qc_…` column with its flag.",
            [c for c in names if c not in RUN])]
 groups = [g for g in groups if g[2]]
 # One tab per subject, so that the page stays short (Amanda, 2026-12-09)
