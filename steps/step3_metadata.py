@@ -258,15 +258,17 @@ if ok:
 
         with tab_missing:  # fields of the list without a column in this spreadsheet: for information
             st.markdown("**EcoTaxa columns of the shared list that your spreadsheet does not have**: for information")
-            st.caption("They get the value **If empty** for every bin (e.g. 5 m for the depth of the underway intake), or "
-                       "stay empty. To add or remove EcoTaxa columns: **Shared list of EcoTaxa columns**, at the bottom.")
+            st.caption("A column with a value **If empty** goes into the EcoTaxa tables with that value for every bin (e.g. "
+                       "5 m for the depth of the underway intake): ✅ in *In the tables*. Without a value it is left out "
+                       "of the tables. To add or remove EcoTaxa columns: **Shared list of EcoTaxa columns**, at the bottom.")
             missing_table = pd.DataFrame([{
+                "In the tables": "✅" if defaults[f["field"]] or (mode == "continuous" and f.get("sampling")) else "—",
                 "EcoTaxa columns": shown(f["ecotaxa_columns"]), "Type": TYPES[f["type"]], "Unit": f["unit"],
                 "Description": f["description"], "If empty": defaults[f["field"]]} for f in missing],
-                columns=["EcoTaxa columns", "Type", "Unit", "Description", "If empty"])
+                columns=["In the tables", "EcoTaxa columns", "Type", "Unit", "Description", "If empty"])
             with st.form(f"missing_{state}"):
                 got = st.data_editor(missing_table, hide_index=True, width="stretch", key="missing_table",
-                                     disabled=["EcoTaxa columns", "Type", "Unit", "Description"])
+                                     disabled=["In the tables", "EcoTaxa columns", "Type", "Unit", "Description"])
                 if st.form_submit_button("Apply the values if empty"):
                     for f, r in zip(missing, got.to_dict("records")):
                         chosen_defaults[f["field"]] = str(r["If empty"] or "")

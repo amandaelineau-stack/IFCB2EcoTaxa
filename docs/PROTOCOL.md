@@ -249,7 +249,8 @@ columns to the EcoTaxa columns (settings), **C** the checks, **D** the preview o
    - **✅ Used**: the columns of the spreadsheet used; check them; choose another column, change **If empty**, or untick
      **Use** to leave a column out (it goes back to *To add*) → **Apply the changes**. One column per field.
    - **∅ Not in the spreadsheet**: the EcoTaxa columns of the list your spreadsheet does not have, for information: they get **If empty** for every
-     bin (5 m for the depth of the underway intake) → **Apply the values if empty**.
+     bin (5 m for the depth of the underway intake) → **Apply the values if empty**. Only the ones with a value go into the
+     EcoTaxa tables (✅ in *In the tables*); a column without a value is left out of the tables.
    `make_metadata.py` prints the unused columns with a ready `--map` (or `--add-field`) line.
 
    **Sampling mode**: a basic information of the project, chosen in step 1 (when the project is created, or changed
