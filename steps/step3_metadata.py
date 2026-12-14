@@ -149,7 +149,7 @@ def table_metadata(root):
     return (h["file"], ecotaxa.metadata_types(h)) if h else None
 
 
-@st.fragment  # Compare reruns this box only: not the whole page, its maps and figures (slow on a network drive)
+# not an st.fragment: during the rerun of the page Streamlit dropped or moved its elements (Amanda saw Compare twice)
 def compare_tables(out_columns):
     """Block D: the metadata columns of the preview against one EcoTaxa table of this project and of other projects."""
     with st.expander("🔎 Compare with other EcoTaxa tables: same column names and types?"):
@@ -389,7 +389,7 @@ if ok:
     preview_saved = bool(saved_csv) and preview_now.equals(
         pd.read_csv(saved_csv, dtype=str, keep_default_na=False).reindex(columns=preview_now.columns))
 
-    @st.fragment  # the box and the button rerun this block only, not the whole page (slow on a network drive)
+    # not an st.fragment: during the rerun of the page Streamlit dropped its elements (block E vanished after Save)
     def save_block():
         with st.container(border=True):
             st.subheader("E · 💾 Save the metadata for the EcoTaxa tables")
