@@ -540,7 +540,7 @@ The operator, project, ship and cruise come from step 1 (`project.json`); `--ope
   `make_ecotaxa.py … --bins <that bin>`.
 - Prints one line per bin and the failed bins at the end; the same lines go to `log/ecotaxa_<YYYYMMDD-HHMMSS>.log`.
 - **Upload to EcoTaxa** (after the zips): log in first on the *EcoTaxa statistics* page (your own account, allowed
-  to annotate or manage the EcoTaxa project), type the **EcoTaxa project number** (in the address of the project,
+  to annotate or manage the EcoTaxa project), type the **EcoTaxa project ID** (in the address of the project,
   `…/prj/1234`): its title is shown. No project yet? The app proposes the EcoTaxa projects to create: one, or
   several parts when the zips hold more images than **Most images per EcoTaxa project** (1,000,000 by default and at most: above
   that, prediction and annotation get very slow on the EcoTaxa server). The bins are split in time order into parts of

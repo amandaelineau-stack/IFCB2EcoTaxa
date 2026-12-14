@@ -208,8 +208,8 @@ def parts_proposal(root, token, zips):
     st.markdown(f"{len(bins)} bins, about {sum(objects.values()):,} images → **{len(split)} EcoTaxa project"
                 f"{'s' if many else ''}**" + (f" (number of images unknown for {unknown} bins: open step 2 first)" if unknown else ""))
     # outside the form: Enter in a number field of a form would submit it, and create the projects
-    clone_of = st.number_input("Optional: number of an existing EcoTaxa project to copy the settings and members from",
-                               min_value=1, value=None, step=1, key=f"etx_clone_{root}",
+    clone_of = st.number_input("Optional: EcoTaxa project ID to copy the settings and members from",
+                               min_value=1, value=None, step=1, key=f"etx_clone_{root}", placeholder="Project ID, e.g. 1234",
                                help="The project ID in its address on the EcoTaxa site (…/prj/1234), for example the "
                                "project of a previous cruise. The new projects get its free columns, classification settings "
                                "and the people who can see or annotate it; not its images. Leave empty for empty projects.")
@@ -290,10 +290,10 @@ def upload_panel():
     if parts:
         st.markdown("**EcoTaxa projects created here for this research project** (a bin added later goes to the part "
                     "of its time):")
-        st.dataframe(pd.DataFrame([{"EcoTaxa number": p["projid"], "Title": p["title"], "Bins": len(p["bins"]),
+        st.dataframe(pd.DataFrame([{"EcoTaxa project ID": p["projid"], "Title": p["title"], "Bins": len(p["bins"]),
                                     "From": p["bins"][0], "To": p["bins"][-1]} for p in parts]),
                      hide_index=True, width="stretch",
-                     column_config={"EcoTaxa number": st.column_config.NumberColumn(format="%d")})
+                     column_config={"EcoTaxa project ID": st.column_config.NumberColumn(format="%d")})
         update = st.checkbox("Overwrite the metadata (the annotations are not overwritten)", key=f"etx_upd_{folder}",
                              help=update_help)
         st.markdown(f"**{len(zips)} zip(s)** in `{make_ecotaxa.ZIP_DIR}/`, each into its project: "
@@ -312,7 +312,7 @@ def upload_panel():
         last = int((folder / "log" / "ecotaxa_upload_project.txt").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         last = None
-    ecotaxa_id = st.number_input("EcoTaxa project number", min_value=1, value=last, step=1, key=f"etx_id_{folder}",
+    ecotaxa_id = st.number_input("EcoTaxa project ID", min_value=1, value=last, step=1, key=f"etx_id_{folder}", placeholder="Project ID, e.g. 1234",
                                  help="The number in the address of the project on the EcoTaxa site (…/prj/1234)")
     with st.expander("No EcoTaxa project yet? Create it here, split into parts if it is large", expanded=not ecotaxa_id):
         parts_proposal(folder, token, zips)
