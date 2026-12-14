@@ -542,7 +542,9 @@ The operator, project, ship and cruise come from step 1 (`project.json`); `--ope
   by a new one, much faster than new zips (no image is made again): same columns, `object_id`, `img_file_name` and
   `img_rank` as the old table (blob rows kept); images of objects no longer in the table leave the zip. No table is
   written outside the zips (Amanda, 2026-12-14: no wrong table left anywhere). A bin without zip fails: make its zip
-  first. Imported into EcoTaxa as an update, the zip changes the metadata and QC columns of the objects already there
+  first. Each new table is compared with the one inside the zip (every row and value, by column name, apart from
+  `process_date`/`process_time`): only the zips whose table changed are written, unless `--all-tables` (in the app:
+  *Zips to write: All of them*); the log says `table unchanged, zip kept` for the others. Imported into EcoTaxa as an update, the zip changes the metadata and QC columns of the objects already there
   (found by their `object_id`): for a corrected spreadsheet or a new QC.
 - Skips the bins that already have their zip; a failed bin leaves no zip. The bad bins of step 2 (`sample_qc_flag` 4 in `02_raw_qc/bins_flags.csv`: incomplete run, images lost) are left out, unless `--include-bad` (in the app: the box *Include the bad bins*, unchecked by default). Each feature file is checked first (a
   `roi_number` column, one row per image): a bin that fails is listed, with no zip.

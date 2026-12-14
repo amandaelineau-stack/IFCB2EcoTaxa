@@ -132,13 +132,21 @@ def test_tables_only_and_zip():
         for n in ("B_1.png", "B_1_blob.png", "B_2.png", "B_3.png"):
             z.writestr("p_B_part1/" + n, n)
     new = os.path.join(tmp, "new.zip")
-    assert ecotaxa.table_into_zip(table, old, new) == 0
+    assert ecotaxa.table_into_zip(table, old, new, only_if_changed=True) == (True, 0)  # "old table": it changed
     with zipfile.ZipFile(new) as z:
         assert sorted(z.namelist()) == ["p_B_part1/B_1.png", "p_B_part1/B_1_blob.png", "p_B_part1/B_2.png",
                                         "p_B_part1/ecotaxa_B.tsv"]
         assert z.read("p_B_part1/ecotaxa_B.tsv").decode() == open(table, encoding="utf-8").read()  # same table
     rows = list(csv.reader(open(table, encoding="utf-8"), delimiter="\t"))
     assert [r[2:4] for r in rows[2:]] == [["B_1.png", "0"], ["B_1_blob.png", "1"], ["B_2.png", "0"]]
+    # the same table again (without its blob rows, as SeaSTAR makes it): nothing to write
+    with open(table, "w", encoding="utf-8", newline="") as f:
+        csv.writer(f, delimiter="\t", lineterminator="\n").writerows([r for r in rows if r[3] != "1"])
+    assert ecotaxa.table_into_zip(table, new, os.path.join(tmp, "again.zip"), only_if_changed=True) == (False, 0)
+    a = [["object_id", "process_date", "x"], ["[t]", "[t]", "[f]"], ["B_1", "20261214", "1"]]
+    b = [["x", "object_id", "process_date"], ["[f]", "[t]", "[t]"], ["1", "B_1", "20261215"]]
+    assert ecotaxa.same_table(a, b)  # other column order, other run date: the same
+    assert not ecotaxa.same_table(a, [b[0], b[1], ["2", "B_1", "20261215"]])  # a value changed
 
 
 if __name__ == "__main__":

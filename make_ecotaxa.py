@@ -15,6 +15,8 @@ With --tables-only, the table inside each zip already made is replaced by a new 
 without making the images again (much faster): same columns as the table of a zip, same object_id, img_file_name and
 img_rank as in the old table (blob rows kept); images of objects no longer in the table leave the zip. No table outside
 the zips (Amanda, 2026-12-14: no wrong table left anywhere). Every bin with a zip by default; a bin without zip is an error.
+A zip is written only when its new table differs from the one inside (every row and value, apart from process_date and
+process_time); --all-tables writes every zip.
 Progress is written to log/ecotaxa_status.json (read by the app) and log/ecotaxa_<date>.log.
 """
 import argparse
@@ -146,12 +148,18 @@ def make_one(root, bin_name, raw_path, args, bindcols, stats=None):
         in_zip = ""
         if args.tables_only:  # the new table replaces the one inside the zip, images kept (Amanda)
             updated = os.path.join(tmp, "updated.zip")
-            missing = ecotaxa.table_into_zip(new, out, updated)  # same object_id, with the blob rows the zip had
+            # same object_id, with the blob rows the zip had; without --all-tables only a table that changed is written
+            written, missing = ecotaxa.table_into_zip(new, out, updated, only_if_changed=not args.all_tables)
+            if not written:
+                return UNCHANGED
             new = updated
             in_zip = ", table of the zip replaced" + (f" ({missing} images missing in the zip)" if missing else "")
         put(new, out)
     return (f"{len(errors)} missing values, {no_blob} ROI{'s' if no_blob != 1 else ''} without blob left out"
             + (f", {blobs} blobs" if blobs else "") + in_zip)
+
+
+UNCHANGED = "table unchanged, zip kept"
 
 
 def put(new, out):
@@ -182,7 +190,10 @@ def main():
     parser.add_argument("--include-bad", action="store_true",
                         help="also the bad bins of the raw data QC (sample_qc_flag 4), left out by default")
     parser.add_argument("--tables-only", action="store_true",
-                        help="replace the table inside each zip already made (images kept), much faster than new zips")
+                        help="replace the table inside each zip already made (images kept), much faster than new zips; "
+                             "only the zips whose table changed are written, unless --all-tables")
+    parser.add_argument("--all-tables", action="store_true",
+                        help="with --tables-only: write the new table into every zip, even when it is the same")
     args = parser.parse_args()
     try:  # an older SeaSTAR makes one EcoTaxa acquisition per trigger, and no acq_ column of the .hdr
         from seastartool.jobs.ifcb_to_ecotaxa.job import HDR_SETTINGS  # noqa: F401
@@ -220,7 +231,8 @@ def main():
     bindcols = metadata.bindcol_args(columns) if project.metadata_csv(root) else []
     bindcols += project.qc_bindcols(root)  # the result of the raw data QC, as sample_qc_ columns
     status = {"pid": os.getpid(), "started": datetime.now().isoformat(timespec="seconds"), "workers": args.workers,
-              "blobs": args.blobs and not args.tables_only, "tables_only": args.tables_only, "total": len(todo), "done": 0, "errors": [], "finished": None}
+              "blobs": args.blobs and not args.tables_only, "tables_only": args.tables_only, "total": len(todo), "done": 0, "errors": [], "finished": None,
+              "unchanged": 0}
     status_path = os.path.join(log_dir, "ecotaxa_status.json")
     log = open(os.path.join(log_dir, f"ecotaxa_{project.stamp()}.log"), "a", encoding="utf-8")
 
@@ -248,7 +260,9 @@ def main():
         for fut in as_completed(futures):
             b = futures[fut]
             try:
-                say(f"[{status['done'] + 1}/{len(todo)}] {b} ok, {fut.result()}\n")
+                result = fut.result()
+                status["unchanged"] += result == UNCHANGED
+                say(f"[{status['done'] + 1}/{len(todo)}] {b} ok, {result}\n")
             except Exception as e:
                 status["errors"].append(f"{b}: {e}")
                 say(f"[{status['done'] + 1}/{len(todo)}] {b} ERROR {e}\n")
@@ -257,7 +271,8 @@ def main():
             save()
     status["finished"] = datetime.now().isoformat(timespec="seconds")
     save()
-    say(f"Finished in {time.time() - t0:.0f} s, {len(status['errors'])} errors\n")
+    say(f"Finished in {time.time() - t0:.0f} s, {len(status['errors'])} errors"
+        + (f", {status['unchanged']} zips kept (table unchanged)" if args.tables_only else "") + "\n")
     for e in status["errors"]:
         say(f"  failed: {e}\n")
     log.close()

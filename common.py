@@ -158,19 +158,25 @@ def preparing(status):
                 "network drive, this is normal.")
 
 
-def bin_choice(folder, key, todo, done_label):
+def bin_choice(folder, key, todo, done_label, replace_labels=None):
     """Which bins to run (steps 4, 5 and 6), as three separate choices: all bins or chosen days/bins; bins already
     done (not in `todo`; `done_label` says what "done" means) skipped or replaced; bad bins of step 2 (flag 4) left
     out unless the box is checked (--include-bad). Returns (None, n, include_bad) for every bin not done yet (the
-    script's default), else (names for --bins, which are done again even if done, n, include_bad)."""
+    script's default), else (names for --bins, which are done again even if done, n, include_bad).
+    `replace_labels` = (title, skip, replace): another meaning of the second choice (step 5, tables inside the zips:
+    only the tables that changed, or all); the bins are then always those of `todo`; read the choice in
+    st.session_state[f"{key}_replace_{folder}"]."""
     bins = complete_bins(str(folder))
     bad = set(project.bad_bins(str(folder)))
     c1, c2 = st.columns(2)
     which = c1.radio("Bins", ["all", "chosen"], key=f"{key}_mode_{folder}",
                      format_func=lambda m: f"All bins ({len(bins)})" if m == "all" else "Chosen days or bins")
-    replace = c2.radio(f"Bins already done ({done_label})", ["skip", "replace"], key=f"{key}_replace_{folder}",
-                       format_func=lambda m: f"Skip them ({len(set(bins) - set(todo) - bad)})" if m == "skip"
-                       else "Replace them (overwrite)") == "replace"
+    title, skip_text, replace_text = replace_labels or (
+        f"Bins already done ({done_label})", f"Skip them ({len(set(bins) - set(todo) - bad)})", "Replace them (overwrite)")
+    replace = c2.radio(title, ["skip", "replace"], key=f"{key}_replace_{folder}",
+                       format_func=lambda m: skip_text if m == "skip" else replace_text) == "replace"
+    if replace_labels:
+        replace = False  # the bins to run are those of `todo` either way
     if which == "all":
         chosen = bins
     else:

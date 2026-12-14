@@ -26,7 +26,7 @@ def start_ecotaxa(root, settings, n, names=None, include_bad=False):
     # the project information (step 1) is read by make_ecotaxa.py from project.json
     cmd = [sys.executable, str(common.REPO / "make_ecotaxa.py"), str(root), "--workers", str(settings["workers"])]
     if settings.get("tables_only"):
-        cmd.append("--tables-only")
+        cmd += ["--tables-only"] + (["--all-tables"] if settings.get("all_tables") else [])
     elif settings["blobs"]:
         cmd.append("--blobs")
     if names:
@@ -97,7 +97,9 @@ def ecotaxa_panel():
         st.rerun()
     if status and status["finished"] and status["total"]:
         zips = make_ecotaxa.ZIP_DIR.replace(os.sep, "/")
-        what = (f"tables replaced inside the EcoTaxa zips of `{zips}/` (images kept)" if status.get("tables_only")
+        kept = status.get("unchanged", 0)
+        what = (f"new tables checked against the EcoTaxa zips of `{zips}/`: {status['done'] - len(status['errors']) - kept} "
+                f"zips got their new table (images kept), {kept} kept (table unchanged)" if status.get("tables_only")
                 else f"EcoTaxa zips made (or made again, replacing the old ones), in `{zips}/`")
         msg = (f"**Last run: {status['done'] - len(status['errors'])} / {status['total']} {what}**, started {status['started'].replace('T', ' ')}, finished "
                f"{status['finished'].replace('T', ' ')}")
@@ -124,7 +126,11 @@ def ecotaxa_panel():
         return
     if not todo:
         st.success(f"Every bin with features has its EcoTaxa {kind} ({len(done)}). To make them again, choose *Replace them* below.")
-    names, n, include_bad = common.bin_choice(folder, "eco", todo, f"EcoTaxa {kind} made")
+    names, n, include_bad = common.bin_choice(
+        folder, "eco", todo, f"EcoTaxa {kind} made",
+        replace_labels=("Zips to write", "Only those whose table changed (each new table is compared with the one inside)",
+                        "All of them") if tables_only else None)
+    all_tables = tables_only and st.session_state.get(f"eco_replace_{folder}") == "replace"
     if not n:
         if names is not None:
             st.caption(f"Nothing to do: choose days or bins, or replace the {kind}s already made (each is replaced once the new one is complete).")
@@ -146,13 +152,15 @@ def ecotaxa_panel():
         "Add the blob of each image as a second image (img_rank 1)", value=saved.get("blobs", True),
         key=f"blobs_{folder}", help="Each object gets two rows in the EcoTaxa table: the image (img_rank 0) and its "
         "blob (img_rank 1), with the same values")
-    st.markdown((f"**{n} zip{'s' if n > 1 else ''}** whose table is replaced (a bin without zip fails: make its zip first)"
+    st.markdown((f"**{n} zip{'s' if n > 1 else ''}**: a new table is made for each, "
+                 + ("and written into every zip" if all_tables else "and written into the zip only if it differs from the one inside")
                  if tables_only else f"**{n} bin{'s' if n > 1 else ''}** to make into EcoTaxa {kind}s")
                 + (f" ({len(done)} already made)" if done and names is None else "")
                 + (" · bins without features are left out" if names is not None and without else ""))
     st.button("Package images and data for EcoTaxa upload", type="primary", disabled=bool(problems), on_click=start_ecotaxa,
               args=(folder, {"workers": int(workers),
-                             "blobs": blobs if not tables_only else saved.get("blobs", True), "tables_only": tables_only},
+                             "blobs": blobs if not tables_only else saved.get("blobs", True), "tables_only": tables_only,
+                             "all_tables": all_tables},
                     n, names, include_bad))
 
 

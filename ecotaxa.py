@@ -96,11 +96,24 @@ def add_image_columns(table_path, bound=()):
                + [r[:at] + [r[id_col] + ".png", "0"] + r[at:] for r in body])
 
 
-def table_into_zip(table_path, zip_path, new_zip):
+UNCOMPARED = ("process_date", "process_time")  # the time of each run: not a change of the table
+
+
+def same_table(a, b):
+    """Two EcoTaxa tables (lists of rows) with the same columns, types and values row by row, apart from UNCOMPARED.
+    By column name: SeaSTAR does not always put the columns in the same order."""
+    if sorted(a[0]) != sorted(b[0]) or len(a) != len(b):
+        return False
+    keys = [c for c in a[0] if c not in UNCOMPARED]
+    ia, ib = [a[0].index(c) for c in keys], [b[0].index(c) for c in keys]
+    return all([ra[i] for i in ia] == [rb[i] for i in ib] for ra, rb in zip(a[1:], b[1:]))
+
+
+def table_into_zip(table_path, zip_path, new_zip, only_if_changed=False):
     """A zip of the bin made earlier gets the new table (Amanda, 2026-12-14: no wrong table left in a zip): the blob
-    rows the zip had are added to the table (img_rank 1, as add_blobs), the table is written back to `table_path`, so
-    that the table without images and the table of the zip are the same, and `new_zip` = that table + the images it
-    names (images of objects no longer in the table are left out). Returns the number of images the zip lacks."""
+    rows the zip had are added to the table (img_rank 1, as add_blobs), and `new_zip` = that table + the images it
+    names (images of objects no longer in the table are left out). With `only_if_changed`, nothing is written when
+    the table of the zip is the same (same_table). Returns (written, number of images the zip lacks)."""
     header, types, *body = _read_tsv(table_path)
     name_col, rank_col, id_col = (header.index(c) for c in ("img_file_name", "img_rank", "object_id"))
     with zipfile.ZipFile(zip_path) as src:
@@ -115,6 +128,8 @@ def table_into_zip(table_path, zip_path, new_zip):
                 b = list(r)
                 b[name_col], b[rank_col] = blob, "1"
                 rows.append(b)
+        if only_if_changed and same_table(list(csv.reader(io.StringIO(src.read(tsv).decode("utf-8")), delimiter="\t")), rows):
+            return False, 0
         _write_tsv(table_path, rows)
         names = [r[name_col] for r in rows[2:]]
         with zipfile.ZipFile(new_zip, "w", zipfile.ZIP_DEFLATED) as dst:
@@ -123,7 +138,7 @@ def table_into_zip(table_path, zip_path, new_zip):
             for n in names:
                 if n in files:
                     dst.writestr(src.getinfo(files[n]), src.read(files[n]))
-    return sum(n not in files for n in names)
+    return True, sum(n not in files for n in names)
 
 
 NO_BLOB_COLUMN = "sample_rois_without_blob"
