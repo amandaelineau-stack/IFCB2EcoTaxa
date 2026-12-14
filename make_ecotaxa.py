@@ -125,10 +125,14 @@ def make_one(root, bin_name, raw_path, args, bindcols, stats=None):
         # the table, grouped in the order of the steps: WHOI, SeaSTAR, this pipeline (Amanda, 2026-12-07). One call: the
         # zip is rewritten once.
         versions = {"process_seastar_release": project.seastar_version() or "",
-                    "process_ifcb_ecotaxa_pipeline_release": project.PIPELINE_VERSION}
+                    "process_ifcb_ecotaxa_pipeline_release": project.PIPELINE_VERSION,
+                    "process_operator": project.process_operator(root)}
+        # acq_operator out: the same as sample_operator, and EcoTaxa accepts only 30 free acq_ columns (Amanda, 2026-12-14)
         ecotaxa.add_columns(new, {**project.ACQ_QC_COLUMNS, **project.OBJECT_QC_COLUMNS, **dict.fromkeys(versions, "t")},
                             versions, after={"process_seastar_release": "process_feature_extractor_release",
-                                             "process_ifcb_ecotaxa_pipeline_release": "process_seastar_release"})
+                                             "process_ifcb_ecotaxa_pipeline_release": "process_seastar_release",
+                                             "process_operator": "process_ifcb_ecotaxa_pipeline_release"},
+                            drop=("acq_operator",))
         blobs = ecotaxa.add_blobs(new, root) if args.blobs and not args.tables_only else 0
         shutil.copyfile(new, out + ".part")  # never half a zip under its real name (copy: tmp and out may be on two drives)
         os.replace(out + ".part", out)
@@ -138,7 +142,7 @@ def make_one(root, bin_name, raw_path, args, bindcols, stats=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("project")
-    parser.add_argument("--operator", required=True, help="Full name of the person who ran the IFCB")
+    parser.add_argument("--operator", required=True, help="Full name of the person who ran the IFCB (sample_operator)")
     parser.add_argument("--qcdby", help="Full name of the person who checked the metadata")
     parser.add_argument("--project-name", help="sample_project, e.g. ce26008_AR7E")
     parser.add_argument("--ship")

@@ -171,6 +171,10 @@ other pages; each page shows it at the top, with a **Rescan** button.
   the folder has all the standard sub-folders; otherwise click **Create the missing folders**.
 - **New cruise:** *Create a new project* → serial number (e.g. `225`), cruise ID (`ce26008`), name (`ar7e`), the
   folder that holds the projects (`Y:\`) → **Create project**. Then copy the IFCB day folders into `01_raw/`.
+- **Data processed by**: the full name of the person who processes the data with this pipeline, saved in
+  `project.json` and written to `process_operator` in the EcoTaxa tables (step 5 warns while it is empty). The person
+  who ran the IFCB is typed in step 5 (`sample_operator`); SeaSTAR's `acq_operator`, the same name, is removed from
+  the tables (EcoTaxa accepts 30 free `acq_` columns).
 - **Where the project stands**: one line per step, with its icon and what is left; click a step to open it.
 - Check the table per day: the numbers of **bins** and **complete bins** must be equal. Days where the numbers differ
   are highlighted. After copying new data, click **Rescan the project**.

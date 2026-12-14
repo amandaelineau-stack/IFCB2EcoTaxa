@@ -29,6 +29,8 @@ def main():
     parser.add_argument("--mode", choices=project.SAMPLING_MODES,
                         help="sampling: continuous (underway intake, in situ) or discrete (Niskin bottles, nets); "
                              "one mode per project. Default for a new project: continuous")
+    parser.add_argument("--process-operator", metavar="FULL_NAME",
+                        help="who processes the data with this pipeline (process_operator of the EcoTaxa tables)")
     args = parser.parse_args()
 
     try:
@@ -52,6 +54,8 @@ def main():
         except (FileNotFoundError, FileExistsError) as e:
             sys.exit(str(e))
         print(f"Created {root} (sampling: {project.sampling_mode(root)})")
+    if args.process_operator:
+        project.set_setting(root, "process_operator", args.process_operator.strip())
     print(f"Next: copy the day folders (DYYYYMMDD) of the IFCB into {os.path.join(root, project.RAW)}, "
           f"then python project_status.py {root}")
 

@@ -108,6 +108,10 @@ st.radio("Sampling", project.SAMPLING_MODES, format_func=metadata.MODES.get, key
 if info and info["mode"] and info["mode"] != st.session_state[key]:
     st.warning(f"The project name ends with **{info['mode']}**, but the sampling chosen is **{st.session_state[key]}**: "
                "rename the folder (close the app first), or choose the sampling of its name.")
+st.text_input("Data processed by (full name)", project.process_operator(str(folder)), key=f"process_op_{folder}",
+              on_change=lambda k=f"process_op_{folder}", r=str(folder): project.set_setting(r, "process_operator", st.session_state[k].strip()),
+              help="The person who processes the data with this pipeline: process_operator of the EcoTaxa tables. "
+                   f"Saved in `{project.SETTINGS_JSON}`. The person who ran the IFCB is asked in step 5 (sample_operator).")
 saved_mode = metadata.read_choices(str(folder / project.METADATA)).get("mode")
 if saved_mode and saved_mode != st.session_state[key]:
     st.warning(f"The metadata of step 3 were saved in **{metadata.MODES[saved_mode].lower()}** mode: save step 3 "

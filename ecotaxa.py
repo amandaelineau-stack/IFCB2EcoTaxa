@@ -65,16 +65,18 @@ def add_blobs(zip_path, root):
     return added
 
 
-def add_columns(zip_path, columns, values=None, after=None):
+def add_columns(zip_path, columns, values=None, after=None, drop=()):
     """Add the columns {name: "t" or "f"} that the tables of an EcoTaxa zip (or one .tsv table) do not have yet, at the
     end of each row: empty (e.g. project.OBJECT_QC_COLUMNS, to be filled later) or with the value given in `values`
     {name: value} on every row (e.g. the versions of the pipeline and SeaSTAR). `after` {name: column} puts a new column
     just after another one, when the table has it (applied in order, so a column can follow one placed just before).
-    Rewritten in place. Returns the number added."""
+    `drop`: columns removed (e.g. acq_operator, the same as sample_operator). Rewritten in place. Returns the number added."""
     values, after = values or {}, after or {}
 
     def add(data):
         rows = list(csv.reader(io.StringIO(data.decode("utf-8")), delimiter="\t"))
+        keep = [i for i, c in enumerate(rows[0]) if c not in drop]
+        rows = [[r[i] for i in keep] for r in rows]
         new = [c for c in columns if c not in rows[0]]
         rows[0] += new
         rows[1] += [f"[{columns[c]}]" for c in new]

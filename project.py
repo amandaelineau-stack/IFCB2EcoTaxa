@@ -400,7 +400,7 @@ RUN_TIME_PER_ML = 1200 / 5  # s: a 5 mL sample takes about 1200 s
 TRIGGER_LOSS = 0.15  # roiCount / triggerCount under 0.85: bad
 
 
-SETTINGS_JSON = "project.json"  # at the root: basic information of the project, chosen in step 1 (sampling mode)
+SETTINGS_JSON = "project.json"  # at the root: basic information of the project, chosen in step 1 (sampling mode, process operator)
 SAMPLING_MODES = ("continuous", "discrete")  # their labels: metadata.MODES
 
 
@@ -422,12 +422,21 @@ def sampling_mode(root):
     return metadata.saved_mode(metadata.read_choices(os.path.join(root, METADATA)))
 
 
+def set_setting(root, key, value):
+    values = settings(root) | {key: value}
+    with open(os.path.join(root, SETTINGS_JSON), "w", encoding="utf-8") as f:
+        json.dump(values, f, indent=1)
+
+
 def set_sampling_mode(root, mode):
     if mode not in SAMPLING_MODES:
         raise ValueError(f"Sampling mode: {mode!r}, not one of {SAMPLING_MODES}")
-    values = settings(root) | {"sampling_mode": mode}
-    with open(os.path.join(root, SETTINGS_JSON), "w", encoding="utf-8") as f:
-        json.dump(values, f, indent=1)
+    set_setting(root, "sampling_mode", mode)
+
+
+def process_operator(root):
+    """Who processes the data with this pipeline (process_operator of the EcoTaxa tables), typed in step 1."""
+    return (settings(root).get("process_operator") or "").strip()
 
 
 def is_discrete(root):
@@ -811,6 +820,9 @@ def warnings(root, step):
         elif len(qc_bindcols(root)) < len(QC_EXPORT):
             out.append("The result of the raw data QC was saved in an older format (before 2026-12-07): open step 2 "
                        "again (or run make_figures.py) to write the current acq_qc_ columns.")
+        if not process_operator(root):
+            out.append("Nobody is named as the person who processes the data (process_operator of the EcoTaxa "
+                       "tables): type it in step 1 (or create_project.py --process-operator).")
         n = count_sample_columns(root)
         if n > SAMPLE_COLUMNS_MAX:
             out.append(f"The EcoTaxa tables would have up to {n} sample_ columns, EcoTaxa accepts {SAMPLE_COLUMNS_MAX}: "

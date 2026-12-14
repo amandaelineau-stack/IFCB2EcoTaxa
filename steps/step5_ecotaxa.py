@@ -121,7 +121,7 @@ def ecotaxa_panel():
                  "cruise": info.get("cruise_id", "")}
     c1, c2, c3 = st.columns(3)
     operator = c1.text_input("Operator (full name)", saved.get("operator", ""), key=f"op_{folder}",
-                             help="The person who ran the IFCB: sample_operator and acq_operator")
+                             help="The person who ran the IFCB: sample_operator")
     qcdby = c2.text_input("Metadata checked by (full name)", saved.get("qcdby", ""), key=f"qc_{folder}")
     project_name = c3.text_input("Project (sample_project)", saved.get("project_name", ""), key=f"pn_{folder}")
     c1, c2, c3 = st.columns(3)
