@@ -160,7 +160,7 @@ def main():
     parser.add_argument("--include-bad", action="store_true",
                         help="also the bad bins of the raw data QC (sample_qc_flag 4), left out by default")
     parser.add_argument("--tables-only", action="store_true",
-                        help=f"only the EcoTaxa table of each bin, without images, in {TABLE_DIR}/ (to update objects already in EcoTaxa)")
+                        help=f"only the EcoTaxa table of each bin, without images, in {TABLE_DIR}/")
     args = parser.parse_args()
     try:  # an older SeaSTAR makes one EcoTaxa acquisition per trigger, and no acq_ column of the .hdr
         from seastartool.jobs.ifcb_to_ecotaxa.job import HDR_SETTINGS  # noqa: F401

@@ -103,12 +103,12 @@ def ecotaxa_panel():
         st.warning(f"The last run stopped before the end ({status['done']} / {status['total']} bins). "
                    "Run it again: the zips already made are kept.")
 
-    tables_only = st.radio("What to make", ["Zips with the images (to import new objects)",
-                                            "Tables only, without images (to update objects already in EcoTaxa)"],
+    tables_only = st.radio("What to make", ["Zips with the images and their table", "Tables only, without images"],
                            key=f"tables_only_{folder}", horizontal=True,
-                           help=f"Tables only: one `ecotaxa_<cruise>_<bin>.tsv` per bin in `{make_ecotaxa.TABLE_DIR}/`, much "
-                                "faster. Imported in EcoTaxa as an update, they change the metadata and QC columns of the "
-                                "objects found by their object_id. The zips are not touched.").startswith("Tables")
+                           help=f"Zips: the images and their EcoTaxa table, in `{make_ecotaxa.ZIP_DIR}/`. Tables only: one "
+                                f"`ecotaxa_<cruise>_<bin>.tsv` per bin in `{make_ecotaxa.TABLE_DIR}/`, much faster; the zips "
+                                "are not touched. Either can be imported into EcoTaxa as new objects or as an update of "
+                                "the objects already there (found by their object_id).").startswith("Tables")
     kind = "table" if tables_only else "zip"
     todo, without, done = make_ecotaxa.plan(str(folder), tables_only)
     if not todo:
