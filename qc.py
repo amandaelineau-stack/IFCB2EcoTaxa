@@ -125,6 +125,18 @@ def map_status(df):
                       for t, f, p in zip(to_check, meta_flag, position)], index=df.index)
 
 
+def status_counts(df):
+    """{status of map_status: number of bins with a position, and 'no position'}: the legend of position_map."""
+    if not {"object_lat", "object_lon"} <= set(df.columns):
+        return {}
+    d = df.assign(status=map_status(df))
+    pos = d.dropna(subset=["object_lat", "object_lon"])
+    counts = {s: int((pos["status"] == s).sum()) for s, _ in STATUSES if (pos["status"] == s).any()}
+    if len(d) > len(pos):
+        counts["no position"] = len(d) - len(pos)
+    return counts
+
+
 def position_map(df, width=900, height=460):
     """(Altair map of the bins with a position, or None; {status: number of bins, with 'no position'}). Land, a grid
     with the degrees on the edges, and one point per bin coloured by map_status. Mercator, framed on the bins. The
@@ -137,9 +149,7 @@ def position_map(df, width=900, height=460):
         return None, {}
     d = df.assign(status=map_status(df))
     pos = d.dropna(subset=["object_lat", "object_lon"])
-    counts = {s: int((pos["status"] == s).sum()) for s, _ in STATUSES if (pos["status"] == s).any()}
-    if len(d) > len(pos):
-        counts["no position"] = len(d) - len(pos)
+    counts = status_counts(df)
     if pos.empty:
         return None, counts
 

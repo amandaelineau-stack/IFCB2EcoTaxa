@@ -96,6 +96,7 @@ if st.session_state.get("meta_project") != str(folder):  # another project: show
 sheet_path = Path(st.session_state["meta_file"]) if st.session_state.get("meta_file") else None
 ok = bool(sheet_path and sheet_path.is_file())
 meta_rows, meta_problems = common.metadata_rows(folder), common.saved_metadata_problems(folder)
+preview_saved = True  # the saved metadata, until a spreadsheet is read below
 if st.session_state.get("table_message"):
     st.success(st.session_state.pop("table_message"))
 
@@ -148,6 +149,7 @@ def table_metadata(root):
     return (h["file"], ecotaxa.metadata_types(h)) if h else None
 
 
+@st.fragment  # Compare reruns this box only: not the whole page, its maps and figures (slow on a network drive)
 def compare_tables(out_columns):
     """Block D: the metadata columns of the preview against one EcoTaxa table of this project and of other projects."""
     with st.expander("🔎 Compare with other EcoTaxa tables: same column names and types?"):
@@ -382,6 +384,11 @@ if ok:
         compare_tables(out_columns)
 
     # ======================================== E · save: nothing is used by step 5 before it
+    saved_csv = project.metadata_csv(str(folder))
+    preview_now = pd.DataFrame(out, columns=list(out_columns)).fillna("").astype(str)
+    preview_saved = bool(saved_csv) and preview_now.equals(
+        pd.read_csv(saved_csv, dtype=str, keep_default_na=False).reindex(columns=preview_now.columns))
+
     @st.fragment  # the box and the button rerun this block only, not the whole page (slow on a network drive)
     def save_block():
         with st.container(border=True):
@@ -410,14 +417,12 @@ if ok:
                 common.progress.clear()
                 st.session_state["meta_project"] = None  # shows the version used, the one to correct next
                 st.rerun()
-            saved_csv = project.metadata_csv(str(folder))
             if st.session_state.get("saved_message"):
                 status.success(st.session_state.pop("saved_message"))
             elif not saved_csv:
                 status.error("**Not saved yet.** Step 5 has no metadata until you click **Save** below.")
             else:
-                now = pd.DataFrame(out, columns=list(out_columns)).fillna("").astype(str)
-                if now.equals(pd.read_csv(saved_csv, dtype=str, keep_default_na=False).reindex(columns=now.columns)):
+                if preview_saved:
                     status.success(f"**Saved.** Step 5 uses `{saved_csv}`, which is what the preview shows.")
                 else:
                     status.warning(f"**Not saved: the preview differs from the saved file** `{saved_csv}`, which step 5 "
@@ -456,11 +461,6 @@ def draw_globe(lon, lat):
     return qc.locator_globe(lon, lat)
 
 
-@st.cache_resource(max_entries=4, show_spinner=False)
-def draw_position_map(df):
-    return qc.position_map(df)
-
-
 figures = draw_charts(df, variables, depth)
 TOP_MAPS = [("rois_per_ml", "Particle concentration (images mL⁻¹)"), ("sample_chla_mg_m3", "Chlorophyll a (mg m⁻³)")]
 on_top = {c for c, _ in TOP_MAPS}
@@ -487,7 +487,7 @@ with tabs[0]:
     if qc.BATHY_ERROR:
         st.caption(f":orange[The isobaths could not be drawn ({qc.BATHY_ERROR['reason']}); tried again next time.]")
 with tabs[1]:
-    _, counts = draw_position_map(df)
+    counts = qc.status_counts(df)
     flags = qc.flag_chart(df)
     if flags is not None:
         st.altair_chart(flags, width="content")
@@ -516,13 +516,16 @@ for tab, (c, title) in zip(tabs[2:], shown_vars):
 with tabs[-1]:
     st.caption("The values plotted, one row per bin.")
     st.dataframe(df, width="stretch", hide_index=True)
-try:  # every figure of steps 2 and 3 as PNG in the figures/ folder of their step, written again only when the data change
+if not preview_saved:  # PNG of the saved metadata only: written at each change of the preview, it took up to a minute a click
+    st.caption("The figures are saved as PNG (in `04_sampling_metadata_qc/figures/`) once the metadata are saved (block E).")
+else:
+  try:  # every figure of steps 2 and 3 as PNG in the figures/ folder of their step, written again only when the data change
     with st.spinner("Saving the figures (up to a minute when the data changed, this is normal)…",
                     show_time=True):
         saved_figures = qc.save(folder, figures, df)
     st.caption(f"The figures of steps 2 and 3 are saved as PNG in `02_raw_qc/figures/` and `04_sampling_metadata_qc/figures/` ({len(saved_figures['files'])} files, "
                f"{saved_figures['saved'].replace('T', ' ')}).")
-except Exception as e:  # e.g. vl-convert not installed yet: the page still works
+  except Exception as e:  # e.g. vl-convert not installed yet: the page still works
     st.caption(f":orange[The figures could not be saved: {e}]")
 st.page_link(common.STEP_PAGES[4], label="Next: 4 · Blobs and features extraction", icon="➡️")
 edit_list()
