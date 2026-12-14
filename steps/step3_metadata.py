@@ -1,5 +1,6 @@
 """Step 3: the sample metadata (spreadsheet → EcoTaxa columns of metadata_columns.csv), their checks, and the map and
 figures of the environmental values, before the EcoTaxa tables. The figures are saved as PNG in 04_sampling_metadata_qc/figures/."""
+import os
 import re
 from pathlib import Path
 
@@ -7,9 +8,11 @@ import pandas as pd
 import streamlit as st
 
 import common
+import ecotaxa
 import metadata
 import project
 import qc
+import ui
 
 st.header("3 · Sampling metadata and QC")
 folder = common.current_project()
@@ -137,6 +140,69 @@ with box_a:
         mc1, mc2 = st.columns([4, 1], vertical_alignment="center")
         mc1.markdown(f"Sampling: **{metadata.MODES[mode]}** (set in step 1, for the whole project)")
         mc2.page_link(common.STEP_PAGES[1], label="Change it", icon="✏️")
+
+@st.cache_data(ttl=600, show_spinner=False)
+def table_metadata(root):
+    """(table read, {metadata column: type}) of one EcoTaxa table of a project, or None."""
+    h = ecotaxa.first_table_header(root)
+    return (h["file"], ecotaxa.metadata_types(h)) if h else None
+
+
+def compare_tables(out_columns):
+    """Block D: the metadata columns of the preview against one EcoTaxa table of this project and of other projects."""
+    with st.expander("🔎 Compare with other EcoTaxa tables: same column names and types?"):
+        st.caption("The metadata columns of this preview (names and [f]/[t]) against ONE EcoTaxa table of each project: "
+                   "this one (tables already made in step 5) and the projects of the folder below (or that project "
+                   "itself). Only the first two rows of a table are read. A column missing or of another type makes the "
+                   "projects harder to compare or merge in EcoTaxa: use the same spreadsheet column names in block B, or "
+                   "rename the column in the shared list.")
+        st.session_state.setdefault("compare_dir", str(folder.parent))
+        other_dir = ui.folder_input("Other projects: a folder of projects, or one project", "compare_dir",
+                                    "Each sub-folder named ifcb_… is read as a project (e.g. Y:\\); a folder named "
+                                    "ifcb_… is read as one project")
+        if st.button("Compare", key="compare_go"):
+            if other_dir and other_dir.is_dir() and other_dir.name.lower().startswith("ifcb"):
+                others = [other_dir]
+            elif other_dir and other_dir.is_dir():
+                others = sorted(p for p in other_dir.iterdir() if p.is_dir() and p.name.lower().startswith("ifcb"))
+            else:
+                others = []
+                st.warning("Folder not found: only this project is compared.")
+            subs = [folder] + [p for p in others if os.path.normcase(str(p)) != os.path.normcase(str(folder))]
+            bar = st.progress(0.0)
+            found, none = {}, []
+            for i, p in enumerate(subs):
+                bar.progress(i / len(subs), text=f"Reading one EcoTaxa table of {p.name} ({i + 1} / {len(subs)}), "
+                                                 "a few seconds per project on a network drive…")
+                got = table_metadata(str(p))
+                name = p.name + (" (this project)" if p == folder else "")
+                if got:
+                    found[name] = got
+                else:
+                    none.append(p.name)
+            bar.empty()
+            st.session_state["compare_result"] = (found, none)
+        result = st.session_state.get("compare_result")
+        if not result:
+            return
+        found, none = result
+        if not found:
+            st.info("No EcoTaxa table found yet: nothing to compare with.")
+        else:
+            here = {c: t for c, t in out_columns.items() if c != "bin"}
+            rows, diffs = ecotaxa.compare_metadata(here, {n: cols for n, (_, cols) in found.items()})
+            st.dataframe(pd.DataFrame([{"Project": n, "Table read": f, "Metadata columns": len(cols),
+                                        "Differences with this preview": "✅ none" if not diffs[n] else diffs[n]}
+                                       for n, (f, cols) in found.items()]), width="stretch", hide_index=True)
+            if rows:
+                st.markdown("**Columns that differ** (— = absent; [f] number, [t] text):")
+                st.dataframe(pd.DataFrame(rows).style.map(lambda v: EMPTY if v == "—" else ""), width="stretch",
+                             hide_index=True)
+            else:
+                st.success("Same metadata columns and types in every table read.")
+        if none:
+            st.caption("No EcoTaxa table in: " + ", ".join(none))
+
 
 def shown(cols):
     """sample_lat (+ object_lat): the sample_ column first, its object_ copy after (same value)."""
@@ -313,6 +379,7 @@ if ok:
                      column_config={c: st.column_config.Column(f"{c} [{t}]") for c, t in out_columns.items() if c != "bin"})
         st.caption("[f] number, [t] text. Pink: empty · grey: 'not applicable' (not asked in this sampling mode) · "
                    "orange bin: metadata missing or out of range (`sample_metadata_flag` 9 or 3).")
+        compare_tables(out_columns)
 
     # ======================================== E · save: nothing is used by step 5 before it
     @st.fragment  # the box and the button rerun this block only, not the whole page (slow on a network drive)

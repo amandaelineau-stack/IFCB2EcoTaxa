@@ -202,6 +202,99 @@ def add_columns(zip_path, columns, values=None, after=None, drop=(), rename=None
     return added
 
 
+# ---------------------------------------------------------------- comparing the metadata columns of EcoTaxa tables
+# Step 3, before the Save (Amanda, 2026-12-14): the metadata columns being made against the tables already made, of
+# this project or of others, so that every project gets the same names and types. Only rows 1 and 2 of ONE table
+# per project are read (a zip: its .tsv only, not the images), fast enough on the network drive.
+OBJECT_METADATA = {"object_lat", "object_lon", "object_depth_min", "object_depth_max"}  # object_date/time: SeaSTAR, step 5
+# sample_ columns written by steps 2 and 5, not by step 3: not compared
+STEP5_SAMPLE = {"sample_id", "sample_operator", "sample_meta_qc_by", "sample_project", "sample_ship", "sample_cruise",
+                NO_BLOB_COLUMN, *project.QC_EXPORT}
+
+
+def _read_header(path, root):
+    """{"file", "columns", "types"} of the first .tsv of a table or zip, or None."""
+    try:
+        if path.lower().endswith(".zip"):
+            with zipfile.ZipFile(path) as z:
+                tsv = next((n for n in z.namelist() if n.lower().endswith(".tsv")), None)
+                if tsv is None:
+                    return None
+                with z.open(tsv) as fh:
+                    rows = list(_two_rows(io.TextIOWrapper(fh, encoding="utf-8", errors="replace")))
+        else:
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                rows = list(_two_rows(fh))
+    except (OSError, zipfile.BadZipFile):
+        return None
+    rows += [[]] * (2 - len(rows))
+    return {"file": os.path.relpath(path, root).replace("\\", "/"), "columns": rows[0], "types": rows[1]}
+
+
+def _two_rows(fh):
+    for i, row in enumerate(csv.reader(fh, delimiter="\t")):
+        yield row
+        if i == 1:
+            break
+
+
+def first_table_header(root):
+    """Rows 1 and 2 of ONE EcoTaxa table of a project: the tables of step 5, else its zips, else (older projects) the
+    first table of a folder with 'ecotaxa' in its name (not the _old ones). None when the project has none."""
+    for sub in (project.TABLE_DIR, project.ZIP_DIR):
+        try:
+            with os.scandir(os.path.join(root, sub)) as it:
+                for e in it:
+                    if e.name.lower().endswith((".tsv", ".zip")):
+                        h = _read_header(e.path, root)
+                        if h and h["columns"]:
+                            return h
+        except OSError:
+            pass
+    for folder, dirs, files in os.walk(root):
+        rel = os.path.relpath(folder, root)
+        depth = 0 if rel == "." else rel.count(os.sep) + 1
+        dirs[:] = sorted(d for d in dirs if "_old" not in d.lower()
+                         and ("ecotaxa" in rel.lower() or (depth < 2 and ("ecotaxa" in d.lower() or d == "archives"))))
+        if "ecotaxa" in rel.lower():
+            for f in sorted(files):
+                if f.lower().endswith((".tsv", ".zip")):
+                    h = _read_header(os.path.join(folder, f), root)
+                    if h and h["columns"]:
+                        return h
+    return None
+
+
+def metadata_types(header):
+    """{column: "f" or "t"} of the metadata columns of a table header (those step 3 writes)."""
+    try:
+        from seastartool.jobs.ifcb_to_ecotaxa.job import HDR_SETTINGS
+        skip = STEP5_SAMPLE | {"sample_" + v for v in HDR_SETTINGS.values()}
+    except ImportError:
+        skip = STEP5_SAMPLE
+    out = {}
+    for c, t in zip(header["columns"], header["types"] + [""] * len(header["columns"])):
+        c = c.strip().lower()
+        if (c.startswith("sample_") or c in OBJECT_METADATA) and c not in skip:
+            out[c] = t.strip().strip("[]").lower()
+    return out
+
+
+def compare_metadata(here, others):
+    """Rows {"Column", "Here", <project>…} for each column missing somewhere or of another type ("—" = absent), and
+    {project: number of differences}. here: {column: type}; others: {project: {column: type}}."""
+    rows, diffs = [], {name: 0 for name in others}
+    for c in sorted(set(here).union(*others.values()) if others else here):
+        types = {name: cols.get(c) for name, cols in others.items()}
+        if all(t == here.get(c) for t in types.values()):
+            continue
+        rows.append({"Column": c, "Here": f"[{here[c]}]" if c in here else "—",
+                     **{name: f"[{t}]" if t else "—" for name, t in types.items()}})
+        for name, t in types.items():
+            diffs[name] += t != here.get(c)
+    return rows, diffs
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--blobs", action="store_true", required=True,

@@ -284,6 +284,13 @@ columns to the EcoTaxa columns (settings), **C** the checks, **D** the preview o
 | Niskin after analysis | The Niskin date or time is wrong |
 | Same bin in several rows | Keep one row |
 
+   **D · Preview** has a box *Compare with other EcoTaxa tables*: the metadata columns of the preview (names and
+   `[f]`/`[t]`; not the columns added by steps 2 and 5) against ONE EcoTaxa table of this project (if step 5 was run)
+   and of each project `ifcb_…` of a folder chosen with **Browse…** (Y:\ by default, or one project). Only the first two
+   rows of a table are read (in a zip, its .tsv only): about 40 s for the 15 IFCB projects of Y:. It lists, per
+   project, the number of differences, then the columns missing somewhere or of another type, so that every project
+   gets the same column names and types before the tables are made.
+
 4. **E · Save the metadata for the EcoTaxa tables.** Nothing is saved before this click: the page only shows the
    preview and the checks. The block says whether the preview is saved: red *Not saved yet*, orange *the preview
    differs from the saved file*, green *Saved*. It writes `03_metadata/metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv`

@@ -104,7 +104,20 @@ def test_drop_without_blob():
             assert f.read("ecotaxa_a.tsv").decode().splitlines()[2:] == ["a_1\ta_1.png\t1"]
 
 
+
+def test_compare_metadata():
+    rows, diffs = ecotaxa.compare_metadata({"sample_lat": "f", "sample_time": "t"},
+                                           {"a": {"sample_lat": "f", "sample_time": "t"},
+                                            "b": {"sample_lat": "t", "sample_long": "f"}})
+    assert diffs == {"a": 0, "b": 3}, diffs
+    assert [r["Column"] for r in rows] == ["sample_lat", "sample_long", "sample_time"]
+    assert rows[0] == {"Column": "sample_lat", "Here": "[f]", "a": "[f]", "b": "[t]"}
+    h = {"columns": ["object_id", "object_lat", "sample_id", "sample_qc_flag", "sample_salinity_pss"],
+         "types": ["[t]", "[f]", "[t]", "[f]", "[f]"]}
+    assert ecotaxa.metadata_types(h) == {"object_lat": "f", "sample_salinity_pss": "f"}
+
 if __name__ == "__main__":
+    test_compare_metadata()
     test_add_blobs()
     test_add_columns()
     test_split_title()
