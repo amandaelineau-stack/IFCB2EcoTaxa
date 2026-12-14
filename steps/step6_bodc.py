@@ -105,4 +105,5 @@ def bodc_panel():
               on_click=start_bodc, args=(n, names, include_bad))
 
 
-bodc_panel()
+with st.container(key="job_panel_bodc"):  # app.py: not greyed out at each 5-s refresh
+    bodc_panel()

@@ -65,6 +65,67 @@ def add_blobs(zip_path, root):
     return added
 
 
+# The columns SeaSTAR (ifcb_to_ecotaxa/job.py) puts in the header just before img_file_name / img_rank, in its order
+SEASTAR_BEFORE_IMG = ("sample_ship", "sample_cruise", "sample_project", "sample_stationid", "sample_ctdcast",
+                      "sample_barcode", "sample_comment", "sample_samplinggear", "sample_initial_col_vol_m3",
+                      "sample_concentrated_sample_volume", "sample_dilution_factor", "sample_operator",
+                      "sample_dilution_method", "sample_fixative", "sample_sieve_min_um", "sample_sieve_max_um",
+                      "process_min_thresh", "process_max_thresh", "process_pixel_um", "sample_depth_min",
+                      "sample_depth_max", "sample_meta_qc_by")
+
+
+def _read_tsv(path):
+    with open(path, encoding="utf-8", newline="") as f:
+        return list(csv.reader(f, delimiter="\t"))
+
+
+def _write_tsv(path, rows):
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        csv.writer(f, delimiter="\t", lineterminator="\n").writerows(rows)
+
+
+def add_image_columns(table_path, bound=()):
+    """img_file_name / img_rank put back in a table SeaSTAR made with --tableonly, where SeaSTAR puts them in a zip
+    (Amanda, 2026-12-14: the tables without images have the structure of the tables of the zips). `bound`: the
+    columns of --bindcol, which come after img_ even when they have a name of SEASTAR_BEFORE_IMG (sample_depth_min)."""
+    header, types, *body = _read_tsv(table_path)
+    at = max(header.index(c) for c in SEASTAR_BEFORE_IMG if c in header and c not in bound) + 1
+    id_col = header.index("object_id")
+    _write_tsv(table_path, [header[:at] + ["img_file_name", "img_rank"] + header[at:],
+                            types[:at] + ["[t]", "[f]"] + types[at:]]
+               + [r[:at] + [r[id_col] + ".png", "0"] + r[at:] for r in body])
+
+
+def table_into_zip(table_path, zip_path, new_zip):
+    """A zip of the bin made earlier gets the new table (Amanda, 2026-12-14: no wrong table left in a zip): the blob
+    rows the zip had are added to the table (img_rank 1, as add_blobs), the table is written back to `table_path`, so
+    that the table without images and the table of the zip are the same, and `new_zip` = that table + the images it
+    names (images of objects no longer in the table are left out). Returns the number of images the zip lacks."""
+    header, types, *body = _read_tsv(table_path)
+    name_col, rank_col, id_col = (header.index(c) for c in ("img_file_name", "img_rank", "object_id"))
+    with zipfile.ZipFile(zip_path) as src:
+        tsv = next(n for n in src.namelist() if n.endswith(".tsv"))
+        folder = os.path.dirname(tsv)
+        files = {n[len(folder) + 1 if folder else 0:]: n for n in src.namelist() if n != tsv}
+        rows = [header, types]
+        for r in body:
+            rows.append(r)
+            blob = r[id_col] + "_blob.png"
+            if r[rank_col] in ("0", "0.0") and blob in files:
+                b = list(r)
+                b[name_col], b[rank_col] = blob, "1"
+                rows.append(b)
+        _write_tsv(table_path, rows)
+        names = [r[name_col] for r in rows[2:]]
+        with zipfile.ZipFile(new_zip, "w", zipfile.ZIP_DEFLATED) as dst:
+            with open(table_path, "rb") as f:
+                dst.writestr(tsv, f.read())
+            for n in names:
+                if n in files:
+                    dst.writestr(src.getinfo(files[n]), src.read(files[n]))
+    return sum(n not in files for n in names)
+
+
 NO_BLOB_COLUMN = "sample_rois_without_blob"
 
 

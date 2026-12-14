@@ -100,7 +100,8 @@ def features_panel():
 
 
 if WHOI_VERSION:
-    features_panel()
+    with st.container(key="job_panel_features"):  # app.py: not greyed out at each 5-s refresh
+        features_panel()
 
 st.subheader("Images and their blobs")
 st.caption("The blob is the outline WHOI ifcb-features found in the image: the features are measured on it. Check that "

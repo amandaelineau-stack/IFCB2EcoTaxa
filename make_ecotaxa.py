@@ -13,7 +13,9 @@ D20260729) are made, even if they have their zip: the new zip replaces the old o
 The bad bins of the raw data QC (sample_qc_flag 4 in 02_raw_qc/bins_flags.csv) are left out, unless --include-bad.
 With --tables-only, only the EcoTaxa table of each bin, without images and blobs (much faster), in
 06_ecotaxa_tsv_images/tables/ecotaxa_<cruise name>_<bin>.tsv: to update the metadata and QC columns of objects already in
-EcoTaxa (an import of tables only updates the objects it finds by object_id). The zips are not touched.
+EcoTaxa (an import of tables only updates the objects it finds by object_id). Same columns as the table of a zip
+(img_file_name and img_rank included); a zip already made for the bin gets this new table (its images kept, its blob rows
+too): no wrong table is left in a zip.
 Progress is written to log/ecotaxa_status.json (read by the app) and log/ecotaxa_<date>.log.
 """
 import argparse
@@ -123,6 +125,8 @@ def make_one(root, bin_name, raw_path, args, bindcols, stats=None):
         if run.returncode != 0 or not os.path.isfile(new):
             last = (run.stderr.strip().splitlines() or run.stdout.strip().splitlines() or ["no message"])[-1]
             raise RuntimeError(f"SeaSTAR failed: {last}")
+        if args.tables_only:  # the structure of the table of a zip (Amanda): img_ columns back, before what follows
+            ecotaxa.add_image_columns(new, bound={b.split(":")[-1] for b in bindcols})
         # QC columns empty for now (the checks of each trigger and of each image are to come); the versions that made
         # the table; the process_ columns in the order of ecotaxa.PROCESS_ORDER (Amanda, 2026-12-14). One call: the
         # zip is rewritten once.
@@ -139,17 +143,28 @@ def make_one(root, bin_name, raw_path, args, bindcols, stats=None):
                             after={ecotaxa.NO_BLOB_COLUMN: "sample_roi_count"}, drop=("acq_operator",),
                             rename=ecotaxa.acq_to_sample, order=ecotaxa.PROCESS_ORDER, convert=ecotaxa.CONVERT)
         blobs = ecotaxa.add_blobs(new, root) if args.blobs and not args.tables_only else 0
-        shutil.copyfile(new, out + ".part")  # never half a zip under its real name (copy: tmp and out may be on two drives)
-        for i in range(5):  # Windows refuses the rename while another program (antivirus, sync) reads the file
-            try:
-                os.replace(out + ".part", out)
-                break
-            except PermissionError:
-                if i == 4:
-                    raise
-                time.sleep(2 * (i + 1))
+        old_zip, in_zip = zip_path(root, bin_name), ""
+        if args.tables_only and os.path.isfile(old_zip):  # the zip gets the new table too: no wrong table left (Amanda)
+            updated = os.path.join(tmp, "updated.zip")
+            missing = ecotaxa.table_into_zip(new, old_zip, updated)  # also adds the blob rows of the zip to the table
+            put(updated, old_zip)
+            in_zip = ", table of the zip replaced" + (f" ({missing} images missing in the zip)" if missing else "")
+        put(new, out)
     return (f"{len(errors)} missing values, {no_blob} ROI{'s' if no_blob != 1 else ''} without blob left out"
-            + (f", {blobs} blobs" if blobs else ""))
+            + (f", {blobs} blobs" if blobs else "") + in_zip)
+
+
+def put(new, out):
+    """`new` copied to `out`, never half a file under its real name (copy: tmp and out may be on two drives)."""
+    shutil.copyfile(new, out + ".part")
+    for i in range(5):  # Windows refuses the rename while another program (antivirus, sync) reads the file
+        try:
+            os.replace(out + ".part", out)
+            break
+        except PermissionError:
+            if i == 4:
+                raise
+            time.sleep(2 * (i + 1))
 
 
 def main():

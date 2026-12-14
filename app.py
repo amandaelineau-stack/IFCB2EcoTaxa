@@ -21,6 +21,9 @@ st.html("""<style>
 [data-testid="stTab"][aria-selected="true"] {background: #ffffff; border-color: #9aa5b5;}
 [data-testid="stTab"][aria-selected="true"] p {font-weight: 600;}
 [data-testid="stTab"] .react-aria-SelectionIndicator {display: none;}
+/* progress panels of the background jobs refresh every 5 s: greyed out during each refresh (long on a network drive)
+   they looked inactive, Stop button included (Amanda, 2026-12-14) */
+[class*="st-key-job_panel_"] [data-stale="true"] {opacity: 1 !important; transition: none !important;}
 /* Running indicator (top right): a turning ring instead of Streamlit's little sportsman (Amanda, 2026-12-14) */
 [data-testid="stStatusWidgetRunningManIcon"], [data-testid="stStatusWidgetNewYearsIcon"] {display: none;}
 [data-testid="stStatusWidgetRunningIcon"]::before {content: ""; display: block; width: 1.1rem; height: 1.1rem;

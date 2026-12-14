@@ -116,7 +116,33 @@ def test_compare_metadata():
          "types": ["[t]", "[f]", "[t]", "[f]", "[f]"]}
     assert ecotaxa.metadata_types(h) == {"object_lat": "f", "sample_salinity_pss": "f"}
 
+def test_tables_only_and_zip():
+    tmp = tempfile.mkdtemp()
+    table = os.path.join(tmp, "t.tsv")
+    with open(table, "w", encoding="utf-8", newline="") as f:  # as SeaSTAR --tableonly; sample_depth_min bound
+        f.write("object_id\tsample_meta_qc_by\tsample_depth_min\tobject_area\n[t]\t[t]\t[f]\t[f]\n"
+                "B_1\tA B\t5\t10\nB_2\tA B\t5\t20\n")
+    ecotaxa.add_image_columns(table, bound={"sample_depth_min"})
+    rows = list(csv.reader(open(table, encoding="utf-8"), delimiter="\t"))
+    assert rows[0] == ["object_id", "sample_meta_qc_by", "img_file_name", "img_rank", "sample_depth_min", "object_area"]
+    assert rows[1][2:4] == ["[t]", "[f]"] and rows[2][2:4] == ["B_1.png", "0"]
+    old = os.path.join(tmp, "old.zip")  # a zip made earlier: B_1 with its blob, B_3 dropped since
+    with zipfile.ZipFile(old, "w") as z:
+        z.writestr("p_B_part1/ecotaxa_B.tsv", "old table")
+        for n in ("B_1.png", "B_1_blob.png", "B_2.png", "B_3.png"):
+            z.writestr("p_B_part1/" + n, n)
+    new = os.path.join(tmp, "new.zip")
+    assert ecotaxa.table_into_zip(table, old, new) == 0
+    with zipfile.ZipFile(new) as z:
+        assert sorted(z.namelist()) == ["p_B_part1/B_1.png", "p_B_part1/B_1_blob.png", "p_B_part1/B_2.png",
+                                        "p_B_part1/ecotaxa_B.tsv"]
+        assert z.read("p_B_part1/ecotaxa_B.tsv").decode() == open(table, encoding="utf-8").read()  # same table
+    rows = list(csv.reader(open(table, encoding="utf-8"), delimiter="\t"))
+    assert [r[2:4] for r in rows[2:]] == [["B_1.png", "0"], ["B_1_blob.png", "1"], ["B_2.png", "0"]]
+
+
 if __name__ == "__main__":
+    test_tables_only_and_zip()
     test_compare_metadata()
     test_add_blobs()
     test_add_columns()

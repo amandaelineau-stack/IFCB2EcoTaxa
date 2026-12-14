@@ -96,7 +96,7 @@ def ecotaxa_panel():
         common.rescan()
         st.rerun()
     if status and status["finished"] and status["total"]:
-        what = (f"EcoTaxa tables without images, in `{make_ecotaxa.TABLE_DIR.replace(os.sep, "/")}/`" if status.get("tables_only")
+        what = (f"EcoTaxa tables without images, in `{make_ecotaxa.TABLE_DIR.replace(os.sep, "/")}/` and in the zips already made" if status.get("tables_only")
                 else f"EcoTaxa zips, in `{make_ecotaxa.ZIP_DIR.replace(os.sep, "/")}/`")
         msg = (f"**Last run: {status['done'] - len(status['errors'])} / {status['total']} {what}, made (or made again, "
                f"replacing the old ones)**, started {status['started'].replace('T', ' ')}, finished "
@@ -113,8 +113,9 @@ def ecotaxa_panel():
     tables_only = st.radio("What to make", ["Zips with the images and their table", "Tables only, without images"],
                            key=f"tables_only_{folder}", horizontal=True, index=int(bool(status and status.get("tables_only"))),
                            help=f"Zips: the images and their EcoTaxa table, in `{make_ecotaxa.ZIP_DIR}/`. Tables only: one "
-                                f"`ecotaxa_<cruise>_<bin>.tsv` per bin in `{make_ecotaxa.TABLE_DIR}/`, much faster; the zips "
-                                "are not touched. Either can be imported into EcoTaxa as new objects or as an update of "
+                                f"`ecotaxa_<cruise>_<bin>.tsv` per bin in `{make_ecotaxa.TABLE_DIR}/`, much faster, with the "
+                                "columns of the table of a zip; a zip already made gets the same new table (its images "
+                                "are kept). Either can be imported into EcoTaxa as new objects or as an update of "
                                 "the objects already there (found by their object_id).").startswith("Tables")
     kind = "table" if tables_only else "zip"
     todo, without, done = make_ecotaxa.plan(str(folder), tables_only)
@@ -151,7 +152,8 @@ def ecotaxa_panel():
                     n, names, include_bad))
 
 
-ecotaxa_panel()
+with st.container(key="job_panel_ecotaxa"):  # app.py: not greyed out at each 5-s refresh
+    ecotaxa_panel()
 
 
 def start_upload(root, ecotaxa_id, update, n):
@@ -348,5 +350,6 @@ def upload_panel():
         st.rerun()  # the whole page, so the panel refreshes itself every 5 s
 
 
-upload_panel()
+with st.container(key="job_panel_upload"):
+    upload_panel()
 st.page_link(common.STEP_PAGES[6], label="Next: 6 · BODC export", icon="➡️")

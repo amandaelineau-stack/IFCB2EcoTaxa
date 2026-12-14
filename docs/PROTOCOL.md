@@ -540,7 +540,9 @@ The operator, project, ship and cruise come from step 1 (`project.json`); `--ope
 
 - Without `--blobs`, the zips have no blobs.
 - `--tables-only` (in the app: *Tables only, without images*): only the EcoTaxa table of each bin, without images
-  (much faster), in `06_ecotaxa_tsv_images/tables/ecotaxa_<cruise>_<bin>.tsv`; the zips are not touched. Imported in
+  (much faster), in `06_ecotaxa_tsv_images/tables/ecotaxa_<cruise>_<bin>.tsv`, with the columns of the table of a zip
+  (`img_file_name`, `img_rank` included, at the same place). A zip already made for the bin gets the same new table
+  (its images and blob rows are kept; images of objects no longer in the table leave the zip): no wrong table is left. Imported in
   EcoTaxa as an update, a table changes the metadata and QC columns of the objects already there (found by their
   `object_id`): for a corrected spreadsheet or a new QC, without uploading the images again.
 - Skips the bins that already have their zip; a failed bin leaves no zip. The bad bins of step 2 (`sample_qc_flag` 4 in `02_raw_qc/bins_flags.csv`: incomplete run, images lost) are left out, unless `--include-bad` (in the app: the box *Include the bad bins*, unchecked by default). Each feature file is checked first (a
