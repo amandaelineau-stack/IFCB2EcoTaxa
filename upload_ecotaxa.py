@@ -2,6 +2,9 @@
 by the app.
 
     python upload_ecotaxa.py <project folder> --ecotaxa-id N [--update] [--bins BIN_OR_DAY ...]
+    python upload_ecotaxa.py <project folder> --parts [--update] [--bins BIN_OR_DAY ...]
+--parts: each bin goes to its part of a split project, as listed in log/ecotaxa_parts.json (written by step 5 when it
+creates the parts; a bin not listed, added later, goes to the part of its time, or the last one).
 
 Log in first (EcoTaxa statistics page of the app): the token of that page is used, so each person imports with
 their own EcoTaxa account, which must be allowed to annotate or manage the EcoTaxa project.
@@ -32,6 +35,27 @@ def plan(zips, in_ecotaxa, update=False):
     return new, (old if update else []), ([] if update else [z for z, _ in old])
 
 
+PARTS_JSON = os.path.join("log", "ecotaxa_parts.json")
+
+
+def read_parts(root):
+    """[{projid, title, bins}] of log/ecotaxa_parts.json, or [] (no split project created by step 5)."""
+    import json
+    try:
+        with open(os.path.join(root, PARTS_JSON), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return []
+
+
+def part_of(bin_name, parts):
+    """The EcoTaxa project of a bin: its part, else the first part that ends after it (bins in time order), else the last."""
+    for p in parts:
+        if bin_name in p["bins"]:
+            return p["projid"]
+    return next((p["projid"] for p in parts if p["bins"] and max(p["bins"]) >= bin_name), parts[-1]["projid"])
+
+
 def wait_job(token, job_id, every=5):
     """The final state of an import job: F finished, E error, A EcoTaxa asks a question (answer it on the site)."""
     while True:
@@ -44,7 +68,9 @@ def wait_job(token, job_id, every=5):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("project")
-    parser.add_argument("--ecotaxa-id", type=int, required=True, help="number of the EcoTaxa project")
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--ecotaxa-id", type=int, help="number of the EcoTaxa project")
+    target.add_argument("--parts", action="store_true", help=f"the parts of a split project listed in {PARTS_JSON}")
     parser.add_argument("--update", action="store_true",
                         help="also import again the bins already in EcoTaxa, to overwrite their metadata (not their annotations nor their images)")
     parser.add_argument("--bins", nargs="+", metavar="BIN_OR_DAY", help="only these bins (names, or days DYYYYMMDD)")
@@ -53,7 +79,11 @@ def main():
     token = ecotaxa_api.read_token()
     if not token:
         sys.exit("Not logged in to EcoTaxa: log in on the EcoTaxa statistics page of the app first.")
-    title = ecotaxa_api.project(token, args.ecotaxa_id)["title"]
+    split = read_parts(root) if args.parts else []
+    if args.parts and not split:
+        sys.exit(f"No {PARTS_JSON}: create the EcoTaxa projects in step 5 of the app first.")
+    first = split[0]["projid"] if split else args.ecotaxa_id
+    title = ecotaxa_api.project(token, first)["title"]
 
     zip_dir = os.path.join(root, project.ZIP_DIR)
     zips = {}
@@ -67,14 +97,15 @@ def main():
             sys.exit("Not a complete bin or day of 01_raw/: " + "; ".join(unknown))
         zips = {b: z for b, z in zips.items() if b in set(chosen)}
     group = ecotaxa_api.split_title(title)[0]
-    parts = {p["projid"] for p in ecotaxa_api.projects(token) if p["group"] == group} | {args.ecotaxa_id}
+    parts = {p["projid"] for p in ecotaxa_api.projects(token) if p["group"] == group} | {p["projid"] for p in split} | {first}
     in_ecotaxa = {s["orig_id"]: projid for projid in sorted(parts) for s in ecotaxa_api.samples(token, projid)}
     new, updates, skipped = plan(zips, in_ecotaxa, args.update)
-    todo = [(z, args.ecotaxa_id, False) for z in new] + [(z, projid, True) for z, projid in updates]
+    bin_of = {z: b for b, z in zips.items()}
+    todo = [(z, part_of(bin_of[z], split) if split else first, False) for z in new] + [(z, projid, True) for z, projid in updates]
 
     log_dir = os.path.join(root, "log")
     os.makedirs(log_dir, exist_ok=True)
-    status = {"pid": os.getpid(), "started": datetime.now().isoformat(timespec="seconds"), "ecotaxa_id": args.ecotaxa_id,
+    status = {"pid": os.getpid(), "started": datetime.now().isoformat(timespec="seconds"), "ecotaxa_id": ", ".join(str(p["projid"]) for p in split) if split else first,
               "title": title, "update": args.update, "skipped": len(skipped), "total": len(todo), "done": 0,
               "errors": [], "finished": None}
     status_path = os.path.join(log_dir, "ecotaxa_upload_status.json")
@@ -86,7 +117,7 @@ def main():
         print(text, flush=True)
 
     project.write_status(status_path, status)
-    say(f"EcoTaxa project {args.ecotaxa_id} ({title}; parts checked: {', '.join(map(str, sorted(parts)))}): {len(new)} new bin(s), {len(updates)} to update, "
+    say(f"EcoTaxa project {status['ecotaxa_id']} ({title}; parts checked: {', '.join(map(str, sorted(parts)))}): {len(new)} new bin(s), {len(updates)} to update, "
         f"{len(skipped)} already in EcoTaxa and left out")
     ok = 0
     for z, projid, update in todo:

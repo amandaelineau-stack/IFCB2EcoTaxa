@@ -33,6 +33,36 @@ def split_title(title):
     return title[:m.start()].strip(" _-–"), int(m.group(1) or m.group(2))
 
 
+# Objects per EcoTaxa project: above about a million, prediction and annotation get very slow on the EcoTaxa server
+# of 2026 (Amanda's rule for split projects); editable in step 5
+MAX_OBJECTS = 1_000_000
+
+
+def split_bins(objects, max_objects=MAX_OBJECTS):
+    """The bins of {bin: objects} in time order, cut into as few consecutive parts as possible, each of at most
+    max_objects objects (unless one bin alone has more) and of about the same size. A bin is never cut: one bin is one
+    EcoTaxa sample. Returns [[bin, ...], ...]."""
+    import math
+    bins = sorted(objects)
+    total = sum(objects.values())
+    n = max(1, math.ceil(total / max_objects))
+    while True:
+        parts, size, target = [[]], 0, total / n
+        for b in bins:
+            if parts[-1] and len(parts) < n and size + objects[b] / 2 > target * len(parts):
+                parts.append([])
+            parts[-1].append(b)
+            size += objects[b]
+        if n >= len(bins) or all(sum(objects[b] for b in p) <= max_objects or len(p) == 1 for p in parts):
+            return parts
+        n += 1
+
+
+def part_titles(base, n):
+    """Titles of the parts of a split project, read back by split_title: "IFCB PAP2025 1/3" ... (no number if n is 1)."""
+    return [base] if n == 1 else [f"{base} {i}/{n}" for i in range(1, n + 1)]
+
+
 class NotLoggedIn(Exception):
     """No token, or EcoTaxa refused it (expired): log in again."""
 

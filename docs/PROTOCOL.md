@@ -541,9 +541,15 @@ The operator, project, ship and cruise come from step 1 (`project.json`); `--ope
 - Prints one line per bin and the failed bins at the end; the same lines go to `log/ecotaxa_<YYYYMMDD-HHMMSS>.log`.
 - **Upload to EcoTaxa** (after the zips): log in first on the *EcoTaxa statistics* page (your own account, allowed
   to annotate or manage the EcoTaxa project), type the **EcoTaxa project number** (in the address of the project,
-  `…/prj/1234`): its title is shown. No project yet? **Create one** makes a private EcoTaxa project managed by you
-  (title = the IFCB project name), empty or with the settings and members of another project (not its images); your
-  account must be allowed to create projects. Only the bins that are not yet a sample of that project, or of another part of
+  `…/prj/1234`): its title is shown. No project yet? The app proposes the EcoTaxa projects to create: one, or
+  several parts when the zips hold more images than **Most images per EcoTaxa project** (1,000,000 by default: above
+  that, prediction and annotation get very slow on the EcoTaxa server). The bins are split in time order into parts of
+  about the same size, and a bin (one EcoTaxa sample) is never split over two projects. The titles are proposed
+  (`<research project> 1/3`, `2/3`…) and can be edited in the table; **Create the N EcoTaxa projects** makes them in one
+  go, private and managed by you, empty or with the settings and members of another project (not its images); your
+  account must be allowed to create projects. Their numbers and bins are kept in `log/ecotaxa_parts.json`: each zip
+  then goes to its part (a bin added later goes to the part of its time); **Use another EcoTaxa project** forgets
+  that list (kept as `.old`). Only the bins that are not yet a sample of that project, or of another part of
   it (a project split in parts, `… 1/4`, `… 2/4`, is checked as a whole), are imported, one zip after the other, in
   the background. **Overwrite the metadata (the annotations are not overwritten)** imports them again in update mode, into the part that
   holds them: their metadata (TSV columns) are replaced, their annotations (classification) are kept. EcoTaxa never replaces the
@@ -553,6 +559,7 @@ The operator, project, ship and cruise come from step 1 (`project.json`); `--ope
 
 ```bash
 python upload_ecotaxa.py Y:\ifcb_sn225_jc278_pap2025_continuous --ecotaxa-id 20685 [--update] [--bins BIN_OR_DAY ...]
+python upload_ecotaxa.py Y:\ifcb_sn225_jc278_pap2025_continuous --parts   # the parts created in the app (log/ecotaxa_parts.json)
 ```
 
 Uses the EcoTaxa login of the app (log in on the EcoTaxa statistics page first). Imports the zips of

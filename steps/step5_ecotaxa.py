@@ -151,14 +151,78 @@ ecotaxa_panel()
 
 
 def start_upload(root, ecotaxa_id, update, n):
+    """ecotaxa_id: one EcoTaxa project number, or None for the parts of log/ecotaxa_parts.json (--parts)."""
     (root / "log").mkdir(exist_ok=True)
-    cmd = [sys.executable, str(common.REPO / "upload_ecotaxa.py"), str(root), "--ecotaxa-id", str(ecotaxa_id)]
+    cmd = [sys.executable, str(common.REPO / "upload_ecotaxa.py"), str(root)] + (
+        ["--ecotaxa-id", str(ecotaxa_id)] if ecotaxa_id else ["--parts"])
     if update:
         cmd.append("--update")
     err = open(root / "log" / "ecotaxa_upload_errors_python.log", "a", encoding="utf-8")
     proc = subprocess.Popen(cmd, cwd=common.REPO, stdout=subprocess.DEVNULL, stderr=err, creationflags=common.NO_WINDOW)
-    common.mark_started(root, "ecotaxa_upload", proc, n, ecotaxa_id=ecotaxa_id, update=update, skipped=0)
-    (root / "log" / "ecotaxa_upload_project.txt").write_text(str(ecotaxa_id), encoding="utf-8")
+    common.mark_started(root, "ecotaxa_upload", proc, n, ecotaxa_id=ecotaxa_id or "parts", update=update, skipped=0)
+    if ecotaxa_id:
+        (root / "log" / "ecotaxa_upload_project.txt").write_text(str(ecotaxa_id), encoding="utf-8")
+
+
+def create_parts(root, token, rows, clone_of):
+    """One EcoTaxa project per row {title, bins}, listed in log/ecotaxa_parts.json; the ones created are kept even if
+    EcoTaxa refuses a later one. Returns the error, or None."""
+    import ecotaxa_api
+    import upload_ecotaxa
+    made, error = [], None
+    for r in rows:
+        try:
+            made.append({"projid": ecotaxa_api.create_project(token, r["title"], clone_of), **r})
+        except Exception as e:
+            error = (f"EcoTaxa refused to create {r['title']!r} (your account may not be allowed to create projects): {e}"
+                     + (f". The {len(made)} project(s) created before are kept." if made else ""))
+            break
+    if made:
+        (root / "log").mkdir(exist_ok=True)
+        (root / upload_ecotaxa.PARTS_JSON).write_text(json.dumps(made, indent=1), encoding="utf-8")
+    return error
+
+
+def parts_proposal(root, token, zips):
+    """Proposes the EcoTaxa projects for these zips, split below a number of objects (a bin is never cut), with titles
+    to edit, and creates them in one go."""
+    import ecotaxa_api
+    stats = project.load_stats(str(root))
+    bins = sorted({m.group() for z in zips if (m := project.BIN_RE.search(z))})
+    objects = {b: int(float(stats.get(b, {}).get("rois") or 0)) for b in bins}
+    unknown = sum(1 for b in bins if not objects[b])
+    c1, c2 = st.columns(2)
+    base = c1.text_input("Title (the part number is added when split)",
+                         project.project_info(str(root)).get("project_name") or root.name, key=f"etx_base_{root}")
+    most = c2.number_input("Most images per EcoTaxa project", 10_000, None, ecotaxa_api.MAX_OBJECTS, 100_000,
+                           key=f"etx_max_{root}", help="With more images, prediction and annotation get very slow on the "
+                           "EcoTaxa server: the bins are split, in time order, into parts below this number. A bin (one "
+                           "EcoTaxa sample) is never split over two projects.")
+    split = ecotaxa_api.split_bins(objects, int(most))
+    titles = ecotaxa_api.part_titles(base.strip() or root.name, len(split))
+    many = len(split) > 1
+    st.markdown(f"{len(bins)} bins, about {sum(objects.values()):,} images → **{len(split)} EcoTaxa project"
+                f"{'s' if many else ''}**" + (f" (number of images unknown for {unknown} bins: open step 2 first)" if unknown else ""))
+    with st.form(f"etx_parts_{root}", border=False):
+        got = st.data_editor(
+            pd.DataFrame([{"Title": t, "Bins": len(p), "From": p[0], "To": p[-1], "Images": sum(objects[b] for b in p)}
+                          for t, p in zip(titles, split)]),
+            hide_index=True, width="stretch", disabled=["Bins", "From", "To", "Images"],
+            column_config={"Title": st.column_config.TextColumn(help="Click to change it")},
+            key=f"etx_parts_table_{root}_{len(split)}_{base}")
+        clone_of = st.number_input("Copy the settings and members of EcoTaxa project (optional)", min_value=1, value=None,
+                                   step=1, help="Its free columns, classification settings and the people who can see or "
+                                   "annotate it; not its images. Leave empty for empty projects.")
+        if st.form_submit_button(f"Create the {len(split)} EcoTaxa project{'s' if many else ''}", type="primary"):
+            names = [str(t).strip() for t in got["Title"]]
+            if not all(names) or len(set(names)) < len(names):
+                st.error("Each project needs a title of its own.")
+                return
+            with st.spinner("Creating the projects in EcoTaxa…"):
+                error = create_parts(root, token, [{"title": n, "bins": p} for n, p in zip(names, split)], clone_of)
+            if error:
+                st.session_state["etx_parts_error"] = error
+            st.rerun()
 
 
 st.subheader("Upload to EcoTaxa")
@@ -208,29 +272,43 @@ def upload_panel():
         st.info("Log in to EcoTaxa first, on the EcoTaxa statistics page (each person uses their own account).")
         st.page_link("steps/ecotaxa_api.py", label="Go to EcoTaxa statistics to log in", icon="🌐")
         return
+    import upload_ecotaxa
+    if st.session_state.get("etx_parts_error"):
+        st.error(st.session_state.pop("etx_parts_error"))
+    update_help = ("Imports again, in update mode, the bins already in EcoTaxa (into the project or part that holds them): "
+                   "their metadata (TSV columns) are replaced, their annotations (classification) are kept. EcoTaxa does "
+                   "NOT replace images this way: to replace images, delete those samples in EcoTaxa first, then upload "
+                   "without this box.")
+    parts = upload_ecotaxa.read_parts(folder)
+    if parts:
+        st.markdown("**EcoTaxa projects created here for this research project** (a bin added later goes to the part "
+                    "of its time):")
+        st.dataframe(pd.DataFrame([{"EcoTaxa number": p["projid"], "Title": p["title"], "Bins": len(p["bins"]),
+                                    "From": p["bins"][0], "To": p["bins"][-1]} for p in parts]),
+                     hide_index=True, width="stretch",
+                     column_config={"EcoTaxa number": st.column_config.NumberColumn(format="%d")})
+        update = st.checkbox("Overwrite the metadata (the annotations are not overwritten)", key=f"etx_upd_{folder}",
+                             help=update_help)
+        st.markdown(f"**{len(zips)} zip(s)** in `{make_ecotaxa.ZIP_DIR}/`, each into its project: "
+                    + ("all are sent; for those already in EcoTaxa, the metadata are overwritten, not the annotations." if update
+                       else "only the bins not yet in EcoTaxa are imported."))
+        c1, c2 = st.columns([1, 2])
+        if c1.button("Upload to EcoTaxa", type="primary"):
+            start_upload(folder, None, update, len(zips))
+            st.rerun()  # the whole page, so the panel refreshes itself every 5 s
+        if c2.button("Use another EcoTaxa project", help=f"Forgets this list ({upload_ecotaxa.PARTS_JSON}, kept as .old); "
+                     "the EcoTaxa projects themselves are not touched."):
+            os.replace(folder / upload_ecotaxa.PARTS_JSON, folder / (upload_ecotaxa.PARTS_JSON + ".old"))
+            st.rerun()
+        return
     try:
         last = int((folder / "log" / "ecotaxa_upload_project.txt").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         last = None
     ecotaxa_id = st.number_input("EcoTaxa project number", min_value=1, value=last, step=1, key=f"etx_id_{folder}",
                                  help="The number in the address of the project on the EcoTaxa site (…/prj/1234)")
-    with st.expander("No EcoTaxa project yet? Create one", expanded=not ecotaxa_id):
-        with st.form(f"etx_create_{folder}", border=False):
-            title = st.text_input("Title of the new EcoTaxa project", folder.name)
-            clone_of = st.number_input("Copy the settings and members of EcoTaxa project (optional)", min_value=1,
-                                       value=None, step=1, help="Its free columns, classification settings and the people "
-                                       "who can see or annotate it; not its images. Leave empty for an empty project.")
-            if st.form_submit_button("Create the EcoTaxa project"):
-                try:
-                    with st.spinner("Creating the project in EcoTaxa…"):
-                        new = ecotaxa_api.create_project(token, title.strip(), clone_of)
-                except Exception as e:
-                    st.error(f"EcoTaxa refused (your account may not be allowed to create projects): {e}")
-                else:
-                    (folder / "log").mkdir(exist_ok=True)
-                    (folder / "log" / "ecotaxa_upload_project.txt").write_text(str(new), encoding="utf-8")
-                    st.session_state.pop(f"etx_id_{folder}", None)  # the field then shows the new number
-                    st.rerun()
+    with st.expander("No EcoTaxa project yet? Create it here, split into parts if it is large", expanded=not ecotaxa_id):
+        parts_proposal(folder, token, zips)
     if not ecotaxa_id:
         return
     try:
@@ -244,10 +322,7 @@ def upload_panel():
         return
     st.markdown(f"EcoTaxa project **{ecotaxa_id} · {info['title']}** · {int(info.get('objcount') or 0):,} objects now")
     update = st.checkbox("Overwrite the metadata (the annotations are not overwritten)", key=f"etx_upd_{folder}",
-                         help="Imports again, in update mode, the bins already in the EcoTaxa project (into the part that holds them): their metadata "
-                              "(TSV columns) are replaced, their annotations (classification) are kept. EcoTaxa does NOT replace "
-                              "images this way: to replace images, delete those samples in EcoTaxa first, then upload "
-                              "without this box.")
+                         help=update_help)
     st.markdown(f"**{len(zips)} zip(s)** in `{make_ecotaxa.ZIP_DIR}/`: "
                 + ("all are sent; for those already in EcoTaxa, the metadata are overwritten, not the annotations." if update else
                    "only the bins not yet in the EcoTaxa project are imported."))
