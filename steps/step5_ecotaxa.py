@@ -147,3 +147,94 @@ def ecotaxa_panel():
 
 
 ecotaxa_panel()
+
+
+def start_upload(root, ecotaxa_id, update, n):
+    (root / "log").mkdir(exist_ok=True)
+    cmd = [sys.executable, str(common.REPO / "upload_ecotaxa.py"), str(root), "--ecotaxa-id", str(ecotaxa_id)]
+    if update:
+        cmd.append("--update")
+    err = open(root / "log" / "ecotaxa_upload_errors_python.log", "a", encoding="utf-8")
+    proc = subprocess.Popen(cmd, cwd=common.REPO, stdout=subprocess.DEVNULL, stderr=err, creationflags=common.NO_WINDOW)
+    common.mark_started(root, "ecotaxa_upload", proc, n, ecotaxa_id=ecotaxa_id, update=update, skipped=0)
+    (root / "log" / "ecotaxa_upload_project.txt").write_text(str(ecotaxa_id), encoding="utf-8")
+
+
+st.subheader("Upload to EcoTaxa")
+st.caption("Imports the zips into an EcoTaxa project, one bin after the other, with your EcoTaxa account (it must be "
+           "allowed to annotate or manage that project). Bins already in the EcoTaxa project, or in another part of it "
+           "(a project split in parts, \"… 1/4\", \"… 2/4\", is checked as a whole), are left out.")
+upload_status = common.extraction_status(folder, "ecotaxa_upload")
+
+
+@st.fragment(run_every=5 if upload_status and upload_status["running"] else None)
+def upload_panel():
+    import ecotaxa_api
+    status = common.extraction_status(folder, "ecotaxa_upload")
+    if status and status["running"]:
+        done, total = status["done"], status["total"]
+        from datetime import datetime
+        elapsed = (datetime.now() - datetime.fromisoformat(status["started"])).total_seconds()
+        st.progress(done / total if total else 0.0,
+                    text=f"Importing into EcoTaxa project {status['ecotaxa_id']}: {done} / {total} bins · "
+                         f"{project.time_left(done, total, elapsed) if done else 'starting (listing the samples already in EcoTaxa)'}")
+        if status["errors"]:
+            st.warning(f"{len(status['errors'])} bin(s) failed so far, see the list when it ends.")
+        st.caption("You can close this tab: it goes on as long as this computer stays on and awake.")
+        st.button("Stop", key="stop_upload", on_click=common.stop_extraction, args=(status["pid"],))
+        return
+    if status and status["finished"]:
+        msg = (f"Last upload to EcoTaxa project {status['ecotaxa_id']}: {status['done'] - len(status['errors'])} bin(s) "
+               f"{'imported or updated' if status.get('update') else 'imported'}, {status.get('skipped', 0)} already there, "
+               f"finished {status['finished'].replace('T', ' ')}")
+        if status["errors"]:
+            st.warning(msg + f", {len(status['errors'])} failed:")
+            st.code("\n".join(status["errors"]), language=None)
+        else:
+            st.success(msg + ". The log is in `log/ecotaxa_upload_<date>.log`.")
+    elif status:
+        st.warning(f"The last upload stopped before the end ({status['done']} / {status['total']} bins). "
+                   "Run it again: the bins already in EcoTaxa are left out.")
+
+    zips = [f for f in os.listdir(folder / make_ecotaxa.ZIP_DIR) if f.endswith(".zip")] if (folder / make_ecotaxa.ZIP_DIR).is_dir() else []
+    if not zips:
+        st.info("No zip yet: package the images and data above first.")
+        return
+    token = ecotaxa_api.read_token()
+    if not token:
+        st.info("Log in to EcoTaxa first, on the EcoTaxa statistics page (each person uses their own account).")
+        st.page_link("steps/ecotaxa_api.py", label="Go to EcoTaxa statistics to log in", icon="🌐")
+        return
+    try:
+        last = int((folder / "log" / "ecotaxa_upload_project.txt").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        last = None
+    ecotaxa_id = st.number_input("EcoTaxa project number", min_value=1, value=last, step=1, key=f"etx_id_{folder}",
+                                 help="The number in the address of the project on the EcoTaxa site (…/prj/1234)")
+    if not ecotaxa_id:
+        return
+    try:
+        with st.spinner("Asking EcoTaxa for this project…"):
+            info = ecotaxa_api.project(token, int(ecotaxa_id))
+    except ecotaxa_api.NotLoggedIn:
+        st.warning("EcoTaxa refused your login (expired?): log in again on the EcoTaxa statistics page.")
+        return
+    except Exception as e:
+        st.error(f"EcoTaxa project {ecotaxa_id} not found, or your account cannot see it ({e}).")
+        return
+    st.markdown(f"EcoTaxa project **{ecotaxa_id} · {info['title']}** · {info.get('objcount') or 0} objects now")
+    update = st.checkbox("Overwrite the bins already in EcoTaxa (tables changed)", key=f"etx_upd_{folder}",
+                         help="Imports again, in update mode, the bins already in the EcoTaxa project (into the part that holds them): their values "
+                              "(TSV columns) are replaced, their classification is kept. EcoTaxa does NOT replace "
+                              "images this way: to replace images, delete those samples in EcoTaxa first, then upload "
+                              "without this box.")
+    st.markdown(f"**{len(zips)} zip(s)** in `{make_ecotaxa.ZIP_DIR}/`: "
+                + ("all are sent; those already in EcoTaxa are updated." if update else
+                   "only the bins not yet in the EcoTaxa project are imported."))
+    if st.button("Upload to EcoTaxa", type="primary"):
+        start_upload(folder, int(ecotaxa_id), update, len(zips))
+        st.rerun()  # the whole page, so the panel refreshes itself every 5 s
+
+
+upload_panel()
+st.page_link(common.STEP_PAGES[6], label="Next: 6 · BODC export", icon="➡️")

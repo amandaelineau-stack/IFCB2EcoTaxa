@@ -1,4 +1,4 @@
-"""BODC: the iFDO metadata spreadsheet of a project and one reference file per bin (make_bodc.py, in the background)."""
+"""6 · BODC export, the last step of the pipeline: the iFDO metadata spreadsheet of a project and one reference file per bin (make_bodc.py, in the background)."""
 import os
 import subprocess
 import sys
@@ -10,7 +10,7 @@ import common
 import make_bodc
 import project
 
-st.header("BODC · iFDO submission")
+st.header("6 · BODC export")
 folder = common.current_project()
 root = str(folder)
 st.caption(f"For the British Oceanographic Data Centre, in `{make_bodc.BODC_DIR}/`: the iFDO spreadsheet (FAIR digital "

@@ -1,4 +1,4 @@
-"""Pieces shared by the pages of the Process group (steps 1 to 5): the project chosen, cached scans of the network
+"""Pieces shared by the pages of the Process group (steps 1 to 6): the project chosen, cached scans of the network
 drive, the background jobs and the progress of each step. The calculations are in project.py, metadata.py, qc.py."""
 import json
 import subprocess
@@ -14,8 +14,8 @@ REPO = Path(__file__).resolve().parent
 MINUTES_PER_BIN = 2  # measured: ~2 min for a bin of ~5000 ROIs on one core
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
 STEP_PAGES = {1: "steps/step1_project.py", 2: "steps/step2_raw_check.py", 3: "steps/step3_metadata.py",
-              4: "steps/step4_features.py", 5: "steps/step5_ecotaxa.py"}
-STEP_TITLES = {1: "1 · Project", 2: "2 · Raw data QC", 3: "3 · Sampling metadata and QC", 4: "4 · Blobs and features extraction", 5: "5 · EcoTaxa TSV and images"}
+              4: "steps/step4_features.py", 5: "steps/step5_ecotaxa.py", 6: "steps/step6_bodc.py"}
+STEP_TITLES = {1: "1 · Project", 2: "2 · Raw data QC", 3: "3 · Sampling metadata and QC", 4: "4 · Blobs and features extraction", 5: "5 · EcoTaxa TSV and images", 6: "6 · BODC export"}
 ICONS = {"done": "✅", "check": "⚠️", "todo": ":material/check_box_outline_blank:", "running": ":material/hourglass_top:"}
 
 
@@ -278,6 +278,21 @@ def _progress(folder):
         out[5] = ("check", f"{plural_bins(len(eco['errors']))} failed in the last run")
     else:
         out[5] = ("done", f"{n_zip} zip{'s' if n_zip != 1 else ''}")
+    # 6 · BODC export (last step of the pipeline since 2026-12-14, Amanda): a reference file per good bin, then the iFDO sheet
+    bodc_dir = Path(folder) / project.BODC
+    refs = {p.stem for p in (bodc_dir / "refs").glob("*.json")}
+    left = sum(1 for b in complete_bins(str(folder)) if b not in bad and b not in refs)
+    run = extraction_status(folder, "bodc")
+    if run and run.get("running"):
+        out[6] = ("running", f"running: {run['done']} / {plural_bins(run['total'])}")
+    elif left:
+        out[6] = ("todo", f"{plural_bins(left)} without a BODC reference file")
+    elif run and run.get("errors"):
+        out[6] = ("check", f"{plural_bins(len(run['errors']))} failed in the last run")
+    elif not any(bodc_dir.glob("bodc_ifdo_metadata_*.xlsx")):
+        out[6] = ("todo", "iFDO spreadsheet not written yet")
+    else:
+        out[6] = ("done", "reference files and iFDO spreadsheet written")
     return out
 
 
@@ -285,11 +300,12 @@ progress = st.cache_data(ttl=20, show_spinner=False)(_progress)
 
 
 def states(folder):
-    """progress(), plus a run started from step 4 or 5 in this session: shown at once (the cached progress can be
+    """progress(), plus a run started from step 4, 5 or 6 in this session: shown at once (the cached progress can be
     20 s old), and its end too, even when the page of the step is not open (its progress panel refreshes on its own,
     not the menu)."""
     out = dict(progress(folder))
-    for job, step, flag in (("features", 4, "extraction_started"), ("ecotaxa", 5, "ecotaxa_started")):
+    for job, step, flag in (("features", 4, "extraction_started"), ("ecotaxa", 5, "ecotaxa_started"),
+                            ("bodc", 6, "bodc_started")):
         if st.session_state.get(flag):
             run = extraction_status(folder, job)
             if run is None or not run.get("finished"):

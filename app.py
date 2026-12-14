@@ -21,6 +21,11 @@ st.html("""<style>
 [data-testid="stTab"][aria-selected="true"] {background: #ffffff; border-color: #9aa5b5;}
 [data-testid="stTab"][aria-selected="true"] p {font-weight: 600;}
 [data-testid="stTab"] .react-aria-SelectionIndicator {display: none;}
+/* Running indicator (top right): a turning ring instead of Streamlit's little sportsman (Amanda, 2026-12-14) */
+[data-testid="stStatusWidgetRunningManIcon"], [data-testid="stStatusWidgetNewYearsIcon"] {display: none;}
+[data-testid="stStatusWidgetRunningIcon"]::before {content: ""; display: block; width: 1.1rem; height: 1.1rem;
+  border: 2px solid #d5d9e0; border-top-color: #be5a1e; border-radius: 50%; animation: ifcb-spin .8s linear infinite;}
+@keyframes ifcb-spin {to {transform: rotate(360deg);}}
 </style>""")
 
 # A widget's value is forgotten when its page is left: kept here, as this file runs before every page.
@@ -38,7 +43,6 @@ steps = [st.Page(REPO / common.STEP_PAGES[n], title=title, default=n == 1,
          for n, title in common.STEP_TITLES.items()]
 st.navigation({
     "Status": [st.Page(REPO / "steps" / "status.py", title="Current status", icon="📋")],
-    "Process": steps + [st.Page(REPO / "compare.py", title="Compare EcoTaxa tables", icon="🔍")],
+    "Process": steps,
     "EcoTaxa API": [st.Page(REPO / "steps" / "ecotaxa_api.py", title="EcoTaxa statistics", icon="🌐")],
-    "BODC": [st.Page(REPO / "steps" / "bodc.py", title="iFDO submission", icon="🗂️")],
 }).run()

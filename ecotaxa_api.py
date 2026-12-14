@@ -1,5 +1,5 @@
-"""Read-only statistics of EcoTaxa projects through the EcoTaxa API (https://ecotaxa.obs-vlfr.fr/api/docs).
-No UI code here: used by the EcoTaxa API page of the app. Nothing is ever written to EcoTaxa.
+"""EcoTaxa API (https://ecotaxa.obs-vlfr.fr/api/docs): statistics of projects (EcoTaxa statistics page) and the
+import of the zips of step 5 (upload_ecotaxa.py). No UI code here. Only upload_file / start_import write to EcoTaxa.
 
 Each person logs in with their own EcoTaxa account: the password is only sent to EcoTaxa to get a token, never
 saved. The token is kept on this computer in the file the R client ecotaxarapi uses (Documents/.R/ecotaxa/token),
@@ -57,6 +57,53 @@ def _call(route, token=None, body=None, **params):
         if e.code in (401, 403) and route != "login":
             raise NotLoggedIn("EcoTaxa refused the token (expired?): log in again") from None
         raise
+
+
+def project(token, projid):
+    """One project (title, objcount...); NotLoggedIn or HTTPError 404 if this account cannot see it."""
+    return _call(f"projects/{projid}", token)
+
+
+def upload_file(token, path, folder="ifcb2ecotaxa"):
+    """Send a file to the account's file area on the EcoTaxa server (a zip is unpacked there); returns its server path."""
+    import uuid
+    boundary = uuid.uuid4().hex
+    name = os.path.basename(path)
+    with open(path, "rb") as f:
+        data = f.read()  # shortcut: whole zip in memory (a bin is a few MB); use the TUS chunked route if zips reach GBs
+    body = (f'--{boundary}\r\nContent-Disposition: form-data; name="path"\r\n\r\n{folder}/{name}\r\n'
+            f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\n'
+            f"Content-Type: application/zip\r\n\r\n").encode() + data + f"\r\n--{boundary}--\r\n".encode()
+    req = urllib.request.Request(f"{API}/user_files/", data=body, method="POST",
+                                 headers={"Content-Type": f"multipart/form-data; boundary={boundary}",
+                                          "Authorization": f"Bearer {token}"})
+    try:
+        with urllib.request.urlopen(req, timeout=600) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            raise NotLoggedIn("EcoTaxa refused the token (expired?): log in again") from None
+        raise
+
+
+def import_request(source_path, update=False):
+    """The body of /file_import: new objects only, or (update) new values for objects already in the project.
+    EcoTaxa never replaces the images of existing objects, even in update mode."""
+    return {"source_path": source_path, "taxo_mappings": {}, "skip_loaded_files": not update,
+            "skip_existing_objects": not update, "update_mode": "Yes" if update else ""}
+
+
+def start_import(token, projid, source_path, update=False):
+    """Start an import job; returns its id."""
+    r = _call(f"file_import/{projid}", token, body=import_request(source_path, update))
+    if r.get("errors"):
+        raise RuntimeError("; ".join(r["errors"]))
+    return r["job_id"]
+
+
+def job(token, job_id):
+    """state P pending, S starting, R running, A asking a question, E error, F finished; progress_pct, errors."""
+    return _call(f"jobs/{job_id}/", token)
 
 
 def login(username, password):

@@ -44,7 +44,7 @@ flowchart LR
 | 3 · Sampling metadata and QC | Turns the sample spreadsheet into `metadata_ecotaxa.csv`, with the shared EcoTaxa column names, lists the errors; map and environmental values against time and depth | ✅ | `make_metadata.py`, then `make_figures.py` |
 | 4 · Blobs and features extraction | Measures 30 morphological features of every image and saves its blob (WHOI MATLAB-compatible); images above their blobs | ✅ | `extract_features.py`, `show_blobs.py` |
 | 5 · EcoTaxa TSV and images | What is still to check, then one zip per bin with images, blobs, features, metadata and versions | ✅ | `make_ecotaxa.py` |
-| Compare | Compares the column names and types of the EcoTaxa tables of several projects | ✅ | Python one-liner |
+| 6 · BODC export | Reference file per bin (UUID, SHA-256 of its raw files) and the iFDO spreadsheet for the British Oceanographic Data Centre | ✅ | `make_bodc.py` |
 
 ### What each step writes and which step reads it
 
@@ -76,9 +76,8 @@ scripts use the same code and write the same files, so a project can be started 
 On the command line nobody looks at the column choices of step 3 before they are used: the script prints them, so
 read them, and read the checks it prints before step 5.
 
-In the app, the menu on the left has four groups: **Current status** (where one or several projects stand, with
-the date of each step and the steps done out of order), **Process** (steps 1 to 5 and Compare), **EcoTaxa API** and
-**BODC** (to come). The icon of each step tells where it stands: ✅ done, ⚠️ something to look at, ☐ to do, ⏳ running.
+In the app, the menu on the left has three groups: **Current status** (where one or several projects stand, with
+the date of each step and the steps done out of order), **Process** (steps 1 to 6) and **EcoTaxa API**. The icon of each step tells where it stands: ✅ done, ⚠️ something to look at, ☐ to do, ⏳ running.
 
 ---
 
@@ -112,7 +111,7 @@ ifcb_sn225_ce26008_ar7e/
 ├── 06_ecotaxa_tsv_images/                               step 5
 │   ├── zips/<name>_<bin>.zip                 the files to import into EcoTaxa
 │   └── tables/ecotaxa_<name>_<bin>.tsv       tables only (--tables-only)
-├── 07_bodc/                                  iFDO submission
+├── 07_bodc/                                  step 6: BODC export (iFDO)
 └── log/                                      what each run did (see section 7)
 ```
 
@@ -159,8 +158,8 @@ flowchart TD
     F -->|yes| F1["Correct the spreadsheet<br/>(typos in bin names, values…)"] --> E
     F -->|no| D["4 · Run the feature extraction<br/>(background, ~2 min per bin per core),<br/>look at the images and their blobs"]
     D --> I["5 · Before the tables: nothing left?<br/>Operator, project, ship, cruise,<br/>blobs box → Package images and data for EcoTaxa upload"]
-    I --> J["Compare: check the tables<br/>against the other cruises"]
-    J --> K([Import the zips into EcoTaxa])
+    I --> K([Import the zips into EcoTaxa])
+    I --> L["6 · BODC export: header of the project,<br/>reference files and iFDO spreadsheet"]
 ```
 
 One page per step, in the menu on the left (group **Process**). The project chosen in step 1 stays chosen on the
@@ -365,12 +364,9 @@ sequenceDiagram
 Each object of the EcoTaxa table has two rows when blobs are added: the image (`img_rank` 0) and its blob
 (`img_rank` 1), with the same `object_id` and the same values.
 
-### Compare EcoTaxa tables
+### Step 6 · BODC export
 
-Menu on the left, group Process → **Compare EcoTaxa tables** → folder of the projects (`Y:\`) → choose the projects →
-**Compare**. The text report lists, for each project, the number of tables and of different column sets, the
-columns not present in every project, and the columns whose type (`[f]`/`[t]`) differs. **Download the report**
-keeps it as a `.txt` file. Run it before importing a new cruise, to see whether its tables match the others.
+For the British Oceanographic Data Centre, in `07_bodc/`. Fill in and **Save the header** of the project (at least image-project, image-context and image-event; check the abstract), then **Write the BODC files**: a reference file `refs/<bin>.json` per bin (a UUID, kept when made again, and the SHA-256 of its `.adc`, `.hdr` and `.roi`) and `bodc_ifdo_metadata_<project>.xlsx`, one row per bin with the positions and depths of step 3. It runs in the background; every raw file is read in full, so count about the time of the raw data QC on a network drive.
 
 ---
 
@@ -531,6 +527,24 @@ python make_ecotaxa.py Y:\ifcb_sn225_jc278_pap2025new ^
   correcting one row of the spreadsheet: `make_metadata.py` (all the project, a few seconds), then
   `make_ecotaxa.py … --bins <that bin>`.
 - Prints one line per bin and the failed bins at the end; the same lines go to `log/ecotaxa_<date>.log`.
+- **Upload to EcoTaxa** (after the zips): log in first on the *EcoTaxa statistics* page (your own account, allowed
+  to annotate or manage the EcoTaxa project), type the **EcoTaxa project number** (in the address of the project,
+  `…/prj/1234`): its title is shown. Only the bins that are not yet a sample of that project, or of another part of
+  it (a project split in parts, `… 1/4`, `… 2/4`, is checked as a whole), are imported, one zip after the other, in
+  the background. **Overwrite the bins already in EcoTaxa** imports them again in update mode, into the part that
+  holds them: their values (TSV columns) are replaced and their classification kept. EcoTaxa never replaces the
+  images of existing objects: to replace images, delete those samples in EcoTaxa, then upload without the box.
+
+### Upload to EcoTaxa (step 5)
+
+```bash
+python upload_ecotaxa.py Y:\ifcb_sn225_jc278_pap2025_continuous --ecotaxa-id 20685 [--update] [--bins BIN_OR_DAY ...]
+```
+
+Uses the EcoTaxa login of the app (log in on the EcoTaxa statistics page first). Imports the zips of
+`06_ecotaxa_tsv_images/zips/` whose bin is not yet a sample of the EcoTaxa project or of another part of it;
+`--update` imports the others again in update mode (values replaced, classification kept, images NOT replaced).
+Progress in `log/ecotaxa_upload_status.json`, one line per bin in `log/ecotaxa_upload_<date>.log`.
 
 ### Blobs for zips made with SeaSTAR directly
 
@@ -545,13 +559,13 @@ not needed for its zips. For each image, the script takes its WHOI blob (the mas
 values, `img_file_name` `<id>_blob.png`, `img_rank` 1. In EcoTaxa the blob is then shown next to the image, to check
 the segmentation. A zip that already has its blobs is left as it is.
 
-### Compare EcoTaxa tables
+### BODC export (step 6)
 
 ```bash
-python -c "import ecotaxa; p='Y:/'; print(ecotaxa.compare_report({n: ecotaxa.table_headers(p + n) for n in ['ifcb_sn225_ce26008_ar7e', 'ifcb_sn225_jc278_pap2025']}))"
+python make_bodc.py <project folder>
 ```
 
----
+Reads the header saved on the page of step 6 (`07_bodc/bodc_header.json`). `--bins BIN_OR_DAY …` hashes them again, `--include-bad` adds the bins flagged 4.
 
 ## 6. Checks and what they mean
 
@@ -567,7 +581,6 @@ python -c "import ecotaxa; p='Y:/'; print(ecotaxa.compare_report({n: ecotaxa.tab
 | 2 | Gap in the sampling (not a flag; not checked for discrete samples) | Instrument stopped, or bins missing from `01_raw/` |
 | 2 | ROI x against ROI y of a bin (a plot, no flag) | Spread out or moved: bad flow (blocked needle, pump) |
 | 3 | Blob not on the particle | Segmentation problem: check focus and the image |
-| Compare | Columns or types differ between cruises | Tables made with different tools or versions |
 
 Step 2 keeps only the well-established checks, none of them using the cruise as its reference (a whole cruise with a
 problem would look good): they were chosen with the NOC IFCB team on 2026-11-23. ROIs, volume and humidity are given
