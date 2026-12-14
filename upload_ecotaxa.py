@@ -46,7 +46,7 @@ def main():
     parser.add_argument("project")
     parser.add_argument("--ecotaxa-id", type=int, required=True, help="number of the EcoTaxa project")
     parser.add_argument("--update", action="store_true",
-                        help="also import again the bins already in EcoTaxa, to replace their values (not their images)")
+                        help="also import again the bins already in EcoTaxa, to overwrite their metadata (not their annotations nor their images)")
     parser.add_argument("--bins", nargs="+", metavar="BIN_OR_DAY", help="only these bins (names, or days DYYYYMMDD)")
     args = parser.parse_args()
     root = os.path.abspath(args.project)

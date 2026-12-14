@@ -529,10 +529,12 @@ python make_ecotaxa.py Y:\ifcb_sn225_jc278_pap2025new ^
 - Prints one line per bin and the failed bins at the end; the same lines go to `log/ecotaxa_<date>.log`.
 - **Upload to EcoTaxa** (after the zips): log in first on the *EcoTaxa statistics* page (your own account, allowed
   to annotate or manage the EcoTaxa project), type the **EcoTaxa project number** (in the address of the project,
-  `…/prj/1234`): its title is shown. Only the bins that are not yet a sample of that project, or of another part of
+  `…/prj/1234`): its title is shown. No project yet? **Create one** makes a private EcoTaxa project managed by you
+  (title = the IFCB project name), empty or with the settings and members of another project (not its images); your
+  account must be allowed to create projects. Only the bins that are not yet a sample of that project, or of another part of
   it (a project split in parts, `… 1/4`, `… 2/4`, is checked as a whole), are imported, one zip after the other, in
-  the background. **Overwrite the bins already in EcoTaxa** imports them again in update mode, into the part that
-  holds them: their values (TSV columns) are replaced and their classification kept. EcoTaxa never replaces the
+  the background. **Overwrite the metadata (the annotations are not overwritten)** imports them again in update mode, into the part that
+  holds them: their metadata (TSV columns) are replaced, their annotations (classification) are kept. EcoTaxa never replaces the
   images of existing objects: to replace images, delete those samples in EcoTaxa, then upload without the box.
 
 ### Upload to EcoTaxa (step 5)

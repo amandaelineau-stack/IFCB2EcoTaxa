@@ -211,6 +211,23 @@ def upload_panel():
         last = None
     ecotaxa_id = st.number_input("EcoTaxa project number", min_value=1, value=last, step=1, key=f"etx_id_{folder}",
                                  help="The number in the address of the project on the EcoTaxa site (…/prj/1234)")
+    with st.expander("No EcoTaxa project yet? Create one", expanded=not ecotaxa_id):
+        with st.form(f"etx_create_{folder}", border=False):
+            title = st.text_input("Title of the new EcoTaxa project", folder.name)
+            clone_of = st.number_input("Copy the settings and members of EcoTaxa project (optional)", min_value=1,
+                                       value=None, step=1, help="Its free columns, classification settings and the people "
+                                       "who can see or annotate it; not its images. Leave empty for an empty project.")
+            if st.form_submit_button("Create the EcoTaxa project"):
+                try:
+                    with st.spinner("Creating the project in EcoTaxa…"):
+                        new = ecotaxa_api.create_project(token, title.strip(), clone_of)
+                except Exception as e:
+                    st.error(f"EcoTaxa refused (your account may not be allowed to create projects): {e}")
+                else:
+                    (folder / "log").mkdir(exist_ok=True)
+                    (folder / "log" / "ecotaxa_upload_project.txt").write_text(str(new), encoding="utf-8")
+                    st.session_state.pop(f"etx_id_{folder}", None)  # the field then shows the new number
+                    st.rerun()
     if not ecotaxa_id:
         return
     try:
@@ -222,14 +239,14 @@ def upload_panel():
     except Exception as e:
         st.error(f"EcoTaxa project {ecotaxa_id} not found, or your account cannot see it ({e}).")
         return
-    st.markdown(f"EcoTaxa project **{ecotaxa_id} · {info['title']}** · {info.get('objcount') or 0} objects now")
-    update = st.checkbox("Overwrite the bins already in EcoTaxa (tables changed)", key=f"etx_upd_{folder}",
-                         help="Imports again, in update mode, the bins already in the EcoTaxa project (into the part that holds them): their values "
-                              "(TSV columns) are replaced, their classification is kept. EcoTaxa does NOT replace "
+    st.markdown(f"EcoTaxa project **{ecotaxa_id} · {info['title']}** · {int(info.get('objcount') or 0):,} objects now")
+    update = st.checkbox("Overwrite the metadata (the annotations are not overwritten)", key=f"etx_upd_{folder}",
+                         help="Imports again, in update mode, the bins already in the EcoTaxa project (into the part that holds them): their metadata "
+                              "(TSV columns) are replaced, their annotations (classification) are kept. EcoTaxa does NOT replace "
                               "images this way: to replace images, delete those samples in EcoTaxa first, then upload "
                               "without this box.")
     st.markdown(f"**{len(zips)} zip(s)** in `{make_ecotaxa.ZIP_DIR}/`: "
-                + ("all are sent; those already in EcoTaxa are updated." if update else
+                + ("all are sent; for those already in EcoTaxa, the metadata are overwritten, not the annotations." if update else
                    "only the bins not yet in the EcoTaxa project are imported."))
     if st.button("Upload to EcoTaxa", type="primary"):
         start_upload(folder, int(ecotaxa_id), update, len(zips))

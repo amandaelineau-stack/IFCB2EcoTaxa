@@ -1,5 +1,6 @@
 """EcoTaxa API (https://ecotaxa.obs-vlfr.fr/api/docs): statistics of projects (EcoTaxa statistics page) and the
-import of the zips of step 5 (upload_ecotaxa.py). No UI code here. Only upload_file / start_import write to EcoTaxa.
+import of the zips of step 5 (upload_ecotaxa.py). No UI code here. Only create_project / upload_file / start_import
+write to EcoTaxa.
 
 Each person logs in with their own EcoTaxa account: the password is only sent to EcoTaxa to get a token, never
 saved. The token is kept on this computer in the file the R client ecotaxarapi uses (Documents/.R/ecotaxa/token),
@@ -62,6 +63,15 @@ def _call(route, token=None, body=None, **params):
 def project(token, projid):
     """One project (title, objcount...); NotLoggedIn or HTTPError 404 if this account cannot see it."""
     return _call(f"projects/{projid}", token)
+
+
+def create_project(token, title, clone_of=None, instrument="IFCB"):
+    """A new private EcoTaxa project managed by this account (it must be allowed to create projects); with clone_of,
+    a copy of the settings and members of that project (not its objects). Returns the number of the new project."""
+    body = {"title": title, "instrument": instrument, "visible": False, "access": "0"}
+    if clone_of:
+        body["clone_of_id"] = int(clone_of)
+    return _call("projects/create", token, body=body)
 
 
 def upload_file(token, path, folder="ifcb2ecotaxa"):
