@@ -43,6 +43,6 @@ steps = [st.Page(REPO / common.STEP_PAGES[n], title=title, default=n == 1,
          for n, title in common.STEP_TITLES.items()]
 st.navigation({
     "Status": [st.Page(REPO / "steps" / "status.py", title="Current status", icon="📋")],
-    "Process": steps,
+    "Process pipeline": steps,
     "EcoTaxa API": [st.Page(REPO / "steps" / "ecotaxa_api.py", title="EcoTaxa statistics", icon="🌐")],
 }).run()

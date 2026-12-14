@@ -37,7 +37,7 @@ flowchart LR
     ZIP -->|"import"| ECO[("EcoTaxa")]
 ```
 
-| Step | What it does | App (menu Process) | Command line |
+| Step | What it does | App (menu Process pipeline) | Command line |
 |---|---|---|---|
 | 1 · Project | Creates or opens the project folder; per day, bins, features and zips; where each step stands | ✅ | `create_project.py`, `project_status.py` |
 | 2 · Raw data QC | From the `.adc` and `.hdr` only: ROIs and volume of each bin, failed bins, gaps, the instrument (ROIs and triggers of the `.hdr`, humidity), the position of the ROIs of a bin | ✅ | `make_figures.py`, `show_positions.py` |
@@ -77,7 +77,7 @@ On the command line nobody looks at the column choices of step 3 before they are
 read them, and read the checks it prints before step 5.
 
 In the app, the menu on the left has three groups: **Current status** (where one or several projects stand, with
-the date of each step and the steps done out of order), **Process** (steps 1 to 6) and **EcoTaxa API**. The icon of each step tells where it stands: ✅ done, ⚠️ something to look at, ☐ to do, ⏳ running.
+the date of each step and the steps done out of order), **Process pipeline** (steps 1 to 6) and **EcoTaxa API**. The icon of each step tells where it stands: ✅ done, ⚠️ something to look at, ☐ to do, ⏳ running.
 
 ---
 
@@ -162,7 +162,7 @@ flowchart TD
     I --> L["6 · BODC export: header of the project,<br/>reference files and iFDO spreadsheet"]
 ```
 
-One page per step, in the menu on the left (group **Process**). The project chosen in step 1 stays chosen on the
+One page per step, in the menu on the left (group **Process pipeline**). The project chosen in step 1 stays chosen on the
 other pages; each page shows it at the top, with a **Rescan** button.
 
 ### Step 1 · Project

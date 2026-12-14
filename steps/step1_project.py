@@ -46,10 +46,9 @@ def create_missing():
     common.rescan()
 
 
-st.title("IFCB → EcoTaxa pipeline")
-st.caption("Prepares the images and measurements of an Imaging FlowCytobot (IFCB) cruise for EcoTaxa, in five steps "
-           "(menu on the left): project folders, a QC of the raw data, features, metadata and EcoTaxa import "
-           "files. Everything runs on this computer.")
+st.caption("Prepares the images and measurements of an Imaging FlowCytobot (IFCB) cruise for EcoTaxa, in six steps "
+           "(menu on the left): project folders, a QC of the raw data, metadata, features, EcoTaxa import files and "
+           "the BODC export. Everything runs on this computer.")
 
 for k, v in (("mode", OPEN), ("project", ""), ("parent", DEFAULT_PARENT), ("serial", ""), ("cruise_id", ""),
              ("cruise_name", ""), ("create_error", ""), ("created_note", ""), ("new_sampling", "continuous")):

@@ -102,7 +102,7 @@ Every script has `--help`. The protocol gives examples and what each check means
 
 <img src="docs/ifcb_app_icon.png" alt="IFCB2EcoTaxa app icon: the IFCB instrument, an arrow, and a grid of plankton vignettes" width="128" align="right">
 
-The same six steps, one page each, in the menu on the left: **Current status** (one or several projects at once: bins, raw data QC, features, metadata and EcoTaxa tables with their dates, and the steps done out of order), group **Process** (steps 1 to 6), then **EcoTaxa statistics** (live and read only, with each person's own EcoTaxa account: classification progress of the IFCB projects, validated objects per taxon, living and not living). The icon of each step tells where it stands for the project chosen: ✅ done, ⚠️ something to look at, ☐ to do, ⏳ running. **Browse…** buttons for the folders and the spreadsheet, progress bars, the figures and the images shown on the page.
+The same six steps, one page each, in the menu on the left: **Current status** (one or several projects at once: bins, raw data QC, features, metadata and EcoTaxa tables with their dates, and the steps done out of order), group **Process pipeline** (steps 1 to 6), then **EcoTaxa statistics** (live and read only, with each person's own EcoTaxa account: classification progress of the IFCB projects, validated objects per taxon, living and not living). The icon of each step tells where it stands for the project chosen: ✅ done, ⚠️ something to look at, ☐ to do, ⏳ running. **Browse…** buttons for the folders and the spreadsheet, progress bars, the figures and the images shown on the page.
 
 On Windows:
 
