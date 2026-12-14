@@ -108,8 +108,7 @@ ifcb_sn225_ce26008_ar7e/
 │   ├── feature_extractor_versions.csv        WHOI version used for each bin
 │   └── figures/blobs_<bin>_seed<n>.png       images above their blobs (show_blobs.py)
 ├── 06_ecotaxa_tsv_images/                               step 5
-│   ├── zips/<name>_<bin>.zip                 the files to import into EcoTaxa
-│   └── tables/ecotaxa_<name>_<bin>.tsv       tables only (--tables-only)
+│   └── zips/<name>_<bin>.zip                 the files to import into EcoTaxa
 ├── 07_bodc/                                  step 6: BODC export (iFDO)
 └── log/                                      what each run did (see section 7)
 ```
@@ -539,12 +538,12 @@ The operator, project, ship and cruise come from step 1 (`project.json`); `--ope
 `--project-name`, `--ship`, `--cruise` replace them for one run.
 
 - Without `--blobs`, the zips have no blobs.
-- `--tables-only` (in the app: *Tables only, without images*): only the EcoTaxa table of each bin, without images
-  (much faster), in `06_ecotaxa_tsv_images/tables/ecotaxa_<cruise>_<bin>.tsv`, with the columns of the table of a zip
-  (`img_file_name`, `img_rank` included, at the same place). A zip already made for the bin gets the same new table
-  (its images and blob rows are kept; images of objects no longer in the table leave the zip): no wrong table is left. Imported in
-  EcoTaxa as an update, a table changes the metadata and QC columns of the objects already there (found by their
-  `object_id`): for a corrected spreadsheet or a new QC, without uploading the images again.
+- `--tables-only` (in the app: *Only the tables inside the zips*): the table inside each zip already made is replaced
+  by a new one, much faster than new zips (no image is made again): same columns, `object_id`, `img_file_name` and
+  `img_rank` as the old table (blob rows kept); images of objects no longer in the table leave the zip. No table is
+  written outside the zips (Amanda, 2026-12-14: no wrong table left anywhere). A bin without zip fails: make its zip
+  first. Imported into EcoTaxa as an update, the zip changes the metadata and QC columns of the objects already there
+  (found by their `object_id`): for a corrected spreadsheet or a new QC.
 - Skips the bins that already have their zip; a failed bin leaves no zip. The bad bins of step 2 (`sample_qc_flag` 4 in `02_raw_qc/bins_flags.csv`: incomplete run, images lost) are left out, unless `--include-bad` (in the app: the box *Include the bad bins*, unchecked by default). Each feature file is checked first (a
   `roi_number` column, one row per image): a bin that fails is listed, with no zip.
 - One bin or one day at a time: `--bins …`, as for the features. The bins are made again even if they have their

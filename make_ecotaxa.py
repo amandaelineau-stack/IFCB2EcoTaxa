@@ -11,11 +11,10 @@ feature extractor version; with --blobs, the blob of each image as a second imag
 Bins that already have their zip are skipped. With --bins, only those bins (or all the bins of a day, e.g.
 D20260729) are made, even if they have their zip: the new zip replaces the old one once complete. Zips: 06_ecotaxa_tsv_images/zips/<cruise name>_<bin>.zip (e.g. pap2025new_D20250810T164958_IFCB225.zip).
 The bad bins of the raw data QC (sample_qc_flag 4 in 02_raw_qc/bins_flags.csv) are left out, unless --include-bad.
-With --tables-only, only the EcoTaxa table of each bin, without images and blobs (much faster), in
-06_ecotaxa_tsv_images/tables/ecotaxa_<cruise name>_<bin>.tsv: to update the metadata and QC columns of objects already in
-EcoTaxa (an import of tables only updates the objects it finds by object_id). Same columns as the table of a zip
-(img_file_name and img_rank included); a zip already made for the bin gets this new table (its images kept, its blob rows
-too): no wrong table is left in a zip.
+With --tables-only, the table inside each zip already made is replaced by a new one (corrected metadata, new QC),
+without making the images again (much faster): same columns as the table of a zip, same object_id, img_file_name and
+img_rank as in the old table (blob rows kept); images of objects no longer in the table leave the zip. No table outside
+the zips (Amanda, 2026-12-14: no wrong table left anywhere). Every bin with a zip by default; a bin without zip is an error.
 Progress is written to log/ecotaxa_status.json (read by the app) and log/ecotaxa_<date>.log.
 """
 import argparse
@@ -36,27 +35,26 @@ import metadata
 import project
 
 ZIP_DIR = project.ZIP_DIR
-TABLE_DIR = project.TABLE_DIR  # --tables-only
 
 
-def zip_path(root, bin_name, tables_only=False):
-    """The zip of a bin, or its table alone (EcoTaxa reads only the tables named ecotaxa*.tsv)."""
+def zip_path(root, bin_name):
+    """The zip of a bin."""
     info = project.scan_name(root)
     prefix = info["cruise_name"] + "_" if info else ""  # lower case, as the project folder (was upper case before 2026-11-23)
-    if tables_only:
-        return os.path.join(root, TABLE_DIR, "ecotaxa_" + prefix + bin_name + ".tsv")
     return os.path.join(root, ZIP_DIR, prefix + bin_name + ".zip")
 
 
 def plan(root, tables_only=False):
-    """(bins to do, bins without features, bins already done)."""
+    """(bins to do, bins without features, bins already done). Tables only: every bin with a zip is to do."""
     bins = project.complete_bins(root)
     without = set(project.bins_without_features(root))
     with_features = [b for b in bins if b not in without]
-    out_dir = os.path.join(root, TABLE_DIR if tables_only else ZIP_DIR)
+    out_dir = os.path.join(root, ZIP_DIR)
     # one listing: a check per bin is slow on Y:. Lower case: the older AR7E_<bin>.zip names count too
     made = {f.lower() for f in os.listdir(out_dir)} if os.path.isdir(out_dir) else set()
-    done = [b for b in with_features if os.path.basename(zip_path(root, b, tables_only)).lower() in made]
+    done = [b for b in with_features if os.path.basename(zip_path(root, b)).lower() in made]
+    if tables_only:
+        return done, sorted(without), []
     return [b for b in with_features if b not in set(done)], sorted(without), done
 
 
@@ -100,9 +98,11 @@ def make_one(root, bin_name, raw_path, args, bindcols, stats=None):
     problem = project.feature_file_problem(root, bin_name, stats)
     if problem:  # SeaSTAR would make a zip without features and no error
         raise RuntimeError(problem + ": run extract_features.py --bins " + bin_name)
-    out = zip_path(root, bin_name, args.tables_only)
+    out = zip_path(root, bin_name)
+    if args.tables_only and not os.path.isfile(out):
+        raise RuntimeError("no zip yet: make the zip first (the table goes inside the zip)")
     with tempfile.TemporaryDirectory() as tmp:
-        new = os.path.join(tmp, os.path.basename(out))  # replaces `out` only once complete: a failed redo keeps the old zip
+        new = os.path.join(tmp, "table.tsv" if args.tables_only else os.path.basename(out))  # replaces `out` only once complete: a failed redo keeps the old zip
         inputs = [raw_path + ext for ext in (".hdr", ".adc", ".roi")]
         inputs.append(project.feature_file(features_dir, bin_name))
         for p in (metadata_csv(root, tmp, bin_name),
@@ -143,11 +143,11 @@ def make_one(root, bin_name, raw_path, args, bindcols, stats=None):
                             after={ecotaxa.NO_BLOB_COLUMN: "sample_roi_count"}, drop=("acq_operator",),
                             rename=ecotaxa.acq_to_sample, order=ecotaxa.PROCESS_ORDER, convert=ecotaxa.CONVERT)
         blobs = ecotaxa.add_blobs(new, root) if args.blobs and not args.tables_only else 0
-        old_zip, in_zip = zip_path(root, bin_name), ""
-        if args.tables_only and os.path.isfile(old_zip):  # the zip gets the new table too: no wrong table left (Amanda)
+        in_zip = ""
+        if args.tables_only:  # the new table replaces the one inside the zip, images kept (Amanda)
             updated = os.path.join(tmp, "updated.zip")
-            missing = ecotaxa.table_into_zip(new, old_zip, updated)  # also adds the blob rows of the zip to the table
-            put(updated, old_zip)
+            missing = ecotaxa.table_into_zip(new, out, updated)  # same object_id, with the blob rows the zip had
+            new = updated
             in_zip = ", table of the zip replaced" + (f" ({missing} images missing in the zip)" if missing else "")
         put(new, out)
     return (f"{len(errors)} missing values, {no_blob} ROI{'s' if no_blob != 1 else ''} without blob left out"
@@ -182,7 +182,7 @@ def main():
     parser.add_argument("--include-bad", action="store_true",
                         help="also the bad bins of the raw data QC (sample_qc_flag 4), left out by default")
     parser.add_argument("--tables-only", action="store_true",
-                        help=f"only the EcoTaxa table of each bin, without images, in {TABLE_DIR}/")
+                        help="replace the table inside each zip already made (images kept), much faster than new zips")
     args = parser.parse_args()
     try:  # an older SeaSTAR makes one EcoTaxa acquisition per trigger, and no acq_ column of the .hdr
         from seastartool.jobs.ifcb_to_ecotaxa.job import HDR_SETTINGS  # noqa: F401
@@ -213,7 +213,7 @@ def main():
     else:
         todo, _, _ = plan(root, args.tables_only)
         todo, bad = project.skip_bad(root, todo, args.include_bad)
-    os.makedirs(os.path.join(root, TABLE_DIR if args.tables_only else ZIP_DIR), exist_ok=True)
+    os.makedirs(os.path.join(root, ZIP_DIR), exist_ok=True)
     raw = project.raw_bin_paths(root, todo)
     stats = project.load_stats(root)  # image counts, to check the feature files
     columns = metadata.read_choices(os.path.join(root, project.METADATA)).get("columns", {})
@@ -239,7 +239,7 @@ def main():
         say(f"WARNING: {w}\n")
     if bad:
         say(f"{len(bad)} bad bin(s) (flag 4) not processed (--include-bad to process them): {', '.join(bad)}\n")
-    say(f"SeaSTAR EcoTaxa {'tables only (no images)' if args.tables_only else 'zips'}, {len(todo)} bins, "
+    say(f"SeaSTAR EcoTaxa {'tables inside the zips (images kept)' if args.tables_only else 'zips'}, {len(todo)} bins, "
         f"{args.workers} at a time, blobs: {args.blobs and not args.tables_only}, "
               f"metadata columns: {len(bindcols)}\n")
     t0 = time.time()

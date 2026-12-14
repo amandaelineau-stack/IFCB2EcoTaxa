@@ -96,10 +96,10 @@ def ecotaxa_panel():
         common.rescan()
         st.rerun()
     if status and status["finished"] and status["total"]:
-        what = (f"EcoTaxa tables without images, in `{make_ecotaxa.TABLE_DIR.replace(os.sep, "/")}/` and in the zips already made" if status.get("tables_only")
-                else f"EcoTaxa zips, in `{make_ecotaxa.ZIP_DIR.replace(os.sep, "/")}/`")
-        msg = (f"**Last run: {status['done'] - len(status['errors'])} / {status['total']} {what}, made (or made again, "
-               f"replacing the old ones)**, started {status['started'].replace('T', ' ')}, finished "
+        zips = make_ecotaxa.ZIP_DIR.replace(os.sep, "/")
+        what = (f"tables replaced inside the EcoTaxa zips of `{zips}/` (images kept)" if status.get("tables_only")
+                else f"EcoTaxa zips made (or made again, replacing the old ones), in `{zips}/`")
+        msg = (f"**Last run: {status['done'] - len(status['errors'])} / {status['total']} {what}**, started {status['started'].replace('T', ' ')}, finished "
                f"{status['finished'].replace('T', ' ')}")
         if status["errors"]:
             st.warning(msg + f". {len(status['errors'])} failed:")
@@ -110,15 +110,18 @@ def ecotaxa_panel():
         st.warning(f"The last run stopped before the end ({status['done']} / {status['total']} bins). "
                    "Run it again: the zips already made are kept.")
 
-    tables_only = st.radio("What to make", ["Zips with the images and their table", "Tables only, without images"],
+    tables_only = st.radio("What to make", ["Zips with the images and their table", "Only the tables inside the zips"],
                            key=f"tables_only_{folder}", horizontal=True, index=int(bool(status and status.get("tables_only"))),
-                           help=f"Zips: the images and their EcoTaxa table, in `{make_ecotaxa.ZIP_DIR}/`. Tables only: one "
-                                f"`ecotaxa_<cruise>_<bin>.tsv` per bin in `{make_ecotaxa.TABLE_DIR}/`, much faster, with the "
-                                "columns of the table of a zip; a zip already made gets the same new table (its images "
-                                "are kept). Either can be imported into EcoTaxa as new objects or as an update of "
-                                "the objects already there (found by their object_id).").startswith("Tables")
+                           help=f"Zips: the images and their EcoTaxa table, in `{make_ecotaxa.ZIP_DIR}/`. Only the tables: the "
+                                "table inside each zip already made is replaced by a new one (corrected metadata, new QC), "
+                                "same object_id and images, much faster than new zips. The zips can be imported into "
+                                "EcoTaxa as new objects or as an update of the objects already there (found by their "
+                                "object_id).").startswith("Only")
     kind = "table" if tables_only else "zip"
     todo, without, done = make_ecotaxa.plan(str(folder), tables_only)
+    if tables_only and not todo:
+        st.info("No EcoTaxa zip yet: make the zips first, their tables can then be replaced.")
+        return
     if not todo:
         st.success(f"Every bin with features has its EcoTaxa {kind} ({len(done)}). To make them again, choose *Replace them* below.")
     names, n, include_bad = common.bin_choice(folder, "eco", todo, f"EcoTaxa {kind} made")
@@ -143,7 +146,8 @@ def ecotaxa_panel():
         "Add the blob of each image as a second image (img_rank 1)", value=saved.get("blobs", True),
         key=f"blobs_{folder}", help="Each object gets two rows in the EcoTaxa table: the image (img_rank 0) and its "
         "blob (img_rank 1), with the same values")
-    st.markdown(f"**{n} bin{'s' if n > 1 else ''}** to make into EcoTaxa {kind}s"
+    st.markdown((f"**{n} zip{'s' if n > 1 else ''}** whose table is replaced (a bin without zip fails: make its zip first)"
+                 if tables_only else f"**{n} bin{'s' if n > 1 else ''}** to make into EcoTaxa {kind}s")
                 + (f" ({len(done)} already made)" if done and names is None else "")
                 + (" · bins without features are left out" if names is not None and without else ""))
     st.button("Package images and data for EcoTaxa upload", type="primary", disabled=bool(problems), on_click=start_ecotaxa,
