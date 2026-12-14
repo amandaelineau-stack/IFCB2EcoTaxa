@@ -207,6 +207,12 @@ def parts_proposal(root, token, zips):
     many = len(split) > 1
     st.markdown(f"{len(bins)} bins, about {sum(objects.values()):,} images → **{len(split)} EcoTaxa project"
                 f"{'s' if many else ''}**" + (f" (number of images unknown for {unknown} bins: open step 2 first)" if unknown else ""))
+    # outside the form: Enter in a number field of a form would submit it, and create the projects
+    clone_of = st.number_input("Optional: number of an existing EcoTaxa project to copy the settings and members from",
+                               min_value=1, value=None, step=1, key=f"etx_clone_{root}",
+                               help="The project ID in its address on the EcoTaxa site (…/prj/1234), for example the "
+                               "project of a previous cruise. The new projects get its free columns, classification settings "
+                               "and the people who can see or annotate it; not its images. Leave empty for empty projects.")
     with st.form(f"etx_parts_{root}", border=False):
         got = st.data_editor(
             pd.DataFrame([{"Title": t, "Bins": len(p), "From": p[0], "To": p[-1], "Images": sum(objects[b] for b in p)}
@@ -214,9 +220,6 @@ def parts_proposal(root, token, zips):
             hide_index=True, width="stretch", disabled=["Bins", "From", "To", "Images"],
             column_config={"Title": st.column_config.TextColumn(help="Click to change it")},
             key=f"etx_parts_table_{root}_{len(split)}_{base}")
-        clone_of = st.number_input("Copy the settings and members of EcoTaxa project (optional)", min_value=1, value=None,
-                                   step=1, help="Its free columns, classification settings and the people who can see or "
-                                   "annotate it; not its images. Leave empty for empty projects.")
         if st.form_submit_button(f"Create the {len(split)} EcoTaxa project{'s' if many else ''}", type="primary"):
             names = [str(t).strip() for t in got["Title"]]
             if not all(names) or len(set(names)) < len(names):
