@@ -313,44 +313,48 @@ if ok:
                    "orange bin: metadata missing or out of range (`sample_metadata_flag` 9 or 3).")
 
     # ======================================== E · save: nothing is used by step 5 before it
-    with st.container(border=True):
-        st.subheader("E · 💾 Save the metadata for the EcoTaxa tables")
-        status = st.empty()  # filled below: after a Save, its result replaces the old state at once
-        looked = st.checkbox("I have looked at the preview (block D)", key=f"looked_{state}")
-        clicked = st.button("💾 Save the metadata for the EcoTaxa tables", type="primary", disabled=not out or not looked,
-                     width="stretch",
-                     help="Writes 03_metadata/metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv (UTC time of the save), used by "
-                          "step 5; the older ones go to 03_metadata/archives/. The spreadsheet is kept as "
-                          "<name>_original (the first one read) and <name>_<date-time> (the version used, the one to "
-                          f"correct next); older versions go to 03_metadata/{metadata.ARCHIVE_DIR}/. Nothing is saved "
-                          "before this click: click again after correcting the spreadsheet, then make the zips of the "
-                          "corrected bins again.")
-        if clicked:
-            status.empty()
-            with st.spinner("Saving the metadata (a few seconds, longer on a network drive)…", show_time=True):
-                used = metadata.write(meta_dir, out_columns, out, mapping, str(sheet_path), bin_column, mode)
-                report = metadata.write_report(str(folder / project.METADATA_CHECK), problems, len(out), used)
-            new_csv = project.metadata_csv(str(folder))
-            message = (f"✅ **Metadata saved**: `{Path(new_csv).name}` in `{Path(new_csv).parent}`, {len(out)} bins, "
-                       f"{len(out_columns) - 1} columns, used by step 5. Spreadsheet used: `{Path(used).name}` (correct "
-                       f"this one next time). Check report: `{project.METADATA_CHECK}/{Path(report).name}`.")
-            status.success(message)
-            st.session_state["saved_message"] = message
-            common.progress.clear()
-            st.session_state["meta_project"] = None  # shows the version used, the one to correct next
-            st.rerun()
-        saved_csv = project.metadata_csv(str(folder))
-        if st.session_state.get("saved_message"):
-            status.success(st.session_state.pop("saved_message"))
-        elif not saved_csv:
-            status.error("**Not saved yet.** Step 5 has no metadata until you click **Save** below.")
-        else:
-            now = pd.DataFrame(out, columns=list(out_columns)).fillna("").astype(str)
-            if now.equals(pd.read_csv(saved_csv, dtype=str, keep_default_na=False).reindex(columns=now.columns)):
-                status.success(f"**Saved.** Step 5 uses `{saved_csv}`, which is what the preview shows.")
+    @st.fragment  # the box and the button rerun this block only, not the whole page (slow on a network drive)
+    def save_block():
+        with st.container(border=True):
+            st.subheader("E · 💾 Save the metadata for the EcoTaxa tables")
+            status = st.empty()  # filled below: after a Save, its result replaces the old state at once
+            looked = st.checkbox("I have looked at the preview (block D)", key=f"looked_{state}")
+            clicked = st.button("💾 Save the metadata for the EcoTaxa tables", type="primary", disabled=not out or not looked,
+                         width="stretch",
+                         help="Writes 03_metadata/metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv (UTC time of the save), used by "
+                              "step 5; the older ones go to 03_metadata/archives/. The spreadsheet is kept as "
+                              "<name>_original (the first one read) and <name>_<date-time> (the version used, the one to "
+                              f"correct next); older versions go to 03_metadata/{metadata.ARCHIVE_DIR}/. Nothing is saved "
+                              "before this click: click again after correcting the spreadsheet, then make the zips of the "
+                              "corrected bins again.")
+            if clicked:
+                status.empty()
+                with st.spinner("Saving the metadata (a few seconds, longer on a network drive)…", show_time=True):
+                    used = metadata.write(meta_dir, out_columns, out, mapping, str(sheet_path), bin_column, mode)
+                    report = metadata.write_report(str(folder / project.METADATA_CHECK), problems, len(out), used)
+                new_csv = project.metadata_csv(str(folder))
+                message = (f"✅ **Metadata saved**: `{Path(new_csv).name}` in `{Path(new_csv).parent}`, {len(out)} bins, "
+                           f"{len(out_columns) - 1} columns, used by step 5. Spreadsheet used: `{Path(used).name}` (correct "
+                           f"this one next time). Check report: `{project.METADATA_CHECK}/{Path(report).name}`.")
+                status.success(message)
+                st.session_state["saved_message"] = message
+                common.progress.clear()
+                st.session_state["meta_project"] = None  # shows the version used, the one to correct next
+                st.rerun()
+            saved_csv = project.metadata_csv(str(folder))
+            if st.session_state.get("saved_message"):
+                status.success(st.session_state.pop("saved_message"))
+            elif not saved_csv:
+                status.error("**Not saved yet.** Step 5 has no metadata until you click **Save** below.")
             else:
-                status.warning(f"**Not saved: the preview differs from the saved file** `{saved_csv}`, which step 5 "
-                               "still uses. Click **Save** below to use the preview instead.")
+                now = pd.DataFrame(out, columns=list(out_columns)).fillna("").astype(str)
+                if now.equals(pd.read_csv(saved_csv, dtype=str, keep_default_na=False).reindex(columns=now.columns)):
+                    status.success(f"**Saved.** Step 5 uses `{saved_csv}`, which is what the preview shows.")
+                else:
+                    status.warning(f"**Not saved: the preview differs from the saved file** `{saved_csv}`, which step 5 "
+                                   "still uses. Click **Save** below to use the preview instead.")
+
+    save_block()
     meta_rows, meta_problems = out, problems
 
 # ---------------------------------------------------------------- figures of the metadata
