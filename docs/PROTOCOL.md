@@ -208,13 +208,11 @@ other pages; each page shows it at the top, with a **Rescan** button.
   The check columns: the volume analysed (`acq_volume_analyzed_ml`, for concentrations); the run time
   (`acq_qc_run_time_s`) with its flag; the flag of the images per trigger (`acq_qc_images_per_trigger_flag`: the ratio
   is `acq_roi_count` / `acq_trigger_count` of the same table, so it is not repeated); the worst flag of the bin
-  (`acq_qc_flag`), its causes (`acq_qc_flag_causes`, `ok` if none) and the procedure (`acq_qc_procedure`); the hours
-  without a bin before the bin (`sample_qc_gap_before_h`, a check of the deployment, 0 if no gap, no flag; empty for discrete samples). Step 5
-  also adds empty columns for the checks to come, filled once the NOC IFCB QC procedure sets them: of the run,
-  `acq_qc_cut_images` and `acq_qc_core_sample_stream` with their flags; of each image (its trigger),
-  `object_qc_images` (images of the trigger) and `object_qc_saturated_signal` (none, scattering, fluorescence, both)
-  with their flags, then `object_qc_flag`, `object_qc_flag_causes` and `object_qc_procedure`. About 31 free `acq_`
-  columns: more than the 30 EcoTaxa accepted until now, 60 asked for (2026-12-07). History: `sample_acq_qc_` columns
+  (`acq_qc_flag`), its causes (`acq_qc_flag_causes`, `ok` if none) and the procedure (`process_qc_procedure`, the same text for every bin); the hours
+  without a bin before the bin (`sample_qc_gap_before_h`, a check of the deployment, 0 if no gap, no flag; empty for discrete samples). The checks
+  to come with the NOC IFCB QC procedure (cut images, core sample stream, images per trigger, saturated signal) are
+  for version 2: no empty column is reserved for them. 25 free `acq_` columns (EcoTaxa accepts 30; `acq_operator`, the
+  same as `sample_operator`, is removed). History: `sample_acq_qc_` columns
   from 2026-11-25 to 12-07, `sample_qc_` before (SeaSTAR then made one acquisition per trigger). Doubtful bins are
   known before the classification, and can be filtered in EcoTaxa (e.g. `acq_qc_flag` = 1). A later QC procedure
   can write the same file: step 5 only reads it. EcoTaxa accepts 60 `sample_` columns: step 5 warns if a project

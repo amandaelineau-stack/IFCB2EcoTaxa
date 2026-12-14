@@ -126,12 +126,13 @@ def make_one(root, bin_name, raw_path, args, bindcols, stats=None):
         # zip is rewritten once.
         versions = {"process_seastar_release": project.seastar_version() or "",
                     "process_ifcb_ecotaxa_pipeline_release": project.PIPELINE_VERSION,
-                    "process_operator": project.process_operator(root)}
+                    "process_operator": project.process_operator(root), "process_qc_procedure": project.QC_PROCEDURE}
         # acq_operator out: the same as sample_operator, and EcoTaxa accepts only 30 free acq_ columns (Amanda, 2026-12-14)
-        ecotaxa.add_columns(new, {**project.ACQ_QC_COLUMNS, **project.OBJECT_QC_COLUMNS, **dict.fromkeys(versions, "t")},
+        ecotaxa.add_columns(new, dict.fromkeys(versions, "t"),
                             versions, after={"process_seastar_release": "process_feature_extractor_release",
                                              "process_ifcb_ecotaxa_pipeline_release": "process_seastar_release",
-                                             "process_operator": "process_ifcb_ecotaxa_pipeline_release"},
+                                             "process_operator": "process_ifcb_ecotaxa_pipeline_release",
+                                             "process_qc_procedure": "process_operator"},
                             drop=("acq_operator",))
         blobs = ecotaxa.add_blobs(new, root) if args.blobs and not args.tables_only else 0
         shutil.copyfile(new, out + ".part")  # never half a zip under its real name (copy: tmp and out may be on two drives)

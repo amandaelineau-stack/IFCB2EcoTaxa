@@ -114,7 +114,7 @@ def test_create_and_scan():
         assert rows["D20260802T070000_IFCB225"]["acq_qc_flag_causes"] == "ok" and "acq_qc_images" not in rows["D20260802T070000_IFCB225"]
         binds = project.qc_bindcols(root)
         assert "acq_qc_flag_causes:t:acq_qc_flag_causes" in binds and "acq_qc_run_time_s:f:acq_qc_run_time_s" in binds
-        assert len(binds) == 8 and "acq_volume_analyzed_ml:f:acq_volume_analyzed_ml" in binds and not any("cut_images" in b for b in binds), binds  # only the checks with a flag
+        assert len(binds) == 7 and "acq_volume_analyzed_ml:f:acq_volume_analyzed_ml" in binds and not any("cut_images" in b for b in binds), binds  # only the checks with a flag
         with open(qc_file, "w", encoding="utf-8") as f:  # a file of before 2026-11-24
             f.write("bin,sample_qc_flag\nD20260802T010000_IFCB225,4\n")  # the name until 2026-11-25
         assert project.bad_bins(root) == ["D20260802T010000_IFCB225"]

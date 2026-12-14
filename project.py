@@ -497,27 +497,19 @@ QC_COLUMNS = [("rois", "acq_qc_images", None, None),  # value only, no flag (see
 QC_FLAG_ONLY = {"acq_qc_images_per_trigger"}
 QC_EXPORT = (["acq_volume_analyzed_ml"] + [c for _, c, check, _ in QC_COLUMNS if check and c not in QC_FLAG_ONLY]
              + [c + "_flag" for _, c, check, _ in QC_COLUMNS if check]
-             + ["acq_qc_flag", "acq_qc_flag_causes", "acq_qc_procedure", "sample_qc_gap_before_h"])
+             + ["acq_qc_flag", "acq_qc_flag_causes", "sample_qc_gap_before_h"])
 QC_NEEDS = {"run_time": "syringe_ml"}  # the check of a value also needs this one, or its flag is 9
 QC_GOOD, QC_MISSING = 1, 9
 # Written as the conditions a good bin meets, with what the flags mean: the names of the failures ("Incomplete
 # run") here read as a problem of a bin flagged 1 (Amanda, 2026-11-25). The failures are in acq_qc_flag_causes.
+# The same text for every bin: process_qc_procedure, added by make_ecotaxa (was acq_qc_procedure until 2026-12-14,
+# Amanda: one acq_ column fewer, EcoTaxa accepts 30).
 QC_PROCEDURE = ("Bin checks of the IFCB app: run time (acq_qc_run_time_s) at least half the expected, 1200 s per 5 mL of "
                 "SyringeSampleVolume, or of altSyringeSampleVolume when sampleType is Alternative; acq_roi_count / "
                 "acq_trigger_count (roiCount / triggerCount of the .hdr) at least 0.85. Flag 1 = passed, 4 = failed, "
                 "9 = not checkable. NOC IFCB QC procedure in development.")
-# Checks of the run still to define with the NOC IFCB QC procedure (Emilie Houliez, 2026-12-07): empty columns of every
-# EcoTaxa table, a value and its flag each (cut images; position and stability of the core sample stream). Done for the
-# whole bin, not per image.
-ACQ_QC_COLUMNS = {"acq_qc_cut_images": "f", "acq_qc_cut_images_flag": "f",
-                  "acq_qc_core_sample_stream": "f", "acq_qc_core_sample_stream_flag": "f"}
-# Checks of each image, i.e. of its trigger (Emilie, 2026-12-07; the values of the trigger are object_ columns since
-# SeaSTAR makes one acquisition per bin): empty, to define: several images for one trigger (particles passed
-# together), saturated scattering or fluorescence signal (none, scattering, fluorescence, both). Then the worst flag,
-# its causes and the procedure.
-OBJECT_QC_COLUMNS = {"object_qc_images": "f", "object_qc_images_flag": "f",
-                     "object_qc_saturated_signal": "t", "object_qc_saturated_signal_flag": "f",
-                     "object_qc_flag": "f", "object_qc_flag_causes": "t", "object_qc_procedure": "t"}
+# The checks still to define with the NOC IFCB QC procedure (cut images, core sample stream, images per trigger,
+# saturated signal) are for version 2: no empty column reserved for them in the tables (Amanda, 2026-12-14).
 SAMPLE_COLUMNS_MAX = 60  # EcoTaxa accepts at most 60 sample_ columns
 
 
@@ -547,7 +539,6 @@ def qc_rows(stats, problems, discrete=False):
         known = [f for f in flags if f != QC_MISSING]
         row["acq_qc_flag"] = max(known) if known else QC_MISSING
         row["acq_qc_flag_causes"] = "; ".join(reasons.get(b, [])) or "ok"
-        row["acq_qc_procedure"] = QC_PROCEDURE
         rows.append(row)
     return rows
 
@@ -623,7 +614,7 @@ def qc_bindcols(root):
         return []
     with open(path, newline="", encoding="utf-8") as f:
         header = next(csv.reader(f), [])
-    return [f"{c}:{'t' if c in ('acq_qc_flag_causes', 'acq_qc_procedure') else 'f'}:{c}" for c in header if c in QC_EXPORT]
+    return [f"{c}:{'t' if c == 'acq_qc_flag_causes' else 'f'}:{c}" for c in header if c in QC_EXPORT]  # an older file's acq_qc_procedure: not bound
 
 
 def roi_positions(root, bin_name):

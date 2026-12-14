@@ -115,7 +115,7 @@ groups = [("Run in the IFCB",
            "Concentration, ROIs and triggers. In the EcoTaxa tables (step 5): `acq_volume_analyzed_ml` (the volume "
            "analysed, from which the concentration is computed) and "
            "`acq_roi_count` and `acq_trigger_count` with `acq_qc_images_per_trigger_flag` (their ratio under 0.85: flag 4), summed up in `acq_qc_flag`, "
-           "`acq_qc_flag_causes` and `acq_qc_procedure`. The run time (`acq_qc_run_time_s`) is "
+           "`acq_qc_flag_causes` (the procedure is in `process_qc_procedure`). The run time (`acq_qc_run_time_s`) is "
            "checked in the table above.", [c for c in names if c in RUN]),
           ("Humidity",
            "A value without a flag, shown here only, not in the EcoTaxa tables yet: once the NOC IFCB QC procedure sets "

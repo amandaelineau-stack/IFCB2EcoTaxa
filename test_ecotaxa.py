@@ -40,22 +40,24 @@ def test_add_blobs():
 
 
 def test_add_columns():
+    QC = {"object_qc_images": "f", "object_qc_images_flag": "f", "object_qc_saturated_signal": "t",
+          "object_qc_saturated_signal_flag": "f", "object_qc_flag": "f", "object_qc_flag_causes": "t", "object_qc_procedure": "t"}
     with tempfile.TemporaryDirectory() as root:
         out = os.path.join(root, "upload.zip")
         with zipfile.ZipFile(out, "w") as z:
             z.writestr("p/ecotaxa_x.tsv", "object_id\tobject_area\n[t]\t[f]\na_1\t20\na_2\t30\n")
             z.writestr("p/a_1.png", b"image")
-        assert ecotaxa.add_columns(out, project.OBJECT_QC_COLUMNS) == 7
-        assert ecotaxa.add_columns(out, project.OBJECT_QC_COLUMNS) == 0  # a second run adds nothing
+        assert ecotaxa.add_columns(out, QC) == 7
+        assert ecotaxa.add_columns(out, QC) == 0  # a second run adds nothing
         with zipfile.ZipFile(out) as z:
             rows = list(csv.reader(io.StringIO(z.read("p/ecotaxa_x.tsv").decode()), delimiter="\t"))
             assert z.read("p/a_1.png") == b"image"
-        assert rows[0] == ["object_id", "object_area", *project.OBJECT_QC_COLUMNS], rows[0]
+        assert rows[0] == ["object_id", "object_area", *QC], rows[0]
         assert rows[1][2:4] == ["[f]", "[f]"] and rows[1][4] == "[t]" and rows[2] == ["a_1", "20"] + [""] * 7, rows
         table = os.path.join(root, "ecotaxa_x.tsv")  # a table alone (make_ecotaxa.py --tables-only)
         with open(table, "w", encoding="utf-8", newline="") as f:
             f.write("object_id\tsample_ctd_id\n[t]\t[t]\na_1\tCTD 3 é\n")
-        assert ecotaxa.add_columns(table, project.OBJECT_QC_COLUMNS) == 7
+        assert ecotaxa.add_columns(table, QC) == 7
         with open(table, encoding="utf-8", newline="") as f:
             text = f.read()
         assert "\r" not in text and text.splitlines()[2].startswith("a_1\tCTD 3 é\t"), text
