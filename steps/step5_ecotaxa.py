@@ -96,18 +96,22 @@ def ecotaxa_panel():
         common.rescan()
         st.rerun()
     if status and status["finished"] and status["total"]:
-        msg = f"Last run: {status['done']} {'table' if status.get('tables_only') else 'zip'}(s), finished {status['finished'].replace('T', ' ')}"
+        what = (f"EcoTaxa tables without images, in `{make_ecotaxa.TABLE_DIR.replace(os.sep, "/")}/`" if status.get("tables_only")
+                else f"EcoTaxa zips, in `{make_ecotaxa.ZIP_DIR.replace(os.sep, "/")}/`")
+        msg = (f"**Last run: {status['done'] - len(status['errors'])} / {status['total']} {what}, made (or made again, "
+               f"replacing the old ones)**, started {status['started'].replace('T', ' ')}, finished "
+               f"{status['finished'].replace('T', ' ')}")
         if status["errors"]:
-            st.warning(msg + f", {len(status['errors'])} failed:")
+            st.warning(msg + f". {len(status['errors'])} failed:")
             st.code("\n".join(status["errors"]), language=None)
         else:
-            st.success(msg + ", no error. The log is in `log/ecotaxa_<date>.log`.")
+            st.success(msg + ". No error. The log is in `log/ecotaxa_<date>.log`.", icon="✅")
     elif status and not status["finished"]:
         st.warning(f"The last run stopped before the end ({status['done']} / {status['total']} bins). "
                    "Run it again: the zips already made are kept.")
 
     tables_only = st.radio("What to make", ["Zips with the images and their table", "Tables only, without images"],
-                           key=f"tables_only_{folder}", horizontal=True,
+                           key=f"tables_only_{folder}", horizontal=True, index=int(bool(status and status.get("tables_only"))),
                            help=f"Zips: the images and their EcoTaxa table, in `{make_ecotaxa.ZIP_DIR}/`. Tables only: one "
                                 f"`ecotaxa_<cruise>_<bin>.tsv` per bin in `{make_ecotaxa.TABLE_DIR}/`, much faster; the zips "
                                 "are not touched. Either can be imported into EcoTaxa as new objects or as an update of "
