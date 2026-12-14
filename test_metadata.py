@@ -182,48 +182,43 @@ def test_clip_lines():
 
 
 def test_spreadsheet_versions():
-    tmp = tempfile.mkdtemp()
+    top = tempfile.mkdtemp()
+    tmp = os.path.join(top, metadata.project.METADATA)  # write() finds the current table through the project folder
+    os.makedirs(tmp)
     arch = os.path.join(tmp, metadata.ARCHIVE_DIR)
     sheet = os.path.join(tmp, "cruise.csv")
     with open(sheet, "w") as f:
         f.write("a\n")
-    os.utime(sheet, (1.7e9, 1.7e9))  # a file received before its first Save
     root = lambda: sorted(f for f in os.listdir(tmp) if f.endswith(".csv") and not f.startswith("metadata_for_ecotaxa"))
     archived = lambda: sorted(f for f in os.listdir(arch) if not f.startswith("metadata_for_ecotaxa"))
-    v1 = metadata.keep_spreadsheet(tmp, sheet, "20261209-100000")  # first save: original + final, no copy
-    assert root() == ["cruise_final_20261209-100000.csv"] and v1 == os.path.join(tmp, root()[0]), root()
-    assert archived() == ["cruise_original_20261209-100000.csv"], archived()
-    assert metadata.keep_spreadsheet(tmp, v1, "20261209-110000") == v1  # unchanged since its Save: kept as it is
-    with open(v1, "a") as f:  # corrected in Excel, in place (modified after the date-time of its name)
+    # first save: the spreadsheet keeps its name and place, a copy goes to archives/ as the original
+    assert metadata.keep_spreadsheet(tmp, sheet, "20261209-100000") == sheet
+    assert root() == ["cruise.csv"] and archived() == ["cruise_original_20261209-100000.csv"], (root(), archived())
+    with open(sheet, "a") as f:  # corrected in Excel, in place
         f.write("b\n")
-    v2 = metadata.keep_spreadsheet(tmp, v1, "20261209-120000")
-    assert root() == ["cruise_final_20261209-120000.csv"] and archived() == ["cruise_original_20261209-100000.csv"]
+    assert metadata.write(tmp, {"bin": "t"}, [{"bin": "D1"}], {}, sheet, "bin") == sheet
+    assert root() == ["cruise.csv"] and archived() == ["cruise_original_20261209-100000.csv"]
     with open(os.path.join(arch, "cruise_original_20261209-100000.csv")) as f:
-        assert f.read() == "a\n"
-    os.utime(v2, (1.7e9, 1.7e9))  # not modified since (the test date-times are in the past)
-    used = metadata.write(tmp, {"bin": "t"}, [{"bin": "D1"}], {}, v2, "bin")
-    assert used == v2 and metadata.read_choices(tmp)["source_file"] == v2
+        assert f.read() == "a\n"  # the original is never changed
     assert not [f for f in os.listdir(arch) if f.startswith("metadata_for_ecotaxa")]  # no copy of the current table
     first = [f for f in os.listdir(tmp) if f.startswith("metadata_for_ecotaxa")]
-    other = os.path.join(tmp, "other.csv")  # another spreadsheet read later: a new final, never a second original
+    metadata.write(tmp, {"bin": "t"}, [{"bin": "D1"}], {}, sheet, "bin")  # a Save that changes nothing
+    assert [f for f in os.listdir(tmp) if f.startswith("metadata_for_ecotaxa")] == first and not os.listdir(arch)[1:]
+    other = os.path.join(tmp, "other.csv")  # another spreadsheet read later: never a second original
     with open(other, "w") as f:
         f.write("o\n")
-    os.utime(other, (1.7e9, 1.7e9))
     import time
     time.sleep(1.1)  # another date-time for the second table
-    v3 = metadata.write(tmp, {"bin": "t"}, [{"bin": "D1"}], {}, other, "bin")
-    assert root()[0].startswith("other_final_") and len(root()) == 1 and v3 == os.path.join(tmp, root()[0]), root()
-    assert [f for f in archived() if "_original" in f] == ["cruise_original_20261209-100000.csv"]
-    assert "cruise_20261209-120000.csv" in archived(), archived()  # the final replaced by another file
+    assert metadata.write(tmp, {"bin": "t"}, [{"bin": "D1"}], {}, other, "bin") == other
+    assert root() == ["cruise.csv", "other.csv"] and archived() == ["cruise_original_20261209-100000.csv"], archived()
     tables = sorted(f for f in os.listdir(arch) if f.startswith("metadata_for_ecotaxa"))
     assert tables == sorted([first[0], first[0].replace(".csv", ".json")]), tables  # the replaced table and its choices
     old = os.path.join(tmp, "old_original.csv")  # a project of before 2026-12-14: its _original at the root goes to archives/
     with open(old, "w") as f:
         f.write("x\n")
-    metadata.keep_spreadsheet(tmp, v3, "20261214-100000")
+    metadata.keep_spreadsheet(tmp, other, "20261214-100000")
     assert not os.path.exists(old) and os.path.exists(os.path.join(arch, "old_original.csv"))
-    shutil.rmtree(tmp)
-
+    shutil.rmtree(top)
 
 if __name__ == "__main__":
     test_build()

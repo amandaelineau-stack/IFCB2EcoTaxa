@@ -104,10 +104,10 @@ if st.session_state.get("table_message"):
 box_a = st.container(border=True)
 with box_a:
     st.subheader("A · Your spreadsheet")
-    st.caption("One row per bin (CSV or Excel). At each Save the spreadsheet used becomes `03_metadata/<name>_final_<date-time>`, "
-               "the only one at the root: used for the tables, the one to correct next. The first spreadsheet read is kept, "
-               f"never changed, as `{metadata.ARCHIVE_DIR}/<name>_original_<date-time>` (one per project). No other copies: "
-               f"a final replaced by another file, and the older metadata tables, go to `{metadata.ARCHIVE_DIR}/`.")
+    st.caption("One row per bin (CSV or Excel), in `03_metadata/`. It keeps its name: correct it there. At the first Save a "
+               f"copy is kept, never changed, as `{metadata.ARCHIVE_DIR}/<name>_original_<date-time UTC>` (one per project). "
+               "The EcoTaxa tables use `metadata_for_ecotaxa_<date-time>.csv`, written by the Save (block E); the older ones "
+               f"go to `{metadata.ARCHIVE_DIR}/`.")
     c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
     c1.text_input(f":green[✅ **Metadata spreadsheet** · found]" if ok else ":red[⚠️ **Metadata spreadsheet** · "
                   + ("file not found]" if sheet_path else "not chosen yet]"), key="meta_file",
@@ -398,8 +398,7 @@ if ok:
             clicked = st.button("💾 Save the metadata for the EcoTaxa tables", type="primary", disabled=not out or not looked,
                          width="stretch",
                          help="Writes 03_metadata/metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv (UTC time of the save), used by "
-                              "step 5; the older ones go to 03_metadata/archives/. The spreadsheet used becomes <name>_final_<date-time> "
-                              f"(the one to correct next); the first "
+                              "step 5; the older ones go to 03_metadata/archives/. The spreadsheet keeps its name; the first "
                               f"one read is kept as {metadata.ARCHIVE_DIR}/<name>_original_<date-time>. Nothing is saved "
                               "before this click: click again after correcting the spreadsheet, then make the zips of the "
                               "corrected bins again.")
@@ -410,8 +409,7 @@ if ok:
                     report = metadata.write_report(str(folder / project.METADATA_CHECK), problems, len(out), used)
                 new_csv = project.metadata_csv(str(folder))
                 message = (f"✅ **Metadata saved**: `{Path(new_csv).name}` in `{Path(new_csv).parent}`, {len(out)} bins, "
-                           f"{len(out_columns) - 1} columns, used by step 5. Spreadsheet used: `{Path(used).name}` (correct "
-                           f"this one next time). Check report: `{project.METADATA_CHECK}/{Path(report).name}`.")
+                           f"{len(out_columns) - 1} columns, used by step 5. From the spreadsheet `{Path(used).name}`. Check report: `{project.METADATA_CHECK}/{Path(report).name}`.")
                 status.success(message)
                 st.session_state["saved_message"] = message
                 common.progress.clear()
