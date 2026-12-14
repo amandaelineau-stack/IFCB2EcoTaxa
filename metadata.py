@@ -22,7 +22,9 @@ FIELD_KEYS = ["field", "ecotaxa_columns", "type", "unit", "default", "min", "max
 COLUMN_RE = re.compile(r"(sample|object|acq|process)_[a-z0-9_]+")
 OUTPUT_JSON = "metadata_ecotaxa.json"  # the choices; the table is project.metadata_csv(): metadata_for_ecotaxa_<UTC stamp>.csv
 ARCHIVE_DIR = "archives"  # in 03_metadata/: the older spreadsheet versions and the metadata of each save
-VERSION = re.compile(r"_(original|\d{8}-\d{6})$")  # <name>_original, <name>_<YYYYMMDD-HHMMSS>
+# <name>_original_<stamp> (archives/), <name>_final_<stamp> (root), <name>_<stamp> (archives/: each final as used);
+# <name>_original without stamp: before 2026-12-14
+VERSION = re.compile(r"_(original(_\d{8}-\d{6})?|final_\d{8}-\d{6}|\d{8}-\d{6})$")
 # From the bin name, as SeaSTAR writes object_date/object_time: the time the IFCB analysed the sample
 BIN_COLUMNS = {"sample_date": "t", "sample_time": "t"}
 # Per bin, on the IODE scale of the QC: 1 every field filled, 3 a value out of range, 9 a value missing (or the bin not in
@@ -532,48 +534,62 @@ def _move(src, dst):
         shutil.copy2(src, dst)
 
 
+SHEET_EXT = (".csv", ".xlsx", ".xls")
+
+
 def keep_spreadsheet(metadata_dir, source_file, stamp):
-    """Versions of the spreadsheet (Amanda, 2026-12-09). In 03_metadata/archives/: <name>_original, the file as first
-    read, never changed (at the root until 2026-12-14). In 03_metadata/: <name>_<stamp>, the latest, used for the
-    tables and the one to correct (in archives/ Excel would change the archived copy). Each version used is
-    also copied to archives/ at its save (Excel changes the latest in place, so this copy is the version as used);
-    older versions leave the root. A spreadsheet unchanged since the last save makes no new version."""
+    """Versions of the spreadsheet (Amanda, 2026-12-09 and 12-14). At each Save:
+    - the first spreadsheet ever read is kept, never changed, as `archives/<name>_original_<stamp>`: ONE original per
+      project (a spreadsheet read later, another file, is a new version, not a second original);
+    - the version used becomes `<name>_final_<stamp>`, the ONLY spreadsheet at the root of 03_metadata/, used for the
+      tables and the one to correct (in archives/ Excel would change the archived copy);
+    - a copy of it as used goes to `archives/<name>_<stamp>` (Excel changes the final in place: this copy is the
+      exact record); the older finals leave the root.
+    A spreadsheet unchanged since the last Save makes no new version."""
     stem, ext = os.path.splitext(os.path.basename(source_file))
     name = VERSION.sub("", stem)
-    if name in ("metadata_for_ecotaxa", "metadata_ecotaxa"):  # a metadata file of the app read again as the spreadsheet:
-        name = "spreadsheet_from_" + name                     # its versions must not take the name of the output
+    output = name in ("metadata_for_ecotaxa", "metadata_ecotaxa")
+    if output:  # a metadata file of the app read again as the spreadsheet: its versions must not take the output name
+        name = "spreadsheet_from_" + name
     archives = os.path.join(metadata_dir, ARCHIVE_DIR)
     os.makedirs(archives, exist_ok=True)
-    inside = os.path.normcase(os.path.dirname(os.path.abspath(source_file))) == os.path.normcase(os.path.abspath(metadata_dir))
-    original = os.path.join(archives, f"{name}_original{ext}")
-    old_original = os.path.join(metadata_dir, f"{name}_original{ext}")
-    if os.path.exists(old_original) and not os.path.exists(original):
-        _move(old_original, original)
-        if os.path.normcase(os.path.abspath(source_file)) == os.path.normcase(os.path.abspath(old_original)):
-            source_file = original
-    if not os.path.exists(original):
+    same = lambda x, y: os.path.normcase(os.path.abspath(x)) == os.path.normcase(os.path.abspath(y))
+    is_original = lambda f: "_original" in os.path.splitext(f)[0] and VERSION.search(os.path.splitext(f)[0])
+    for f in os.listdir(metadata_dir):  # originals left at the root before 2026-12-14 go to archives/
+        if is_original(f) and not os.path.exists(os.path.join(archives, f)):
+            _move(os.path.join(metadata_dir, f), os.path.join(archives, f))
+            if same(source_file, os.path.join(metadata_dir, f)):
+                source_file = os.path.join(archives, f)
+    inside = same(os.path.dirname(os.path.abspath(source_file)), metadata_dir)  # at the root of 03_metadata/
+    if not any(is_original(f) for f in os.listdir(archives)):
+        original = os.path.join(archives, f"{name}_original_{stamp}{ext}")
         (_move if inside else shutil.copy2)(source_file, original)
         if inside and not os.path.exists(source_file):
-            source_file = original
-    versions = sorted(f for f in os.listdir(archives) if f.endswith(ext) and VERSION.sub("", f[:-len(ext)]) == name
-                      and f != os.path.basename(original))
+            source_file, inside = original, False
+    versions = sorted(f for f in os.listdir(archives) if f.endswith(ext) and re.fullmatch(
+        re.escape(name) + r"_\d{8}-\d{6}", f[:-len(ext)]))
     if versions and filecmp.cmp(source_file, os.path.join(archives, versions[-1]), shallow=False):
         return source_file
-    latest = os.path.join(metadata_dir, f"{name}_{stamp}{ext}")
-    stamped = inside and VERSION.search(stem) and not stem.endswith("_original") and VERSION.sub("", stem) == name
-    (_move if stamped else shutil.copy2)(source_file, latest)
-    shutil.copy2(latest, os.path.join(archives, os.path.basename(latest)))
-    for f in os.listdir(metadata_dir):  # older versions leave the root: their copy is in archives/
-        path, kept = os.path.join(metadata_dir, f), os.path.join(archives, f)
-        if f.endswith(ext) and VERSION.sub("", f[:-len(ext)]) == name and f not in (os.path.basename(latest),
-                                                                                os.path.basename(original)):
-            try:
-                if not os.path.exists(kept):
-                    shutil.move(path, kept)
-                elif filecmp.cmp(path, kept, shallow=False):
-                    os.remove(path)
-            except PermissionError:
-                pass  # open in Excel: left at the root
+    latest = os.path.join(metadata_dir, f"{name}_final_{stamp}{ext}")
+    # a file of the root becomes the new final (renamed); a file elsewhere, an original or an output of the app is copied
+    (_move if inside and not output and not is_original(stem) else shutil.copy2)(source_file, latest)
+    shutil.copy2(latest, os.path.join(archives, f"{name}_{stamp}{ext}"))
+    for f in os.listdir(metadata_dir):  # every other spreadsheet version leaves the root: its copy is in archives/
+        base, e = os.path.splitext(f)
+        if (e.lower() not in SHEET_EXT or not VERSION.search(base) or base.startswith("metadata_for_ecotaxa")
+                or f == os.path.basename(latest)):
+            continue
+        path = os.path.join(metadata_dir, f)
+        kept = os.path.join(archives, base.replace("_final_", "_") + e)  # an older final = <name>_<stamp>
+        try:
+            if not os.path.exists(kept):
+                shutil.move(path, kept)
+            elif filecmp.cmp(path, kept, shallow=False):
+                os.remove(path)
+            elif not os.path.exists(os.path.join(archives, f)):
+                shutil.move(path, os.path.join(archives, f))  # changed after its Save: kept under its own name
+        except PermissionError:
+            pass  # open in Excel: left at the root
     return latest
 
 

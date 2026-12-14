@@ -100,10 +100,10 @@ if st.session_state.get("table_message"):
 box_a = st.container(border=True)
 with box_a:
     st.subheader("A · Your spreadsheet")
-    st.caption(f"One row per bin (CSV or Excel). At the first Save the file read is kept, never changed, as "
-               f"`03_metadata/{metadata.ARCHIVE_DIR}/<name>_original`, and the app works on a copy "
-               "`03_metadata/<name>_<date-time>`: the version used for the tables, the one to correct next. Each Save "
-               f"after a correction makes a new version; every version is in `03_metadata/{metadata.ARCHIVE_DIR}/`.")
+    st.caption("One row per bin (CSV or Excel). At each Save the spreadsheet used becomes `03_metadata/<name>_final_<date-time>`, "
+               "the only one at the root: used for the tables, the one to correct next. The first spreadsheet read is kept, "
+               f"never changed, as `{metadata.ARCHIVE_DIR}/<name>_original_<date-time>` (one per project) and each final as "
+               f"used as `{metadata.ARCHIVE_DIR}/<name>_<date-time>`.")
     c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
     c1.text_input(f":green[✅ **Metadata spreadsheet** · found]" if ok else ":red[⚠️ **Metadata spreadsheet** · "
                   + ("file not found]" if sheet_path else "not chosen yet]"), key="meta_file",
@@ -322,9 +322,9 @@ if ok:
             clicked = st.button("💾 Save the metadata for the EcoTaxa tables", type="primary", disabled=not out or not looked,
                          width="stretch",
                          help="Writes 03_metadata/metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv (UTC time of the save), used by "
-                              "step 5; the older ones go to 03_metadata/archives/. The spreadsheet is kept as "
-                              f"{metadata.ARCHIVE_DIR}/<name>_original (the first one read) and <name>_<date-time> (the version used, the one to "
-                              f"correct next); older versions go to 03_metadata/{metadata.ARCHIVE_DIR}/. Nothing is saved "
+                              "step 5; the older ones go to 03_metadata/archives/. The spreadsheet used becomes <name>_final_<date-time> "
+                              f"(the one to correct next), with a copy {metadata.ARCHIVE_DIR}/<name>_<date-time>; the first "
+                              f"one read is kept as {metadata.ARCHIVE_DIR}/<name>_original_<date-time>. Nothing is saved "
                               "before this click: click again after correcting the spreadsheet, then make the zips of the "
                               "corrected bins again.")
             if clicked:
