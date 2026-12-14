@@ -23,7 +23,7 @@ def test_make_bodc():
             for ext in (".adc", ".hdr", ".roi"):
                 with open(os.path.join(day, b + ext), "wb") as f:
                     f.write((b + ext).encode())
-        with open(os.path.join(root, project.METADATA, "metadata_ecotaxa.csv"), "w", encoding="utf-8") as f:
+        with open(os.path.join(root, project.METADATA, "metadata_for_ecotaxa_20261214-120000.csv"), "w", encoding="utf-8") as f:
             f.write(f"bin,object_lat,object_lon,object_depth_min\n{A},48.97,-16.5,30\n")
         run = [sys.executable, make_bodc.__file__, root]
         subprocess.run(run, check=True, capture_output=True)

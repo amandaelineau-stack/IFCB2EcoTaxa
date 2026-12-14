@@ -9,7 +9,8 @@ import re
 # holds what a step reads or writes, its report and its figures; log/ only the progress and logs of the runs.
 RAW = "01_raw"                          # the bins of the IFCB, one folder per day
 RAW_CHECK = "02_raw_qc"              # step 2: bins_values.csv, bins_flags.csv, bins_qc_report_<date>.txt, figures/
-METADATA = "03_metadata"                # the cruise spreadsheet and metadata_ecotaxa.csv/.json (step 3)
+METADATA = "03_metadata"                # the cruise spreadsheet, metadata_for_ecotaxa_<stamp>.csv, metadata_ecotaxa.json (step 3)
+METADATA_CSV = re.compile(r"metadata_for_ecotaxa_\d{8}-\d{6}\.csv")  # <stamp> = UTC time of the Save of step 3
 METADATA_CHECK = "04_sampling_metadata_qc"    # step 3: sampling_metadata_qc_report_<date>.txt, figures/
 FEATURES_DIR = "05_blobs_features"            # step 4: features/, blobs/, feature_extractor_versions.csv, figures/
 ECOTAXA = "06_ecotaxa_tsv_images"                  # step 5: zips/, tables/
@@ -766,8 +767,9 @@ def last_run(root, job):
 def last_report(root, name):
     """(path, summary line) of the newest <name>_<date>.txt (sampling_metadata_qc_report or bins_qc_report), or None."""
     log_dir = os.path.join(root, REPORT_DIRS[name])
-    files = sorted(f for f in os.listdir(log_dir) if f.startswith(name + "_") and f.endswith(".txt")) \
-        if os.path.isdir(log_dir) else []
+    files = sorted((f for f in os.listdir(log_dir) if f.startswith(name + "_") and f.endswith(".txt")),
+                   key=lambda f: os.path.getmtime(os.path.join(log_dir, f))) if os.path.isdir(log_dir) else []
+    # by time, not name: older names were local time YYYYMMDD_HHMMSS
     if not files:
         return None
     path = os.path.join(log_dir, files[-1])
@@ -817,8 +819,8 @@ def warnings(root, step):
         if without:
             out.append(f"{len(without)} bin(s) without features are left out of the EcoTaxa tables: run "
                        "extract_features.py first. " + _some(without))
-        meta_csv = os.path.join(root, METADATA, "metadata_ecotaxa.csv")
-        if not os.path.isfile(meta_csv):
+        meta_csv = metadata_csv(root)
+        if not meta_csv:
             out.append("No metadata file yet (make_metadata.py): the zips would have no sample metadata.")
         else:
             with open(meta_csv, newline="", encoding="utf-8") as f:
@@ -900,15 +902,14 @@ def timeline(root):
     feats = _mtimes(os.path.join(root, FEATURES_DIR, "features"), "_features_v4.csv")
     zips = _mtimes(os.path.join(root, ZIP_DIR), ".zip")
 
-    def table(name, folder=METADATA):
-        path = os.path.join(root, folder, name)
-        if not os.path.isfile(path):
+    def table(path):
+        if not path or not os.path.isfile(path):
             return None, {}
         with open(path, newline="", encoding="utf-8") as f:
             return os.path.getmtime(path), {r["bin"]: r for r in csv.DictReader(f)}
 
-    qc_t, qc = table(QC_CSV, RAW_CHECK)
-    meta_t, meta = table("metadata_ecotaxa.csv")
+    qc_t, qc = table(os.path.join(root, RAW_CHECK, QC_CSV))
+    meta_t, meta = table(metadata_csv(root))
     try:
         with open(os.path.join(meta_dir, "metadata_ecotaxa.json"), encoding="utf-8") as f:
             sheet = json.load(f).get("source_file", "")
@@ -949,6 +950,27 @@ def timeline(root):
             "sampling_metadata_qc_report": report[1] if report else "", "zips": sum(1 for b in good if b in zips),
             "bad_zips": sum(1 for b in bad if b in zips), "zips_made": span(zips[b] for b in made),
             "order": order}
+
+
+def stamp():
+    """The date-time put in file names: YYYYMMDD-HHMMSS in UTC, everywhere (Amanda, 2026-12-14)."""
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+
+
+def metadata_csv(root):
+    """The metadata file of step 3 used for the EcoTaxa tables: 03_metadata/metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv
+    (UTC time of the Save; the latest, the older ones go to archives/), or metadata_ecotaxa.csv of a project saved before
+    2026-12-14; None if step 3 was never saved."""
+    folder = os.path.join(root, METADATA)
+    try:
+        names = sorted(f for f in os.listdir(folder) if METADATA_CSV.fullmatch(f))
+    except OSError:
+        return None
+    if names:
+        return os.path.join(folder, names[-1])
+    old = os.path.join(folder, "metadata_ecotaxa.csv")
+    return old if os.path.isfile(old) else None
 
 
 def select_bins(root, names):

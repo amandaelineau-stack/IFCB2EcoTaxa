@@ -191,8 +191,8 @@ def known_stats(root):
 
 
 def metadata_rows(root):
-    path = Path(root) / project.METADATA / metadata.OUTPUT_CSV
-    return pd.read_csv(path, dtype=str, keep_default_na=False).to_dict("records") if path.is_file() else None
+    path = project.metadata_csv(str(root))
+    return pd.read_csv(path, dtype=str, keep_default_na=False).to_dict("records") if path else None
 
 
 def saved_metadata_problems(root):

@@ -125,9 +125,9 @@ def number(text):
 
 def items(root, bins):
     """The rows of the Event items sheet for these bins (their json must exist), and the bins without a position."""
-    path = os.path.join(root, project.METADATA, metadata.OUTPUT_CSV)
+    path = project.metadata_csv(root)
     meta = {}
-    if os.path.isfile(path):
+    if path:
         with open(path, newline="", encoding="utf-8") as f:
             meta = {r["bin"]: r for r in csv.DictReader(f)}
     rows, no_position = [], []
@@ -194,7 +194,7 @@ def main():
     status = {"pid": os.getpid(), "started": datetime.now().isoformat(timespec="seconds"), "total": len(todo),
               "done": 0, "errors": [], "finished": None}
     status_path = os.path.join(log_dir, "bodc_status.json")
-    log = open(os.path.join(log_dir, f"bodc_{datetime.now():%Y%m%d_%H%M%S}.log"), "a", encoding="utf-8")
+    log = open(os.path.join(log_dir, f"bodc_{project.stamp()}.log"), "a", encoding="utf-8")
 
     def save():
         project.write_status(status_path, status)

@@ -29,7 +29,7 @@ flowchart LR
     S3 --> FEAT["30 features per image<br/>+ blob (outline) of each image"]
     SHEET --> S4["3 · Sampling metadata and QC<br/>same EcoTaxa columns<br/>for every cruise, checks,<br/>map and figures"]
     IFCB --> S4
-    S4 --> META["metadata_ecotaxa.csv<br/>one row per bin"]
+    S4 --> META["metadata_for_ecotaxa_YYYYMMDD-HHMMSS.csv<br/>one row per bin"]
     FEAT --> S5["5 · EcoTaxa TSV and images<br/>SeaSTAR"]
     META --> S5
     IFCB --> S5
@@ -41,7 +41,7 @@ flowchart LR
 |---|---|---|---|
 | 1 · Project | Creates or opens the project folder; per day, bins, features and zips; where each step stands | ✅ | `create_project.py`, `project_status.py` |
 | 2 · Raw data QC | From the `.adc` and `.hdr` only: ROIs and volume of each bin, failed bins, gaps, the instrument (ROIs and triggers of the `.hdr`, humidity), the position of the ROIs of a bin | ✅ | `make_figures.py`, `show_positions.py` |
-| 3 · Sampling metadata and QC | Turns the sample spreadsheet into `metadata_ecotaxa.csv`, with the shared EcoTaxa column names, lists the errors; map and environmental values against time and depth | ✅ | `make_metadata.py`, then `make_figures.py` |
+| 3 · Sampling metadata and QC | Turns the sample spreadsheet into `metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv`, with the shared EcoTaxa column names, lists the errors; map and environmental values against time and depth | ✅ | `make_metadata.py`, then `make_figures.py` |
 | 4 · Blobs and features extraction | Measures 30 morphological features of every image and saves its blob (WHOI MATLAB-compatible); images above their blobs | ✅ | `extract_features.py`, `show_blobs.py` |
 | 5 · EcoTaxa TSV and images | What is still to check, then one zip per bin with images, blobs, features, metadata and versions | ✅ | `make_ecotaxa.py` |
 | 6 · BODC export | Reference file per bin (UUID, SHA-256 of its raw files) and the iFDO spreadsheet for the British Oceanographic Data Centre | ✅ | `make_bodc.py` |
@@ -57,7 +57,7 @@ flowchart LR
     SHEET[("Sample spreadsheet")] --> S3["3 · Sampling metadata and QC"]
     RAW --> S3
     STATS -->|"figures"| S3
-    S3 --> META[("03_metadata/metadata_ecotaxa.csv + .json<br/>values and their types")]
+    S3 --> META[("03_metadata/metadata_for_ecotaxa_YYYYMMDD-HHMMSS.csv<br/>+ metadata_ecotaxa.json<br/>values and their types")]
     RAW --> S4["4 · Blobs and features extraction"]
     QC -->|"bad bins left out"| S4
     S4 --> FEAT[("05_blobs_features/<br/>features, blobs, WHOI version")]
@@ -92,16 +92,16 @@ ifcb_sn225_ce26008_ar7e/
 ├── 02_raw_qc/                             step 2
 │   ├── bins_values.csv                         images, volume analysed, instrument values of each bin
 │   ├── bins_flags.csv                           the flags, put in the EcoTaxa tables
-│   ├── bins_qc_report_<date>.txt                 the bins that look failed and the gaps
+│   ├── bins_qc_report_<YYYYMMDD-HHMMSS>.txt                 the bins that look failed and the gaps
 │   └── figures/bins_*.png          instrument figures
 ├── 03_metadata/
 │   ├── <name>_original.csv / .xlsx           the sample spreadsheet as first read (kept, never changed)
 │   ├── <name>_<YYYYMMDD-HHMMSS>.csv / .xlsx  its latest version: used for the tables, the one to correct
-│   ├── archives/                             each version used, and metadata_ecotaxa_<YYYYMMDD-HHMMSS>.csv/.json
-│   ├── metadata_ecotaxa.csv                  written by step 3
+│   ├── archives/                             each version used, and metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv/.json
+│   ├── metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv  written by step 3 (UTC time of the Save)
 │   └── metadata_ecotaxa.json                 its column types and the choices made
 ├── 04_sampling_metadata_qc/                        step 3
-│   ├── sampling_metadata_qc_report_<date>.txt             the points to check, with their spreadsheet rows
+│   ├── sampling_metadata_qc_report_<YYYYMMDD-HHMMSS>.txt             the points to check, with their spreadsheet rows
 │   └── figures/sampling_metadata_*.png               map and environmental values
 ├── 05_blobs_features/                              step 4
 │   ├── features/D<yyyymmdd>/<bin>_features_v4.csv        (+ multiblob/)
@@ -115,6 +115,7 @@ ifcb_sn225_ce26008_ar7e/
 └── log/                                      what each run did (see section 7)
 ```
 
+Every date-time in a file name (spreadsheet versions, metadata file, QC reports, logs) is `YYYYMMDD-HHMMSS` in UTC.
 A bin is named `D<yyyymmdd>T<hhmmss>_IFCB<serial>`, the time the IFCB started analysing it (UTC). It needs its
 three files. Failed acquisitions and bead runs should be moved out of `01_raw/` (for example to
 `Failed_acquisitions_rawdata/` and `raw_beads/`) before step 4: step 2 helps to find them.
@@ -260,7 +261,7 @@ columns to the EcoTaxa columns (settings), **C** the checks, **D** the preview o
      otherwise a Niskin sample (`niskin`), its net fields `not applicable`. Empty for a bin not in the spreadsheet.
    Choices saved before the modes: discrete if a Niskin field had a column, else continuous.
    A field added by mistake, or to correct: see the **Shared list of EcoTaxa columns** below.
-3. **C · Check**: read the **points to check** (also in `04_sampling_metadata_qc/sampling_metadata_qc_report_<date>.txt` once written). They do not stop the EcoTaxa
+3. **C · Check**: read the **points to check** (also in `04_sampling_metadata_qc/sampling_metadata_qc_report_<YYYYMMDD-HHMMSS>.txt` once written). They do not stop the EcoTaxa
    tables: every bin gets its row, and two columns say how complete it is, `sample_metadata_flag` (1 every field
    filled, 3 a value out of range, 9 a value missing or the bin not in the spreadsheet; IODE scale, as the QC) and
    `sample_metadata_missing` (the empty fields, `ok` if none). The classification can start in EcoTaxa; once the
@@ -277,8 +278,10 @@ columns to the EcoTaxa columns (settings), **C** the checks, **D** the preview o
 | Niskin after analysis | The Niskin date or time is wrong |
 | Same bin in several rows | Keep one row |
 
-4. **Save the metadata for the EcoTaxa tables.** Nothing is saved before this click: the page only shows the
-   preview and the checks. It writes `03_metadata/metadata_ecotaxa.csv`, which step 5 puts in the EcoTaxa tables.
+4. **E · Save the metadata for the EcoTaxa tables.** Nothing is saved before this click: the page only shows the
+   preview and the checks. The block says whether the preview is saved: red *Not saved yet*, orange *the preview
+   differs from the saved file*, green *Saved*. It writes `03_metadata/metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv`
+   (UTC time of the Save; the older one goes to `archives/`), which step 5 puts in the EcoTaxa tables.
    Correct the spreadsheet and choose it again until the list is empty or explained, and click again after each
    correction.
 
@@ -431,14 +434,14 @@ python make_figures.py Y:\ifcb_sn225_jc278_pap2025new
 ```
 
 - Saves the map and the figures as PNG in `02_raw_qc/figures/` and `04_sampling_metadata_qc/figures/`, and the bins that look failed and the gaps in the sampling in
-  `02_raw_qc/bins_qc_report_<date>.txt`; prints the list.
+  `02_raw_qc/bins_qc_report_<YYYYMMDD-HHMMSS>.txt`; prints the list.
 - Reads the `.adc` and `.hdr` of the bins not read yet (slow on Y:\; the feature extraction also reads them). Before
   the metadata, it plots the concentration and the instrument values only; run it again after step 3 for the map
   and the environmental values. Move the failed bins out of `01_raw/` before step 4.
 - Writes `02_raw_qc/bins_flags.csv`, the result of the checks for the EcoTaxa tables (`sample_qc_` columns, see the app
   protocol, step 2).
 - As in the app, each figure colours only the bins flagged for a reason it shows, with the reason in the legend (the
-  metadata points come from the last `04_sampling_metadata_qc/sampling_metadata_qc_report_<date>.txt`).
+  metadata points come from the last `04_sampling_metadata_qc/sampling_metadata_qc_report_<YYYYMMDD-HHMMSS>.txt`).
 
 ### Position of the images in the camera field
 
@@ -452,7 +455,7 @@ python show_positions.py Y:\ifcb_sn225_jc278_pap2025new D20250810T164958_IFCB225
 ### Sampling metadata and QC (step 3)
 
 What it does: the sample spreadsheet of the cruise (CSV or Excel, one row per bin, its own column names) becomes
-`03_metadata/metadata_ecotaxa.csv`, one row per bin of `01_raw/` with the EcoTaxa column names of the shared list
+`03_metadata/metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv`, one row per bin of `01_raw/` with the EcoTaxa column names of the shared list
 `metadata_columns.csv` (`sample_lat`, `sample_depth_min_m`, `sample_niskin_time`…), so that every cruise has the same
 columns. Step 5 joins this file to the EcoTaxa table of each bin.
 
@@ -471,7 +474,7 @@ project, saved in `project.json` (step 1; `--mode` changes it). A cruise with bo
    are saved: the next run, of this script or of the app, starts from them.
 3. Then read the points to check (bins of `01_raw/` without a row, bin-name typos, numbers out of range, position jumps,
    Niskin time after the analysis): correct the spreadsheet and run the same command again, until the list is empty or
-   explained. Each run writes the file again, and the list in `04_sampling_metadata_qc/sampling_metadata_qc_report_<date>.txt`.
+   explained. Each run writes the file again, and the list in `04_sampling_metadata_qc/sampling_metadata_qc_report_<YYYYMMDD-HHMMSS>.txt`.
 
 - `--check-only` prints the same and writes nothing (to try a `--map` first).
 - The columns come from, in this order: `--map FIELD=COLUMN` and `--default FIELD=VALUE`; the choices saved by the
@@ -498,7 +501,7 @@ python extract_features.py Y:\ifcb_sn225_jc278_pap2025new --workers 14
 - One bin or one day at a time: `--bins D20250810T164958_IFCB225 D20250811` does only those bins (a day = all its
   bins), even if they already have features: the new files replace the old ones. A name that is not in `01_raw/` stops
   the script before anything is done, with the closest bin names.
-- Prints one line per bin and the failed bins at the end; the same lines go to `log/features_<date>.log`.
+- Prints one line per bin and the failed bins at the end; the same lines go to `log/features_<YYYYMMDD-HHMMSS>.log`.
 
 ### Images and their blobs
 
@@ -533,7 +536,7 @@ The operator, project, ship and cruise come from step 1 (`project.json`); `--ope
   zip; the new zip replaces the old one only once it is complete, so a failure keeps the old zip. For example, after
   correcting one row of the spreadsheet: `make_metadata.py` (all the project, a few seconds), then
   `make_ecotaxa.py … --bins <that bin>`.
-- Prints one line per bin and the failed bins at the end; the same lines go to `log/ecotaxa_<date>.log`.
+- Prints one line per bin and the failed bins at the end; the same lines go to `log/ecotaxa_<YYYYMMDD-HHMMSS>.log`.
 - **Upload to EcoTaxa** (after the zips): log in first on the *EcoTaxa statistics* page (your own account, allowed
   to annotate or manage the EcoTaxa project), type the **EcoTaxa project number** (in the address of the project,
   `…/prj/1234`): its title is shown. No project yet? **Create one** makes a private EcoTaxa project managed by you
@@ -553,7 +556,7 @@ python upload_ecotaxa.py Y:\ifcb_sn225_jc278_pap2025_continuous --ecotaxa-id 206
 Uses the EcoTaxa login of the app (log in on the EcoTaxa statistics page first). Imports the zips of
 `06_ecotaxa_tsv_images/zips/` whose bin is not yet a sample of the EcoTaxa project or of another part of it;
 `--update` imports the others again in update mode (values replaced, classification kept, images NOT replaced).
-Progress in `log/ecotaxa_upload_status.json`, one line per bin in `log/ecotaxa_upload_<date>.log`.
+Progress in `log/ecotaxa_upload_status.json`, one line per bin in `log/ecotaxa_upload_<YYYYMMDD-HHMMSS>.log`.
 
 ### Blobs for zips made with SeaSTAR directly
 
@@ -611,15 +614,15 @@ files.
 | File | Written by | Content |
 |---|---|---|
 | `05_blobs_features/…` | step 4 | features, blobs, WHOI version per bin |
-| `log/features_<date>.log`, `log/features_status.json` | step 4 | each bin done or failed |
+| `log/features_<YYYYMMDD-HHMMSS>.log`, `log/features_status.json` | step 4 | each bin done or failed |
 | `02_raw_qc/bins_values.csv` | step 2 (or 3) | images, mL analysed and concentration per bin |
-| `03_metadata/metadata_ecotaxa.csv` / `.json` | step 3 | metadata with the EcoTaxa names, types and choices |
+| `03_metadata/metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv` / `metadata_ecotaxa.json` | step 3 | metadata with the EcoTaxa names, types and choices |
 | `02_raw_qc/bins_flags.csv` | step 2 | the result of the raw data QC per bin, put in the EcoTaxa tables (`sample_qc_` columns) |
-| `04_sampling_metadata_qc/sampling_metadata_qc_report_<date>.txt` | step 3 | the points to check, with their spreadsheet rows |
+| `04_sampling_metadata_qc/sampling_metadata_qc_report_<YYYYMMDD-HHMMSS>.txt` | step 3 | the points to check, with their spreadsheet rows |
 | `04_sampling_metadata_qc/figures/sampling_metadata_*.png`, `02_raw_qc/figures/bins_*.png` | steps 2 and 3 | the sampling metadata figures (map, environmental values) and the acquisition figures (concentration, ROIs, triggers, humidity); the older `qc_*.png` are removed when they are made again |
 | `05_blobs_features/figures/blobs_<bin>_seed<n>.png` | `show_blobs.py` | images above their blobs |
 | `06_ecotaxa_tsv_images/zips/<NAME>_<bin>.zip` | step 5 | the files to import into EcoTaxa |
-| `log/ecotaxa_<date>.log`, `log/ecotaxa_settings.json` | step 5 | each zip done or failed, the names typed |
+| `log/ecotaxa_<YYYYMMDD-HHMMSS>.log`, `log/ecotaxa_settings.json` | step 5 | each zip done or failed, the names typed |
 
 In EcoTaxa, `process_feature_extractor` (e.g. `whoi_v4_release131`) and `process_feature_extractor_release`
 (e.g. `v1.3.1 (commit 1d0687e)`) say which WHOI version measured the features; `process_ifcb_ecotaxa_pipeline_release` (e.g.

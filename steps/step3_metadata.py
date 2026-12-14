@@ -114,11 +114,11 @@ with box_a:
         original = sorted(p.name for p in meta_dir.glob("*_original.*"))
         st.markdown(f"📄 **Read now: `{sheet_path.name}`** · "
                     + ("the version used for the current EcoTaxa metadata (last Save)" if used else
-                       "not saved yet: **Save** (block D) makes it the version used")
+                       "not saved yet: **Save** (block E) makes it the version used")
                     + (f" · original kept: `{'`, `'.join(original)}`" if original else ""))
     if saved:
         st.caption(f"Metadata last saved {saved['written'].replace('T', ' ')}: "
-                   f"`03_metadata/{metadata.OUTPUT_CSV}` ({len(saved['columns'])} columns).")
+                   f"`03_metadata/{Path(project.metadata_csv(str(folder)) or '').name}` ({len(saved['columns'])} columns).")
     if ok:
         mtime = sheet_path.stat().st_mtime
         sheet = None
@@ -161,7 +161,7 @@ if ok:
     with st.container(border=True):
         st.subheader("B · Match the columns: spreadsheet → EcoTaxa")
         st.caption("Settings, not data: which EcoTaxa columns each column of your spreadsheet fills. One tab at a time, "
-                   "each with its button; nothing is written before **Save** in block D.")
+                   "each with its button; nothing is written before **Save** in block E.")
         competing = metadata.competing_columns(new, rows, fields, sources)
         if competing:
             by = {g["field"]: g["ecotaxa_columns"] for g in fields}
@@ -212,7 +212,7 @@ if ok:
                                     continue
                             chosen[name] = column
                             done.append(f"`{column}` → `{cols.replace(';', '`, `')}`")
-                        message = ("Used: " + "; ".join(done) + ". Save the metadata (block D) to keep it." if done else "")
+                        message = ("Used: " + "; ".join(done) + ". Save the metadata (block E) to keep it." if done else "")
                         if errors:
                             message += " Not used: " + "; ".join(errors)
                         st.session_state["table_message"] = message or "No column ticked."
@@ -236,7 +236,7 @@ if ok:
                     for f, r in zip(used, got.to_dict("records")):
                         chosen[f["field"]] = (r["Spreadsheet column"] or "") if r["Use"] else ""
                         chosen_defaults[f["field"]] = str(r["If empty"] or "")
-                    st.session_state["table_message"] = "Changes applied. Save the metadata (block D) to keep them."
+                    st.session_state["table_message"] = "Changes applied. Save the metadata (block E) to keep them."
                     st.rerun()
 
         with tab_missing:  # fields of the list without a column in this spreadsheet: for information
@@ -253,7 +253,7 @@ if ok:
                 if st.form_submit_button("Apply the values if empty"):
                     for f, r in zip(missing, got.to_dict("records")):
                         chosen_defaults[f["field"]] = str(r["If empty"] or "")
-                    st.session_state["table_message"] = "Values if empty applied. Save the metadata (block D) to keep them."
+                    st.session_state["table_message"] = "Values if empty applied. Save the metadata (block E) to keep them."
                     st.rerun()
 
     mapping = {f["field"]: {"source": sources[f["field"]], "default": defaults[f["field"]]} for f in fields}
@@ -288,9 +288,26 @@ if ok:
                      column_config={c: st.column_config.Column(f"{c} [{t}]") for c, t in out_columns.items() if c != "bin"})
         st.caption("[f] number, [t] text. Pink: empty · grey: 'not applicable' (not asked in this sampling mode) · "
                    "orange bin: metadata missing or out of range (`sample_metadata_flag` 9 or 3).")
-        looked = st.checkbox("I have looked at the preview", key=f"looked_{state}")
-        if st.button("Save the metadata for the EcoTaxa tables", type="primary", disabled=not out or not looked,
-                     help=f"Writes 03_metadata/{metadata.OUTPUT_CSV}, used by step 5. The spreadsheet is kept as "
+
+    # ======================================== E · save: nothing is used by step 5 before it
+    with st.container(border=True):
+        st.subheader("E · 💾 Save the metadata for the EcoTaxa tables")
+        saved_csv = project.metadata_csv(str(folder))
+        now = pd.DataFrame(out, columns=list(out_columns)).fillna("").astype(str)
+        same = bool(saved_csv) and now.equals(pd.read_csv(saved_csv, dtype=str, keep_default_na=False).reindex(
+            columns=now.columns))
+        if not saved_csv:
+            st.error("**Not saved yet.** Step 5 has no metadata until you click **Save** below.")
+        elif same:
+            st.success(f"**Saved.** Step 5 uses `03_metadata/{Path(saved_csv).name}`, which is what the preview shows.")
+        else:
+            st.warning(f"**Not saved: the preview differs from the saved file** `03_metadata/{Path(saved_csv).name}`, "
+                       "which step 5 still uses. Click **Save** below to use the preview instead.")
+        looked = st.checkbox("I have looked at the preview (block D)", key=f"looked_{state}")
+        if st.button("💾 Save the metadata for the EcoTaxa tables", type="primary", disabled=not out or not looked,
+                     width="stretch",
+                     help="Writes 03_metadata/metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv (UTC time of the save), used by "
+                          "step 5; the older ones go to 03_metadata/archives/. The spreadsheet is kept as "
                           "<name>_original (the first one read) and <name>_<date-time> (the version used, the one to "
                           f"correct next); older versions go to 03_metadata/{metadata.ARCHIVE_DIR}/. Nothing is saved "
                           "before this click: click again after correcting the spreadsheet, then make the zips of the "
@@ -300,7 +317,7 @@ if ok:
             common.progress.clear()
             st.session_state["meta_project"] = None  # shows the version used, the one to correct next
             st.session_state["table_message"] = (
-                f"Saved: `03_metadata/{metadata.OUTPUT_CSV}`, {len(out)} bins, {len(out_columns) - 1} columns, used by "
+                f"Saved: `03_metadata/{Path(project.metadata_csv(str(folder))).name}`, {len(out)} bins, {len(out_columns) - 1} columns, used by "
                 f"step 5. Spreadsheet used: `{Path(used).name}` (correct this one next time). Check report: "
                 f"`{project.METADATA_CHECK}/{Path(report).name}`.")
             st.rerun()

@@ -64,7 +64,7 @@ def main():
               "started": datetime.now().isoformat(timespec="seconds"), "workers": args.workers,
               "total": len(todo), "done": 0, "errors": [], "finished": None}
     status_path = os.path.join(log_dir, "features_status.json")
-    log = open(os.path.join(log_dir, f"features_{datetime.now():%Y%m%d_%H%M%S}.log"), "a", encoding="utf-8")
+    log = open(os.path.join(log_dir, f"features_{project.stamp()}.log"), "a", encoding="utf-8")
 
     def save():
         project.write_status(status_path, status)
@@ -77,7 +77,7 @@ def main():
     save()
     for w in warnings:
         say(f"WARNING: {w}\n")
-    if not os.path.isfile(os.path.join(root, project.METADATA, "metadata_ecotaxa.csv")):  # advised, not required
+    if not project.metadata_csv(root):  # advised, not required
         say("NOTE: no metadata saved yet (step 3, make_metadata.py). Checking them first is advised, so that this "
             "long run is made on a clean project, but it is not required.\n")
     if bad:

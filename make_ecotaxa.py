@@ -6,7 +6,7 @@
 The operator, project, ship and cruise are the project information typed in step 1 (project.json); the options
 replace them for this run only.
 
-Each zip has the images, the WHOI features, the metadata of step 3 (03_metadata/metadata_ecotaxa.csv) and the
+Each zip has the images, the WHOI features, the metadata of step 3 (03_metadata/metadata_for_ecotaxa_<stamp>.csv) and the
 feature extractor version; with --blobs, the blob of each image as a second image (img_rank 1).
 Bins that already have their zip are skipped. With --bins, only those bins (or all the bins of a day, e.g.
 D20260729) are made, even if they have their zip: the new zip replaces the old one once complete. Zips: 06_ecotaxa_tsv_images/zips/<cruise name>_<bin>.zip (e.g. pap2025new_D20250810T164958_IFCB225.zip).
@@ -79,7 +79,7 @@ def one_row_csv(path, folder, name, bin_name, key="bin", blank=()):
 def metadata_csv(root, folder, bin_name):
     """The metadata row of this bin; a bin added to 01_raw/ after step 3 gets one from the saved choices (date, time and
     the values 'If empty', sample_metadata_flag 9), so that it still gets its EcoTaxa table."""
-    path = one_row_csv(os.path.join(root, project.METADATA, metadata.OUTPUT_CSV), folder, "metadata.csv", bin_name)
+    path = one_row_csv(project.metadata_csv(root) or "", folder, "metadata.csv", bin_name)
     choices = metadata.read_choices(os.path.join(root, project.METADATA))
     if path or not choices.get("mapping"):
         return path
@@ -195,12 +195,12 @@ def main():
     raw = project.raw_bin_paths(root, todo)
     stats = project.load_stats(root)  # image counts, to check the feature files
     columns = metadata.read_choices(os.path.join(root, project.METADATA)).get("columns", {})
-    bindcols = metadata.bindcol_args(columns) if os.path.isfile(os.path.join(root, project.METADATA, metadata.OUTPUT_CSV)) else []
+    bindcols = metadata.bindcol_args(columns) if project.metadata_csv(root) else []
     bindcols += project.qc_bindcols(root)  # the result of the raw data QC, as sample_qc_ columns
     status = {"pid": os.getpid(), "started": datetime.now().isoformat(timespec="seconds"), "workers": args.workers,
               "blobs": args.blobs and not args.tables_only, "tables_only": args.tables_only, "total": len(todo), "done": 0, "errors": [], "finished": None}
     status_path = os.path.join(log_dir, "ecotaxa_status.json")
-    log = open(os.path.join(log_dir, f"ecotaxa_{datetime.now():%Y%m%d_%H%M%S}.log"), "a", encoding="utf-8")
+    log = open(os.path.join(log_dir, f"ecotaxa_{project.stamp()}.log"), "a", encoding="utf-8")
 
     def save():
         project.write_status(status_path, status)

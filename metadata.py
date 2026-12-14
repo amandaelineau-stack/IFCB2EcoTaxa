@@ -3,7 +3,7 @@
 The fields come from metadata_columns.csv: each field fills one or more EcoTaxa columns (depth goes to
 sample_depth_* and object_depth_*) with one type. A spreadsheet column is chosen for each field; a field's
 value can also be a constant, used when the spreadsheet has no value for a bin (e.g. depth 5 m).
-The result, 03_metadata/metadata_ecotaxa.csv, has one row per bin and already the EcoTaxa names and types:
+The result, 03_metadata/metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv (UTC), has one row per bin and already the EcoTaxa names and types:
 SeaSTAR only has to bind each column to itself.
 """
 import csv
@@ -20,7 +20,7 @@ import project
 FIELDS_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), "metadata_columns.csv")
 FIELD_KEYS = ["field", "ecotaxa_columns", "type", "unit", "default", "min", "max", "description", "sampling"]
 COLUMN_RE = re.compile(r"(sample|object|acq|process)_[a-z0-9_]+")
-OUTPUT_CSV, OUTPUT_JSON = "metadata_ecotaxa.csv", "metadata_ecotaxa.json"
+OUTPUT_JSON = "metadata_ecotaxa.json"  # the choices; the table is project.metadata_csv(): metadata_for_ecotaxa_<UTC stamp>.csv
 ARCHIVE_DIR = "archives"  # in 03_metadata/: the older spreadsheet versions and the metadata of each save
 VERSION = re.compile(r"_(original|\d{8}-\d{6})$")  # <name>_original, <name>_<YYYYMMDD-HHMMSS>
 # From the bin name, as SeaSTAR writes object_date/object_time: the time the IFCB analysed the sample
@@ -461,12 +461,12 @@ def parse_datetime(date, time):
 def write_report(log_dir, problems, n_bins, source_file, name="sampling_metadata_qc_report"):
     """log/<name>_<date>.txt: a summary by check, then every problem. Returns its path."""
     os.makedirs(log_dir, exist_ok=True)
-    path = os.path.join(log_dir, f"{name}_{datetime.datetime.now():%Y%m%d_%H%M%S}.txt")
+    path = os.path.join(log_dir, f"{name}_{project.stamp()}.txt")
     counts = {}
     for p in problems:
         counts[p["check"]] = counts.get(p["check"], 0) + 1
     with open(path, "w", encoding="utf-8") as f:
-        f.write(f"{name.replace('_', ' ').capitalize()}, {datetime.datetime.now():%Y-%m-%d %H:%M}\nFrom: {source_file}\n"
+        f.write(f"{name.replace('_', ' ').capitalize()}, {datetime.datetime.now(datetime.timezone.utc):%Y-%m-%d %H:%M} UTC\nFrom: {source_file}\n"
                 f"{n_bins} bins, {len(problems)} point(s) to check\n\n")
         for check, n in counts.items():
             f.write(f"{n:6d}  {check}\n")
@@ -490,22 +490,31 @@ def read_report(path):
 
 
 def write(metadata_dir, columns, out, mapping, source_file, bin_column, mode="continuous"):
-    """metadata_ecotaxa.csv, and metadata_ecotaxa.json with the column types (for SeaSTAR's --bindcol) and the
-    choices made, so that the page can show them again. The spreadsheet versions are kept first (keep_spreadsheet);
-    returns the path of the spreadsheet version used, the one to correct next."""
-    now = datetime.datetime.now()
-    stamp = now.strftime("%Y%m%d-%H%M%S")
+    """metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv (UTC time of the save; Amanda, 2026-12-14), and metadata_ecotaxa.json
+    with the column types (for SeaSTAR's --bindcol) and the choices made, so that the page can show them again. The
+    spreadsheet versions are kept first (keep_spreadsheet); the older metadata files go to archives/. Returns the path
+    of the spreadsheet version used, the one to correct next."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    stamp = now.strftime("%Y%m%d-%H%M%S")  # as project.stamp(), same instant as "written"
     source_file = keep_spreadsheet(metadata_dir, source_file, stamp)
-    with open(os.path.join(metadata_dir, OUTPUT_CSV), "w", newline="", encoding="utf-8") as f:
+    archives = os.path.join(metadata_dir, ARCHIVE_DIR)
+    for f in os.listdir(metadata_dir):  # the older tables leave the root (copied to archives/ at their save)
+        if project.METADATA_CSV.fullmatch(f) or f == "metadata_ecotaxa.csv":
+            path, kept = os.path.join(metadata_dir, f), os.path.join(archives, f)
+            if os.path.exists(kept) and filecmp.cmp(path, kept, shallow=False):
+                os.remove(path)
+            else:
+                _move(path, kept)
+    name = f"metadata_for_ecotaxa_{stamp}"
+    with open(os.path.join(metadata_dir, name + ".csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, list(columns))
         w.writeheader()
         w.writerows(out)
     with open(os.path.join(metadata_dir, OUTPUT_JSON), "w", encoding="utf-8") as f:
         json.dump({"columns": columns, "mapping": mapping, "source_file": source_file, "bin_column": bin_column, "mode": mode,
                    "written": now.isoformat(timespec="seconds")}, f, indent=1)
-    for name in (OUTPUT_CSV, OUTPUT_JSON):
-        stem, ext = os.path.splitext(name)
-        shutil.copy2(os.path.join(metadata_dir, name), os.path.join(metadata_dir, ARCHIVE_DIR, f"{stem}_{stamp}{ext}"))
+    shutil.copy2(os.path.join(metadata_dir, name + ".csv"), os.path.join(archives, name + ".csv"))
+    shutil.copy2(os.path.join(metadata_dir, OUTPUT_JSON), os.path.join(archives, name + ".json"))
     return source_file
 
 

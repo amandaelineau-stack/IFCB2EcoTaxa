@@ -1,4 +1,4 @@
-"""Step 3 on the command line: the sample spreadsheet -> 03_metadata/metadata_ecotaxa.csv, with the checks.
+"""Step 3 on the command line: the sample spreadsheet -> 03_metadata/metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv (UTC), with the checks.
 
     python make_metadata.py <project folder> [<spreadsheet>] [--mode continuous|discrete] [--sheet NAME] [--bin-column COLUMN]
                             [--map FIELD=COLUMN ...] [--default FIELD=VALUE ...] [--add-field ...] [--remove-field FIELD ...] [--check-only]
@@ -159,7 +159,7 @@ def main():
         return
     sheet_path = metadata.write(meta_dir, out_columns, out, mapping, sheet_path, bin_column, mode)
     report = metadata.write_report(os.path.join(root, project.METADATA_CHECK), problems, len(out), sheet_path)
-    print(f"\nWritten: {os.path.join(meta_dir, metadata.OUTPUT_CSV)}\nSpreadsheet used (correct this one next time): {sheet_path}\nReport:  {report}")
+    print(f"\nWritten: {project.metadata_csv(root)}\nSpreadsheet used (correct this one next time): {sheet_path}\nReport:  {report}")
 
 
 if __name__ == "__main__":

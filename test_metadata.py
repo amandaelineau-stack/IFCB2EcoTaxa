@@ -200,7 +200,7 @@ def test_spreadsheet_versions():
     with open(os.path.join(tmp, "cruise_original.csv")) as f:
         assert f.read() == "a\n"
     used = metadata.write(tmp, {"bin": "t"}, [{"bin": "D1"}], {}, v2, "bin")
-    assert used == v2 and any(f.startswith("metadata_ecotaxa_") for f in os.listdir(os.path.join(tmp, metadata.ARCHIVE_DIR)))
+    assert used == v2 and any(f.startswith("metadata_for_ecotaxa_") for f in os.listdir(os.path.join(tmp, metadata.ARCHIVE_DIR)))
     assert metadata.read_choices(tmp)["source_file"] == v2
     shutil.rmtree(tmp)
 

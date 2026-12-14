@@ -78,7 +78,7 @@ def main():
               "title": title, "update": args.update, "skipped": len(skipped), "total": len(todo), "done": 0,
               "errors": [], "finished": None}
     status_path = os.path.join(log_dir, "ecotaxa_upload_status.json")
-    log = open(os.path.join(log_dir, f"ecotaxa_upload_{datetime.now():%Y%m%d_%H%M%S}.log"), "a", encoding="utf-8")
+    log = open(os.path.join(log_dir, f"ecotaxa_upload_{project.stamp()}.log"), "a", encoding="utf-8")
 
     def say(text):
         log.write(text + "\n")
