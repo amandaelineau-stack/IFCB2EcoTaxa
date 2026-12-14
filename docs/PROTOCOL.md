@@ -175,7 +175,7 @@ other pages; each page shows it at the top, with a **Rescan** button.
 - **Project information**, the same for every bin, saved in `project.json` as you type and written to every EcoTaxa
   table in step 5: **IFCB operated by** (who ran the IFCB, `sample_operator`, required), **Metadata checked by**
   (`sample_meta_qc_by`), **Data processed by** (who processes the data with this pipeline, `process_operator`), full
-  names of at least 5 characters (SeaSTAR); **Scientific project** (`sample_project`: the research project or programme, not the EcoTaxa project; e.g. `ce26008_AR7E`), **Ship**
+  names of at least 5 characters (SeaSTAR); **Research project** (`sample_project`: the research project or programme, not the EcoTaxa project; e.g. `ce26008_AR7E`), **Ship**
   (`sample_ship`), **Cruise** (`sample_cruise`). Project and cruise are proposed from the project name; older projects
   get the names typed in step 5 before 2026-12-14. SeaSTAR's `acq_operator`, the same as `sample_operator`, is removed
   from the tables.

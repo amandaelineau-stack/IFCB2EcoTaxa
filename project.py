@@ -441,7 +441,7 @@ def set_sampling_mode(root, mode):
 PROJECT_INFO = [("operator", "IFCB operated by (full name)", "sample_operator"),
                 ("qcdby", "Metadata checked by (full name)", "sample_meta_qc_by"),
                 ("process_operator", "Data processed by (full name)", "process_operator"),
-                ("project_name", "Scientific project", "sample_project"),
+                ("project_name", "Research project", "sample_project"),
                 ("ship", "Ship", "sample_ship"),
                 ("cruise", "Cruise", "sample_cruise")]
 FULL_NAMES = ("operator", "qcdby", "process_operator")  # SeaSTAR asks for at least 5 characters
