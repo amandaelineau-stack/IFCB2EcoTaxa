@@ -448,15 +448,16 @@ FULL_NAMES = ("operator", "qcdby", "process_operator")  # SeaSTAR asks for at le
 
 
 def project_info(root):
-    """{key: value} of PROJECT_INFO: project.json, else what step 5 saved before 2026-12-14 (log/ecotaxa_settings.json),
-    else from the project name (project ce26008_AR7E, cruise ce26008)."""
+    """{key: value} of PROJECT_INFO, each from project.json, else what step 5 saved before 2026-12-14
+    (log/ecotaxa_settings.json), else from the project name (project ce26008_AR7E, cruise ce26008)."""
+    name = scan_name(root) or {}
+    old = {"project_name": f"{name.get('cruise_id', '')}_{name.get('cruise_name', '').upper()}".strip("_"),
+           "cruise": name.get("cruise_id", "")}
     try:
         with open(os.path.join(root, "log", "ecotaxa_settings.json"), encoding="utf-8") as f:
-            old = json.load(f)
+            old |= {k: v for k, v in json.load(f).items() if v}
     except (OSError, ValueError):
-        name = scan_name(root) or {}
-        old = {"project_name": f"{name.get('cruise_id', '')}_{name.get('cruise_name', '').upper()}".strip("_"),
-               "cruise": name.get("cruise_id", "")}
+        pass
     saved = settings(root)
     return {k: str(saved[k] if k in saved else old.get(k) or "").strip() for k, _, _ in PROJECT_INFO}
 

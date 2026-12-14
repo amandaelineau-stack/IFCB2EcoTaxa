@@ -169,7 +169,7 @@ def bin_choice(folder, key, todo, done_label):
     which = c1.radio("Bins", ["all", "chosen"], key=f"{key}_mode_{folder}",
                      format_func=lambda m: f"All bins ({len(bins)})" if m == "all" else "Chosen days or bins")
     replace = c2.radio(f"Bins already done ({done_label})", ["skip", "replace"], key=f"{key}_replace_{folder}",
-                       format_func=lambda m: f"Skip them ({len(bins) - len(todo)})" if m == "skip"
+                       format_func=lambda m: f"Skip them ({len(set(bins) - set(todo) - bad)})" if m == "skip"
                        else "Replace them (overwrite)") == "replace"
     if which == "all":
         chosen = bins

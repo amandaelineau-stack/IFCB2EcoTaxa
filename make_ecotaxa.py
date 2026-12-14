@@ -140,7 +140,14 @@ def make_one(root, bin_name, raw_path, args, bindcols, stats=None):
                             rename=ecotaxa.acq_to_sample, order=ecotaxa.PROCESS_ORDER, convert=ecotaxa.CONVERT)
         blobs = ecotaxa.add_blobs(new, root) if args.blobs and not args.tables_only else 0
         shutil.copyfile(new, out + ".part")  # never half a zip under its real name (copy: tmp and out may be on two drives)
-        os.replace(out + ".part", out)
+        for i in range(5):  # Windows refuses the rename while another program (antivirus, sync) reads the file
+            try:
+                os.replace(out + ".part", out)
+                break
+            except PermissionError:
+                if i == 4:
+                    raise
+                time.sleep(2 * (i + 1))
     return (f"{len(errors)} missing values, {no_blob} ROI{'s' if no_blob != 1 else ''} without blob left out"
             + (f", {blobs} blobs" if blobs else ""))
 
