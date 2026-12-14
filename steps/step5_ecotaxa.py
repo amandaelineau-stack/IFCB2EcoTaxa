@@ -198,10 +198,10 @@ def parts_proposal(root, token, zips):
     c1, c2 = st.columns(2)
     base = c1.text_input("Title (the part number is added when split)",
                          root.name.replace("_", " "), key=f"etx_base_{root}")
-    most = c2.number_input("Most images per EcoTaxa project", 10_000, None, ecotaxa_api.MAX_OBJECTS, 100_000,
+    most = c2.number_input("Most images per EcoTaxa project", 10_000, ecotaxa_api.MAX_OBJECTS, ecotaxa_api.MAX_OBJECTS, 100_000,
                            key=f"etx_max_{root}", help="With more images, prediction and annotation get very slow on the "
                            "EcoTaxa server: the bins are split, in time order, into parts below this number. A bin (one "
-                           "EcoTaxa sample) is never split over two projects.")
+                           "EcoTaxa sample) is never split over two projects. 1,000,000 at most.")
     split = ecotaxa_api.split_bins(objects, int(most))
     titles = ecotaxa_api.part_titles(base.strip() or root.name, len(split))
     many = len(split) > 1

@@ -542,7 +542,7 @@ The operator, project, ship and cruise come from step 1 (`project.json`); `--ope
 - **Upload to EcoTaxa** (after the zips): log in first on the *EcoTaxa statistics* page (your own account, allowed
   to annotate or manage the EcoTaxa project), type the **EcoTaxa project number** (in the address of the project,
   `…/prj/1234`): its title is shown. No project yet? The app proposes the EcoTaxa projects to create: one, or
-  several parts when the zips hold more images than **Most images per EcoTaxa project** (1,000,000 by default: above
+  several parts when the zips hold more images than **Most images per EcoTaxa project** (1,000,000 by default and at most: above
   that, prediction and annotation get very slow on the EcoTaxa server). The bins are split in time order into parts of
   about the same size, and a bin (one EcoTaxa sample) is never split over two projects. The titles are proposed
   (the project folder name with spaces, e.g. `ifcb sn225 jc278 pap2025 continuous 1/3`, `2/3`…) and can be edited in the table; **Create the N EcoTaxa projects** makes them in one
