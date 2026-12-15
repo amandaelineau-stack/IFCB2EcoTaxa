@@ -392,6 +392,32 @@ Each object of the EcoTaxa table has two rows when blobs are added: the image (`
 
 For the British Oceanographic Data Centre, in `07_bodc/`. Fill in and **Save the header** of the project (at least image-project, image-context and image-event; check the abstract), then **Write the BODC files**: a reference file `refs/<bin>.json` per bin (a UUID, kept when made again, and the SHA-256 of its `.adc`, `.hdr` and `.roi`) and `bodc_ifdo_metadata_<project>.xlsx`, one row per bin with the positions and depths of step 3. It runs in the background; every raw file is read in full, so count about the time of the raw data QC on a network drive.
 
+### Annotation propagation (additional module)
+
+Copies the annotations of one EcoTaxa project into another, for example from the old EcoTaxa projects of a cruise
+into the projects of its new zips, so that nothing classified by hand is lost. Page *Annotation propagation* (menu
+*EcoTaxa API*), or:
+
+```
+python propagate_annotations.py --source 20685 --target 24546            # preview only
+python propagate_annotations.py --source 20685 --target 24546 --apply    # copy
+```
+
+- What is copied: the **validated and dubious** objects of the source, with the 7 columns of EcoTaxa's "just
+  annotations" export: `object_annotation_status`, `_person_name`, `_person_email`, `_date`, `_time`, `_category`,
+  `_category_id` (`object_annotation_hierarchy` is made by EcoTaxa at export, not imported).
+- Objects are matched by `object_id` (in EcoTaxa `img_file_name` becomes an internal path, different in each project).
+- The preview counts, for each object: *copied* (predicted or not classified in the target), *kept* (validated or
+  dubious there with another category; *overwritten* with the box *Overwrite the annotations already in the target*,
+  `--overwrite`), *already the same*, *image differs* (same `object_id`, image of another size: not the same object,
+  never copied), *not in the target* (e.g. a ROI without blob, left out of the new zips).
+- Visible check: 8 objects drawn at random, the image of the source next to the image of the target; the copy button
+  stays disabled until *I have looked at the images above: they are the same objects* is ticked.
+- The copy is an EcoTaxa import in update mode "Cla" of a table `object_id` + these 7 columns, so the annotator and
+  the date of each annotation are kept (not replaced by yours).
+- Every run writes `Documents/IFCB2EcoTaxa/annotation_propagation/<date>_<source>_to_<target>/plan.csv` (every object
+  and what happens to it) and, after the copy, `ecotaxa_annotations.tsv` (the table sent).
+
 ---
 
 ## 5. Protocol on the command line

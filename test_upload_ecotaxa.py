@@ -29,4 +29,19 @@ assert [m["id"] for m in body["managers"]] == [1, 9] and body["contact"]["id"] =
 assert body["initclassiflist"] == "45072,78418" and body["classiffieldlist"] == "area=area"
 assert body["annotators"][0]["organisation"] == ""  # EcoTaxa wants a text
 assert [m["id"] for m in ecotaxa_api.members_request(src, {"id": 1})["managers"]] == [1]
+# annotation propagation: plan and the table sent
+o = lambda cid, st, w=10, who=7: {"file_name": "1/2.png", "width": w, "height": 5, "category_id": cid, "category": f"t{cid}",
+                                  "status": st, "who": who, "when": "2026-04-20T14:36:11.923062"}
+src = {"a": o(1, "V"), "b": o(2, "V"), "c": o(3, "D"), "d": o(4, "V"), "e": o(5, "V"), "f": o(6, "V")}
+tgt = {"a": o(9, "P"), "b": o(2, "V"), "c": o(8, "V"), "d": o(4, "V", w=99), "e": o(None, None)}
+act = {r["object_id"]: r["action"] for r in ecotaxa_api.propagation_plan(src, tgt)}
+assert act == {"a": "copied", "b": "already the same", "c": "kept", "d": "image differs", "e": "copied",
+               "f": "not in the target"}, act
+plan = ecotaxa_api.propagation_plan(src, tgt, overwrite=True)
+assert {r["object_id"]: r["action"] for r in plan}["c"] == "overwritten"
+rows = ecotaxa_api.annotation_rows(plan, src, {7: {"name": "Sophie Clayton", "email": "s@x"}})
+assert rows[0] == ["object_id", *ecotaxa_api.ANNOTATION_COLUMNS] and len(rows) == 2 + 3  # a, c, e
+assert rows[2] == ["a", "validated", "Sophie Clayton", "s@x", "20260420", "143611", "t1", "1"], rows[2]
+assert [r[1] for r in rows[2:]] == ["validated", "dubious", "validated"]
+assert ecotaxa_api.import_request("x", update="Cla")["update_mode"] == "Cla"
 print("ok")

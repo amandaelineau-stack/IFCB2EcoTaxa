@@ -155,10 +155,11 @@ def upload_file(token, path, folder="ifcb2ecotaxa"):
 
 
 def import_request(source_path, update=False):
-    """The body of /file_import: new objects only, or (update) new values for objects already in the project.
-    EcoTaxa never replaces the images of existing objects, even in update mode."""
+    """The body of /file_import: new objects only, or (update) new values for objects already in the project; update
+    "Cla" also updates their annotation (category, status, annotator, date). EcoTaxa never replaces the images of
+    existing objects, even in update mode."""
     return {"source_path": source_path, "taxo_mappings": {}, "skip_loaded_files": not update,
-            "skip_existing_objects": not update, "update_mode": "Yes" if update else ""}
+            "skip_existing_objects": not update, "update_mode": "Cla" if update == "Cla" else "Yes" if update else ""}
 
 
 def start_import(token, projid, source_path, update=False):
@@ -259,7 +260,7 @@ def validated_per_sample(token, projid, page=50000):
     out, start = {}, 0
     while True:
         r = _call(f"object_set/{projid}/query", token, body={"statusfilter": "V"}, fields="obj.classif_id",
-                  window_start=start, window_size=page)
+                  order_field="obj.objid", window_start=start, window_size=page)  # a unique order, or pages can overlap
         for sample, (taxon,) in zip(r["sample_ids"], r["details"]):
             counts = out.setdefault(sample, {})
             counts[taxon] = counts.get(taxon, 0) + 1
@@ -319,3 +320,76 @@ def write_summary(rows, columns, path):
     else:
         df.to_excel(path, index=False, sheet_name="Summary per bin")
     return path
+
+
+# ---------------------------------------------------------------- annotation propagation (one EcoTaxa project to another)
+STATUS = {"V": "validated", "D": "dubious", "P": "predicted"}
+ANNOTATION_COLUMNS = ("object_annotation_status", "object_annotation_person_name", "object_annotation_person_email",
+                      "object_annotation_date", "object_annotation_time", "object_annotation_category",
+                      "object_annotation_category_id")  # as EcoTaxa's "just annotations" export (+ hierarchy, not imported)
+COPIED = ("copied", "overwritten")  # actions of propagation_plan that send the annotation
+
+
+def objects(token, projid, statusfilter=None, page=50000, progress=None):
+    """{object_id: {file_name, width, height, category_id, category, status, who, when}} of a project, every object or
+    those of a status filter ("V" validated, "D" dubious...). progress(done, total) after each page."""
+    fields = ("obj.orig_id,img.file_name,img.width,img.height,obj.classif_id,txo.display_name,obj.classif_qual,"
+              "obj.classif_who,obj.classif_when")
+    out, start = {}, 0
+    while True:
+        r = _call(f"object_set/{projid}/query", token, body={"statusfilter": statusfilter} if statusfilter else {},
+                  fields=fields, order_field="obj.objid", window_start=start, window_size=page)
+        for orig, file_name, w, h, cid, cname, qual, who, when in r["details"]:
+            out[orig] = {"file_name": file_name, "width": w, "height": h, "category_id": cid, "category": cname,
+                         "status": qual, "who": who, "when": when}
+        start += len(r["object_ids"])
+        if progress:
+            progress(start, r["total_ids"])
+        if not r["object_ids"] or start >= r["total_ids"]:
+            return out
+
+
+def propagation_plan(source, target, overwrite=False):
+    """What happens to each annotated object of source ({object_id: objects() row}) in target: copied (not annotated
+    there: predicted or not classified), overwritten (annotated differently there, overwrite), kept (annotated
+    differently there), already the same, image differs (same object_id, image of another size: not the same object,
+    never copied) or not in the target. Objects are matched by object_id: img_file_name becomes an internal path in
+    EcoTaxa (e.g. 134336/7598.png), the same image has another name in each project."""
+    rows = []
+    for oid, s in source.items():
+        t = target.get(oid)
+        if t is None:
+            action = "not in the target"
+        elif None not in (s["width"], t["width"]) and (s["width"], s["height"]) != (t["width"], t["height"]):
+            action = "image differs"
+        elif (t["status"], t["category_id"]) == (s["status"], s["category_id"]):
+            action = "already the same"
+        elif t["status"] in ("V", "D"):
+            action = "overwritten" if overwrite else "kept"
+        else:
+            action = "copied"
+        rows.append({"object_id": oid, "action": action, "source_category": s["category"],
+                     "source_status": STATUS.get(s["status"], ""), "target_category": (t or {}).get("category"),
+                     "target_status": STATUS.get((t or {}).get("status"), ""), "source_image": s["file_name"],
+                     "target_image": (t or {}).get("file_name")})
+    return rows
+
+
+def annotation_rows(plan, source, users):
+    """The TSV rows (header, types, one row per object to copy) of the annotations to import in update mode "Cla":
+    the source's category, status, annotator ({who: {name, email}}) and date, so that the authorship is kept."""
+    out = [["object_id", *ANNOTATION_COLUMNS], ["[t]"] * (len(ANNOTATION_COLUMNS) + 1)]
+    for r in plan:
+        if r["action"] not in COPIED:
+            continue
+        s = source[r["object_id"]]
+        person = users.get(s["who"]) or {}
+        when = (s["when"] or "").replace("-", "").replace(":", "")  # 2026-04-20T14:36:11.92 -> 20260420T143611.92
+        out.append([r["object_id"], STATUS[s["status"]], person.get("name") or "", person.get("email") or "",
+                    when[:8], when[9:15], s["category"] or "", str(s["category_id"] or "")])
+    return out
+
+
+def users_of(token, ids):
+    """{id: {name, email}} of these EcoTaxa users (the annotators), one call each."""
+    return {i: _call(f"users/{i}", token) for i in sorted(set(ids) - {None})}
