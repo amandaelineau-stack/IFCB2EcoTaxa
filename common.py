@@ -2,6 +2,7 @@
 drive, the background jobs and the progress of each step. The calculations are in project.py, metadata.py, qc.py."""
 import json
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pandas as pd
@@ -87,7 +88,8 @@ def chosen_project():
         st.session_state["project"] = p = last
     if not (p and Path(p).is_dir()):
         return None
-    if p != last:
+    # a project of the temporary folder is a test copy: remembering it replaced the user's project (Amanda, 2026-12-15)
+    if p != last and not Path(p).resolve().is_relative_to(Path(tempfile.gettempdir()).resolve()):
         try:
             LAST_PROJECT.write_text(p, encoding="utf-8")
         except OSError:
