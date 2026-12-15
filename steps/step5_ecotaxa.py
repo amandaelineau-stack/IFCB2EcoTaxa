@@ -239,7 +239,7 @@ def copy_block(folder, token, parts, source):
                         ecotaxa_api.copy_members(token, src, part["projid"])
                         part["copied_from"] = src
                     except Exception as e:
-                        failed.append(f"{part['projid']}: " + ("not found, deleted in EcoTaxa?" if getattr(e, "code", None) == 404
+                        failed.append(f"{part['projid']}: " + ("not found (deleted in EcoTaxa?)" if getattr(e, "code", None) == 404
                                                               else str(e)))
             (folder / upload_ecotaxa.PARTS_JSON).write_text(json.dumps(parts, indent=1), encoding="utf-8")
             if failed:
