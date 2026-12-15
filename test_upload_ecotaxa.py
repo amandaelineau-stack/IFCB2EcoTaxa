@@ -21,4 +21,12 @@ assert len(split) == 3 and sum(map(len, split)) == 7 and all(sum(o[b] for b in p
 assert [b for p in split for b in p] == sorted(o)  # in time order, no bin cut or lost
 assert ecotaxa_api.split_bins({"a": 2_000_000, "b": 1}) == [["a"], ["b"]]  # one bin above the limit stays whole
 assert [ecotaxa_api.split_title(t) for t in ecotaxa_api.part_titles("IFCB PAP2025", 2)] == [("IFCB PAP2025", 1), ("IFCB PAP2025", 2)]
+src = {"managers": [{"id": 1, "name": "A", "email": "a@x", "organisation": "NOC"}],
+       "annotators": [{"id": 2, "name": "B", "email": "b@x", "organisation": None}], "contact": {"id": 1, "name": "A"},
+       "initclassiflist": "45072,78418", "classiffieldlist": "area=area"}
+body = ecotaxa_api.members_request(src, {"id": 9, "name": "Me", "email": "m@x", "organisation": "NOC"})
+assert [m["id"] for m in body["managers"]] == [1, 9] and body["contact"]["id"] == 1 and body["viewers"] == []
+assert body["initclassiflist"] == "45072,78418" and body["classiffieldlist"] == "area=area"
+assert body["annotators"][0]["organisation"] == ""  # EcoTaxa wants a text
+assert [m["id"] for m in ecotaxa_api.members_request(src, {"id": 1})["managers"]] == [1]
 print("ok")

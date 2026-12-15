@@ -236,15 +236,18 @@ def parts_proposal(root, token, zips):
     # outside the form: Enter in a number field of a form would submit it, and create the projects
     clone_of = project_id_input("Optional: EcoTaxa project ID to copy the settings and members from", f"etx_clone_{root}",
                                 help="The project ID in its address on the EcoTaxa site (…/prj/1234), for example the "
-                                "project of a previous cruise. The new projects get its free columns, classification settings "
-                                "and the people who can see or annotate it; not its images. Leave empty for empty projects.")
+                                "project of a previous cruise. The new projects get its settings, taxonomy preset, sorting "
+                                "fields, members and contact; not its images. Leave empty for empty projects.")
     if clone_of:
         try:
             src = ecotaxa_api.project(token, int(clone_of))
             people = {role: ", ".join(m.get("name", "") for m in src.get(role) or [])
                       for role in ("managers", "annotators", "viewers")}
-            st.caption(f"Copied from EcoTaxa project **{int(clone_of)} · {src['title']}**: its settings and members as they "
-                       "are now" + "".join(f" · {role}: {names}" for role, names in people.items() if names)
+            contact = (src.get("contact") or {}).get("name")
+            st.caption(f"Copied from EcoTaxa project **{int(clone_of)} · {src['title']}**: its settings, taxonomy preset "
+                       f"({len(src.get('init_classif_list') or [])} taxa), sorting fields, members and contact as they are now"
+                       + (f" · contact: {contact}" if contact else "")
+                       + "".join(f" · {role}: {names}" for role, names in people.items() if names)
                        + ". To change them, open the new projects in EcoTaxa afterwards (Edit project settings).")
         except Exception as e:
             st.warning(f"EcoTaxa project {int(clone_of)} not found, or your account cannot see it ({e}).")

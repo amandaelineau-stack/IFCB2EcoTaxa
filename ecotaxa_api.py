@@ -75,9 +75,9 @@ def read_token():
         return None
 
 
-def _call(route, token=None, body=None, **params):
+def _call(route, token=None, body=None, method=None, **params):
     query = urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
-    req = urllib.request.Request(f"{API}/{route}" + (f"?{query}" if query else ""),
+    req = urllib.request.Request(f"{API}/{route}" + (f"?{query}" if query else ""), method=method,
                                  data=json.dumps(body).encode() if body is not None else None,
                                  headers={"Content-Type": "application/json",
                                           **({"Authorization": f"Bearer {token}"} if token else {})})
@@ -97,15 +97,36 @@ def project(token, projid):
 
 def create_project(token, title, clone_of=None, instrument="IFCB"):
     """A new private EcoTaxa project managed by this account (it must be allowed to create projects); with clone_of,
-    a copy of the settings and members of that project (not its objects). Returns the number of the new project."""
+    a copy of the settings, members, contact, taxonomy preset and sorting fields of that project (not its objects). Returns the number of the new project."""
     body = {"title": title, "instrument": instrument, "visible": False, "access": "0"}
     if clone_of:
         body["clone_of_id"] = int(clone_of)
-    return _call("projects/create", token, body=body)
+    projid = _call("projects/create", token, body=body)
+    if clone_of:
+        # EcoTaxa's clone makes the creator the only manager and the contact: set them, and the preset and sorting fields
+        _call(f"projects/{projid}", token, body=members_request(project(token, int(clone_of)), me(token)), method="PATCH")
+    return projid
+
+
+def members_request(source, user):
+    """The PATCH body giving a project the managers, annotators, viewers, contact, taxonomy preset and sorting fields
+    of source (a project as GET projects/<id> returns it); user, who creates it, stays a manager so as not to lose it."""
+    def person(m):
+        return {"id": m.get("id"), "name": m.get("name"), "email": m.get("email"), "organisation": m.get("organisation") or ""}
+    body = {role: [person(m) for m in source.get(role) or []] for role in ("managers", "annotators", "viewers")}
+    if all(m["id"] != user["id"] for m in body["managers"]):
+        body["managers"].append(person(user))
+    if source.get("contact"):
+        body["contact"] = person(source["contact"])
+    for field in ("initclassiflist", "classiffieldlist"):  # preset of taxa, sort and display fields of the annotation page
+        if source.get(field):
+            body[field] = source[field]
+    return body
 
 
 def upload_file(token, path, folder="ifcb2ecotaxa"):
-    """Send a file to the account's file area on the EcoTaxa server (a zip is unpacked there); returns its server path."""
+    """Send a file to the account's file area on the EcoTaxa server; returns the server path to import. EcoTaxa unpacks
+    a zip at once into a folder of the zip's name and deletes the zip: that folder is returned."""
     import uuid
     boundary = uuid.uuid4().hex
     name = os.path.basename(path)
@@ -119,7 +140,8 @@ def upload_file(token, path, folder="ifcb2ecotaxa"):
                                           "Authorization": f"Bearer {token}"})
     try:
         with urllib.request.urlopen(req, timeout=600) as r:
-            return json.load(r)
+            path = json.load(r)
+        return path[:-4] if path.lower().endswith(".zip") else path
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             raise NotLoggedIn("EcoTaxa refused the token (expired?): log in again") from None

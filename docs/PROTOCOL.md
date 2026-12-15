@@ -560,7 +560,9 @@ The operator, project, ship and cruise come from step 1 (`project.json`); `--ope
   that, prediction and annotation get very slow on the EcoTaxa server). The bins are split in time order into parts of
   about the same size, and a bin (one EcoTaxa sample) is never split over two projects. The titles are proposed
   (the project folder name with spaces, e.g. `ifcb sn225 jc278 pap2025 continuous 1/3`, `2/3`…) and can be edited in the table; **Create the N EcoTaxa projects** makes them in one
-  go, private and managed by you, empty or with the settings and members of another project (not its images); your
+  go, private and managed by you, empty or with the settings, taxonomy preset, sorting fields, members and contact of another project (not its
+  images; EcoTaxa itself copies only the settings, the app sets the rest); each zip is sent to your EcoTaxa file
+  area, where EcoTaxa unpacks it into a folder of its name, then that folder is imported; your
   account must be allowed to create projects. Their numbers and bins are kept in `log/ecotaxa_parts.json`: each zip
   then goes to its part (a bin added later goes to the part of its time); **Use another EcoTaxa project** forgets
   that list (kept as `.old`). Only the bins that are not yet a sample of that project, or of another part of
