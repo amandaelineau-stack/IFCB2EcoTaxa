@@ -201,8 +201,8 @@ other pages; each page shows it at the top, with a **Rescan** button.
   and the position and width of the stream are not computed any more: not accurate yet (a long chain wider than the
   camera field counted as cut), to be worked out with the NOC IFCB QC procedure.
 - The table of step 2 has one row per bin and one column per value measured; red cells are bad (flag 4), grey
-  cells not checked (flag 9). The flags follow the IODE scale used by BODC: 1 good, 3 probably bad, 4 bad,
-  9 missing. Only the well-established checks, none compared with the rest of the cruise (a whole cruise with a
+  cells not checked (flag 9). The flags are the SeaDataNet L20 flags (managed by BODC): 1 good value, 3 probably bad value, 4 bad value,
+  9 missing value. Only the well-established checks, none compared with the rest of the cruise (a whole cruise with a
   problem would look good): *Incomplete run* (run time < half the expected, 1200 s per 5 mL of the `SyringeSampleVolume`
   of the `.hdr`, or of `altSyringeSampleVolume` when `sampleType` is Alternative) and *Few images per trigger* (`roiCount` / `triggerCount` of the `.hdr` under 0.85), both bad (4). The other
   values (ROIs, volume, humidity) are given without a flag; the NOC IFCB QC
@@ -266,7 +266,7 @@ columns to the EcoTaxa columns (settings), **C** the checks, **D** the preview o
    A field added by mistake, or to correct: see the **Shared list of EcoTaxa columns** below.
 3. **C · Check**: read the **points to check** (also in `04_sampling_metadata_qc/sampling_metadata_qc_report_<YYYYMMDD-HHMMSS>.txt` once written). They do not stop the EcoTaxa
    tables: every bin gets its row, and two columns say how complete it is, `sample_metadata_flag` (1 every field
-   filled, 3 a value out of range, 9 a value missing or the bin not in the spreadsheet; IODE scale, as the QC) and
+   filled, 3 a value out of range, 9 a value missing or the bin not in the spreadsheet; SeaDataNet L20 flags, as the QC) and
    `sample_metadata_missing` (the empty fields, `ok` if none). The classification can start in EcoTaxa; once the
    spreadsheet is corrected, save step 3 again and make these bins again in step 5 (*Chosen days or bins*, *Replace them*). A bin added
    to `01_raw/` after step 3 gets its date, time and values *If empty*, flagged 9.

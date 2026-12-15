@@ -79,8 +79,8 @@ if shown:
                  column_config={"Reasons": st.column_config.TextColumn(width="large")})
 st.caption("One row per bin, one column per value measured: **red** = bad (flag 4), grey = not checked (flag 9); "
            "*Flag* is the worst of the bin (1 = good). Only the run time and roiCount / triggerCount are checked, the "
-           "other values have no flag (the NOC IFCB QC procedure is in development). Flags of the IODE scale, "
-           f"used by BODC. The checks with a flag are saved in `{project.RAW_CHECK}/{project.QC_CSV}` and put in the EcoTaxa tables "
+           "other values have no flag (the NOC IFCB QC procedure is in development). Flags of the SeaDataNet L20 list "
+           f"(managed by BODC): 1 good value, 4 bad value, 9 missing value. The checks with a flag are saved in `{project.RAW_CHECK}/{project.QC_CSV}` and put in the EcoTaxa tables "
            "(step 5) as sample columns (one bin = one EcoTaxa sample): the volume analysed, the run time "
            "(`sample_qc_run_time_s`), each flag (`…_flag`; images per trigger = `sample_roi_count` / `sample_trigger_count` of the "
            "same table, so its flag only), the worst flag (`sample_qc_flag`), the reasons (`sample_qc_flag_causes`) and the procedure, "

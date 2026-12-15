@@ -28,7 +28,7 @@ ARCHIVE_DIR = "archives"  # in 03_metadata/: the older spreadsheet versions and 
 VERSION = re.compile(r"_(original(_\d{8}-\d{6})?|final_\d{8}-\d{6}|\d{8}-\d{6})$")
 # From the bin name, as SeaSTAR writes object_date/object_time: the time the IFCB analysed the sample
 BIN_COLUMNS = {"sample_date": "t", "sample_time": "t"}
-# Per bin, on the IODE scale of the QC: 1 every field filled, 3 a value out of range, 9 a value missing (or the bin not in
+# Per bin, with the SeaDataNet L20 flags of the QC: 1 every field filled, 3 a value out of range, 9 a value missing (or the bin not in
 # the spreadsheet); and which fields are missing. A bin without metadata still gets its EcoTaxa table, flagged.
 FLAG_COLUMNS = {"sample_metadata_flag": "f", "sample_metadata_missing": "t"}
 # One sampling mode per project (Amanda, 2026-12-07; a cruise with both is two projects): continuous (underway
