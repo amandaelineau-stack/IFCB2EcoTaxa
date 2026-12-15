@@ -564,7 +564,7 @@ The operator, project, ship and cruise come from step 1 (`project.json`); `--ope
   images; EcoTaxa itself copies only the settings, the app sets the rest); each zip is sent to your EcoTaxa file
   area, where EcoTaxa unpacks it into a folder of its name, then that folder is imported; your
   account must be allowed to create projects. Their numbers and bins are kept in `log/ecotaxa_parts.json`: each zip
-  then goes to its part (a bin added later goes to the part of its time); **Use another EcoTaxa project** forgets
+  then goes to its part (a bin added later goes to the part of its time); **Forget these projects** forgets
   that list (kept as `.old`). Only the bins that are not yet a sample of that project, or of another part of
   it (a project split in parts, `… 1/4`, `… 2/4`, is checked as a whole), are imported, one zip after the other, in
   the background. **Overwrite the metadata (the annotations are not overwritten)** imports them again in update mode, into the part that

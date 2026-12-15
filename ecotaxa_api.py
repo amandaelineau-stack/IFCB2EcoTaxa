@@ -131,7 +131,8 @@ def members_request(source, user):
 
 def upload_file(token, path, folder="ifcb2ecotaxa"):
     """Send a file to the account's file area on the EcoTaxa server; returns the server path to import. EcoTaxa unpacks
-    a zip at once into a folder of the zip's name and deletes the zip: that folder is returned."""
+    a zip at once into a folder of the zip's name and deletes the zip: that folder is returned, relative to the file area
+    (EcoTaxa then deletes it after the import)."""
     import uuid
     boundary = uuid.uuid4().hex
     name = os.path.basename(path)
@@ -145,8 +146,8 @@ def upload_file(token, path, folder="ifcb2ecotaxa"):
                                           "Authorization": f"Bearer {token}"})
     try:
         with urllib.request.urlopen(req, timeout=600) as r:
-            path = json.load(r)
-        return path[:-4] if path.lower().endswith(".zip") else path
+            json.load(r)  # the absolute server path: the import wants it relative to the file area, as My Files shows it
+        return f"{folder}/{name[:-4]}" if name.lower().endswith(".zip") else f"{folder}/{name}"
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             raise NotLoggedIn("EcoTaxa refused the token (expired?): log in again") from None

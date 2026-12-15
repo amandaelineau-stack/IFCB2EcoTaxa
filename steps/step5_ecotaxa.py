@@ -235,7 +235,8 @@ def copy_block(folder, token, parts, source):
     """Copy, into the EcoTaxa projects already made, the members, contact, taxonomy preset and sorting fields of another."""
     import ecotaxa_api
     import upload_ecotaxa
-    with st.expander("Copy the members and settings of another EcoTaxa project into these projects"):
+    done = st.session_state.pop(f"etx_copied_{folder}", None)  # (source, failures) of the copy just made
+    with st.expander("Copy the members and settings of another EcoTaxa project into these projects", expanded=bool(done)):
         src = project_id_input("EcoTaxa project ID to copy from", f"etx_copy_{folder}", source,
                                help="The project ID in its address on the EcoTaxa site (…/prj/1234). Its managers, "
                                "annotators, viewers, contact, taxonomy preset and sorting fields replace those of the "
@@ -248,7 +249,7 @@ def copy_block(folder, token, parts, source):
             except Exception as e:
                 st.warning(f"EcoTaxa project {src} not found, or your account cannot see it ({e}).")
                 return
-        if st.button(f"Copy into the {len(parts)} projects above", disabled=not src):
+        if st.button(f"Copy into the {len(parts)} project{'s' if len(parts) > 1 else ''} above", disabled=not src):
             failed = []
             with st.spinner("Copying into each EcoTaxa project…", show_time=True):
                 for part in parts:
@@ -259,9 +260,13 @@ def copy_block(folder, token, parts, source):
                         failed.append(f"{part['projid']}: " + ("not found (deleted in EcoTaxa?)" if getattr(e, "code", None) == 404
                                                               else str(e)))
             (folder / upload_ecotaxa.PARTS_JSON).write_text(json.dumps(parts, indent=1), encoding="utf-8")
+            st.session_state[f"etx_copied_{folder}"] = (src, failed)
+            st.rerun()  # the table above shows the new "copied from"
+        if done:
+            src, failed = done
             if failed:
-                st.error("Not copied into " + "; ".join(failed) + ". If these projects were deleted in EcoTaxa, click **Use "
-                         "another EcoTaxa project** below, then create them again.")
+                st.error("Not copied into " + "; ".join(failed) + ". If these projects were deleted in EcoTaxa, click **Forget "
+                         "these projects** above, then create them again.")
             else:
                 st.success(f"Copied from EcoTaxa project {src} into the {len(parts)} projects.")
 
@@ -387,8 +392,19 @@ def upload_panel():
         parts = []
     elif gone:
         st.warning(f"EcoTaxa project(s) {', '.join(map(str, gone))} no longer exist in EcoTaxa (deleted?): their bins "
-                   "cannot be imported. Click **Use another EcoTaxa project**, then create the projects again.")
-    if parts:
+                   "cannot be imported. Click **Forget these projects**, then create them again.")
+    try:
+        last = int((folder / "log" / "ecotaxa_upload_project.txt").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        last = None
+    where = st.radio("Upload into", ["An existing EcoTaxa project", "New EcoTaxa projects"], horizontal=True,
+                     index=0 if last and not parts else 1, key=f"etx_where_{folder}",
+                     help="New EcoTaxa projects are created here, split into parts if the cruise is large, empty or "
+                     "with the members and settings of another project.")
+    if where.startswith("New"):
+        if not parts:
+            parts_proposal(folder, token, zips)
+            return
         st.markdown("**EcoTaxa projects created here for this research project** (a bin added later goes to the part "
                     "of its time):")
         st.dataframe(pd.DataFrame([{"EcoTaxa project ID": p["projid"], "Title": p["title"], "Bins": len(p["bins"]),
@@ -400,31 +416,24 @@ def upload_panel():
                                     "Members and settings copied from": st.column_config.TextColumn(
                                         help="The EcoTaxa project whose members, contact, taxonomy preset and sorting "
                                         "fields were copied; 'not recorded' for projects created before 15 December 2026")})
+        if st.button("Forget these projects", type="tertiary", icon="✖️",
+                     help=f"To create other EcoTaxa projects: forgets this list ({upload_ecotaxa.PARTS_JSON}, kept as "
+                     ".old); the EcoTaxa projects themselves are not touched."):
+            os.replace(folder / upload_ecotaxa.PARTS_JSON, folder / (upload_ecotaxa.PARTS_JSON + ".old"))
+            st.rerun()
         copied = {p.get("copied_from") for p in parts} - {None}
-        source = next(iter(copied)) if len(copied) == 1 else None
-        copy_block(folder, token, parts, source)
+        copy_block(folder, token, parts, next(iter(copied)) if len(copied) == 1 else None)
         update = st.checkbox("Overwrite the metadata (the annotations are not overwritten)", key=f"etx_upd_{folder}",
                              help=update_help)
         st.markdown(f"**{len(zips)} zip(s)** in `{make_ecotaxa.ZIP_DIR}/`, each into its project: "
                     + ("all are sent; for those already in EcoTaxa, the metadata are overwritten, not the annotations." if update
                        else "only the bins not yet in EcoTaxa are imported."))
-        c1, c2 = st.columns([1, 2])
-        if c1.button("Upload to EcoTaxa", type="primary"):
+        if st.button("Upload to EcoTaxa", type="primary"):
             start_upload(folder, None, update, len(zips))
             st.rerun()  # the whole page, so the panel refreshes itself every 5 s
-        if c2.button("Use another EcoTaxa project", help=f"Forgets this list ({upload_ecotaxa.PARTS_JSON}, kept as .old); "
-                     "the EcoTaxa projects themselves are not touched."):
-            os.replace(folder / upload_ecotaxa.PARTS_JSON, folder / (upload_ecotaxa.PARTS_JSON + ".old"))
-            st.rerun()
         return
-    try:
-        last = int((folder / "log" / "ecotaxa_upload_project.txt").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        last = None
-    ecotaxa_id = project_id_input("EcoTaxa project ID", f"etx_id_{folder}", last,
-                                  help="The number in the address of the project on the EcoTaxa site (…/prj/1234)")
-    with st.expander("No EcoTaxa project yet? Create it here, split into parts if it is large", expanded=not ecotaxa_id):
-        parts_proposal(folder, token, zips)
+    ecotaxa_id = project_id_input("EcoTaxa project ID (the number in its address on the EcoTaxa site, …/prj/1234)",
+                                  f"etx_id_{folder}", last, help="Your account must be allowed to annotate or manage it.")
     if not ecotaxa_id:
         return
     try:
