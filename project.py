@@ -539,10 +539,10 @@ QC_GOOD, QC_MISSING = 1, 9
 # Written as the conditions a good bin meets, with what the flags mean: the names of the failures ("Incomplete
 # run") here read as a problem of a bin flagged 1 (Amanda, 2026-11-25). The failures are in sample_qc_flag_causes.
 # The same text for every bin: process_qc_procedure, added by make_ecotaxa (was acq_qc_procedure until 2026-12-14).
-QC_PROCEDURE = ("Bin checks of the IFCB app: run time (sample_qc_run_time_s) at least half the expected, 1200 s per 5 mL of "
-                "SyringeSampleVolume, or of altSyringeSampleVolume when sampleType is Alternative; sample_roi_count / "
-                "sample_trigger_count (roiCount / triggerCount of the .hdr) at least 0.85. Flag 1 = passed, 4 = failed, "
-                "9 = not checkable. NOC IFCB QC procedure in development.")
+QC_PROCEDURE = ("Run time >= 0.5 x expected (1200 s per 5 mL of SyringeSampleVolume, or altSyringeSampleVolume if sampleType "
+                "is Alternative); roiCount / triggerCount >= 0.85. Flag 1 passed, 4 failed, 9 not checkable. NOC IFCB QC "
+                "procedure in development.")
+assert len(QC_PROCEDURE) <= 250  # EcoTaxa stores a free text column in 250 characters at most: a longer one fails the import
 # The checks still to define with the NOC IFCB QC procedure (cut images, core sample stream, images per trigger,
 # saturated signal) are for version 2: no empty column reserved for them in the tables (Amanda, 2026-12-14).
 SAMPLE_COLUMNS_MAX = 60  # EcoTaxa accepts at most 60 sample_ columns

@@ -210,6 +210,9 @@ def acq_to_sample(name):
     return "sample_" + name[4:] if name.startswith("acq_") and name not in KEEP_ACQ else name
 
 
+TEXT_MAX = 250  # characters of a free text column in EcoTaxa (VARCHAR(250))
+
+
 def add_columns(zip_path, columns, values=None, after=None, drop=(), rename=None, order=(), convert=None):
     """Add the columns {name: "t" or "f"} that the tables of an EcoTaxa zip (or one .tsv table) do not have yet, at the
     end of each row: empty or with the value given in `values`
@@ -249,6 +252,11 @@ def add_columns(zip_path, columns, values=None, after=None, drop=(), rename=None
             at = order.index(group[0])
             rest = [c for c in order if c not in order_]
             order = rest[:at] + [c for c in order_ if c in group] + rest[at:]
+        for i, (c, t) in enumerate(zip(rows[0], rows[1])):  # EcoTaxa stores free text in 250 characters: the import fails
+            longest = max((len(r[i]) for r in rows[2:]), default=0)
+            if t == "[t]" and longest > TEXT_MAX:
+                raise ValueError(f"{c}: a value of {longest} characters, EcoTaxa accepts {TEXT_MAX} at most: shorten it "
+                                 "(in the spreadsheet, or leave that column out in step 3)")
         if order != rows[0]:
             index = [rows[0].index(c) for c in order]
             rows = [[r[i] for i in index] for r in rows]

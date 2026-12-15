@@ -149,7 +149,20 @@ def test_tables_only_and_zip():
     assert not ecotaxa.same_table(a, [b[0], b[1], ["2", "B_1", "20261215"]])  # a value changed
 
 
+def test_text_max():
+    import tempfile
+    path = os.path.join(tempfile.mkdtemp(), "ecotaxa_x.tsv")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("object_id\tprocess_note\n[t]\t[t]\na\t" + "x" * 251 + "\n")
+    try:
+        ecotaxa.add_columns(path, {"process_new": "t"})
+        assert False, "a text of 251 characters must be refused"
+    except ValueError as e:
+        assert "process_note" in str(e)
+
+
 if __name__ == "__main__":
+    test_text_max()
     test_tables_only_and_zip()
     test_compare_metadata()
     test_add_blobs()
