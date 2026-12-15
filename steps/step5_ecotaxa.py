@@ -202,7 +202,8 @@ def create_parts(root, token, rows, clone_of):
     made, error = [], None
     for r in rows:
         try:
-            made.append({"projid": ecotaxa_api.create_project(token, r["title"], clone_of), **r})
+            made.append({"projid": ecotaxa_api.create_project(token, r["title"], clone_of), **r,
+                         "copied_from": int(clone_of) if clone_of else None})
         except Exception as e:
             error = (f"EcoTaxa refused to create {r['title']!r} (your account may not be allowed to create projects): {e}"
                      + (f". The {len(made)} project(s) created before are kept." if made else ""))
@@ -211,6 +212,39 @@ def create_parts(root, token, rows, clone_of):
         (root / "log").mkdir(exist_ok=True)
         (root / upload_ecotaxa.PARTS_JSON).write_text(json.dumps(made, indent=1), encoding="utf-8")
     return error
+
+
+def copy_block(folder, token, parts, source):
+    """Copy, into the EcoTaxa projects already made, the members, contact, taxonomy preset and sorting fields of another."""
+    import ecotaxa_api
+    import upload_ecotaxa
+    with st.expander("Copy the members and settings of another EcoTaxa project into these projects"):
+        src = project_id_input("EcoTaxa project ID to copy from", f"etx_copy_{folder}", source,
+                               help="The project ID in its address on the EcoTaxa site (…/prj/1234). Its managers, "
+                               "annotators, viewers, contact, taxonomy preset and sorting fields replace those of the "
+                               "projects above (you stay a manager); their images and annotations are not touched.")
+        if src:
+            try:
+                p = ecotaxa_api.project(token, src)
+                st.caption(f"**{src} · {p['title']}** · contact: {(p.get('contact') or {}).get('name', '')} · "
+                           f"{len(p.get('init_classif_list') or [])} taxa in its preset")
+            except Exception as e:
+                st.warning(f"EcoTaxa project {src} not found, or your account cannot see it ({e}).")
+                return
+        if st.button(f"Copy into the {len(parts)} projects above", disabled=not src):
+            failed = []
+            with st.spinner("Copying into each EcoTaxa project…", show_time=True):
+                for part in parts:
+                    try:
+                        ecotaxa_api.copy_members(token, src, part["projid"])
+                        part["copied_from"] = src
+                    except Exception as e:
+                        failed.append(f"{part['projid']}: {e}")
+            (folder / upload_ecotaxa.PARTS_JSON).write_text(json.dumps(parts, indent=1), encoding="utf-8")
+            if failed:
+                st.error("Not copied into " + "; ".join(failed) + " (deleted in EcoTaxa, or you are not a manager?)")
+            else:
+                st.success(f"Copied from EcoTaxa project {src} into the {len(parts)} projects.")
 
 
 def parts_proposal(root, token, zips):
@@ -329,9 +363,17 @@ def upload_panel():
         st.markdown("**EcoTaxa projects created here for this research project** (a bin added later goes to the part "
                     "of its time):")
         st.dataframe(pd.DataFrame([{"EcoTaxa project ID": p["projid"], "Title": p["title"], "Bins": len(p["bins"]),
-                                    "From": p["bins"][0], "To": p["bins"][-1]} for p in parts]),
+                                    "From": p["bins"][0], "To": p["bins"][-1],
+                                    "Members and settings copied from": str(p["copied_from"]) if p.get("copied_from")
+                                    else "none" if "copied_from" in p else "not recorded"} for p in parts]),
                      hide_index=True, width="stretch",
-                     column_config={"EcoTaxa project ID": st.column_config.NumberColumn(format="%d")})
+                     column_config={"EcoTaxa project ID": st.column_config.NumberColumn(format="%d"),
+                                    "Members and settings copied from": st.column_config.TextColumn(
+                                        help="The EcoTaxa project whose members, contact, taxonomy preset and sorting "
+                                        "fields were copied; 'not recorded' for projects created before 15 December 2026")})
+        copied = {p.get("copied_from") for p in parts} - {None}
+        source = next(iter(copied)) if len(copied) == 1 else None
+        copy_block(folder, token, parts, source)
         update = st.checkbox("Overwrite the metadata (the annotations are not overwritten)", key=f"etx_upd_{folder}",
                              help=update_help)
         st.markdown(f"**{len(zips)} zip(s)** in `{make_ecotaxa.ZIP_DIR}/`, each into its project: "

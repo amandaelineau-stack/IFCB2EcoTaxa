@@ -104,8 +104,13 @@ def create_project(token, title, clone_of=None, instrument="IFCB"):
     projid = _call("projects/create", token, body=body)
     if clone_of:
         # EcoTaxa's clone makes the creator the only manager and the contact: set them, and the preset and sorting fields
-        _call(f"projects/{projid}", token, body=members_request(project(token, int(clone_of)), me(token)), method="PATCH")
+        copy_members(token, int(clone_of), projid)
     return projid
+
+
+def copy_members(token, source, projid):
+    """Give project projid the members, contact, taxonomy preset and sorting fields of project source."""
+    _call(f"projects/{projid}", token, body=members_request(project(token, source), me(token)), method="PATCH")
 
 
 def members_request(source, user):
