@@ -214,6 +214,23 @@ def create_parts(root, token, rows, clone_of):
     return error
 
 
+@st.cache_data(ttl=60, show_spinner="Checking the EcoTaxa projects…")
+def deleted_projects(token, ids):
+    """The ids of these EcoTaxa projects that EcoTaxa no longer knows (404); other errors (network) count as present."""
+    import urllib.error
+    import ecotaxa_api
+    gone = []
+    for i in ids:
+        try:
+            ecotaxa_api.project(token, i)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                gone.append(i)
+        except Exception:
+            pass
+    return gone
+
+
 def copy_block(folder, token, parts, source):
     """Copy, into the EcoTaxa projects already made, the members, contact, taxonomy preset and sorting fields of another."""
     import ecotaxa_api
@@ -361,6 +378,16 @@ def upload_panel():
                    "NOT replace images this way: to replace images, delete those samples in EcoTaxa first, then upload "
                    "without this box.")
     parts = upload_ecotaxa.read_parts(folder)
+    gone = deleted_projects(token, tuple(p["projid"] for p in parts)) if parts else []
+    if parts and len(gone) == len(parts):
+        # all deleted in EcoTaxa: forget them, so the page proposes to create them again
+        os.replace(folder / upload_ecotaxa.PARTS_JSON, folder / (upload_ecotaxa.PARTS_JSON + ".old"))
+        st.info(f"The {len(parts)} EcoTaxa projects created here ({', '.join(map(str, gone))}) no longer exist in "
+                "EcoTaxa (deleted): create them again below.")
+        parts = []
+    elif gone:
+        st.warning(f"EcoTaxa project(s) {', '.join(map(str, gone))} no longer exist in EcoTaxa (deleted?): their bins "
+                   "cannot be imported. Click **Use another EcoTaxa project**, then create the projects again.")
     if parts:
         st.markdown("**EcoTaxa projects created here for this research project** (a bin added later goes to the part "
                     "of its time):")
