@@ -539,9 +539,9 @@ QC_GOOD, QC_MISSING = 1, 9
 # Written as the conditions a good bin meets, with what the flags mean: the names of the failures ("Incomplete
 # run") here read as a problem of a bin flagged 1 (Amanda, 2026-11-25). The failures are in sample_qc_flag_causes.
 # The same text for every bin: process_qc_procedure, added by make_ecotaxa (was acq_qc_procedure until 2026-12-14).
-QC_PROCEDURE = ("Run time >= 0.5 x expected (1200 s per 5 mL of (alt)SyringeSampleVolume, alt when sampleType is "
-                "Alternative); roiCount/triggerCount >= 0.85. Flags (SeaDataNet L20): 1 good value, 4 bad value, 9 missing "
-                "value. NOC IFCB QC procedure in development.")
+QC_PROCEDURE = ("Run time >= 0.5 x expected (1200 s per 5 mL of SyringeSampleVolume, or altSyringeSampleVolume when "
+                "sampleType is Alternative); roiCount/triggerCount >= 0.85. Flags (SeaDataNet L20): 1 good value, 4 bad "
+                "value, 9 missing value.")
 assert len(QC_PROCEDURE) <= 250  # EcoTaxa stores a free text column in 250 characters at most: a longer one fails the import
 # The checks still to define with the NOC IFCB QC procedure (cut images, core sample stream, images per trigger,
 # saturated signal) are for version 2: no empty column reserved for them in the tables (Amanda, 2026-12-14).
