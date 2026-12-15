@@ -239,10 +239,12 @@ def copy_block(folder, token, parts, source):
                         ecotaxa_api.copy_members(token, src, part["projid"])
                         part["copied_from"] = src
                     except Exception as e:
-                        failed.append(f"{part['projid']}: {e}")
+                        failed.append(f"{part['projid']}: " + ("not found, deleted in EcoTaxa?" if getattr(e, "code", None) == 404
+                                                              else str(e)))
             (folder / upload_ecotaxa.PARTS_JSON).write_text(json.dumps(parts, indent=1), encoding="utf-8")
             if failed:
-                st.error("Not copied into " + "; ".join(failed) + " (deleted in EcoTaxa, or you are not a manager?)")
+                st.error("Not copied into " + "; ".join(failed) + ". If these projects were deleted in EcoTaxa, click **Use "
+                         "another EcoTaxa project** below, then create them again.")
             else:
                 st.success(f"Copied from EcoTaxa project {src} into the {len(parts)} projects.")
 
