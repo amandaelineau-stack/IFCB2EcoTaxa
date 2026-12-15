@@ -184,8 +184,10 @@ def start_upload(root, ecotaxa_id, update, n):
 
 def project_id_input(label, key, value=None, help=None):
     """An EcoTaxa project ID: a text field (a number field had + and − buttons, of no use for an ID). None when empty."""
-    text = st.text_input(label, value="" if value is None else str(value), key=key, placeholder="Project ID, e.g. 1234",
-                         help=help).strip()
+    if key in st.session_state and not isinstance(st.session_state[key], str):  # kept from the number field of before
+        st.session_state[key] = "" if st.session_state[key] is None else str(st.session_state[key])
+    text = (st.text_input(label, value="" if value is None else str(value), key=key, placeholder="Project ID, e.g. 1234",
+                          help=help) or "").strip()
     if text and not text.isdigit():
         st.warning(f"`{text}` is not a project ID: only digits, e.g. 1234.")
         return None
