@@ -30,7 +30,9 @@ VERSION = re.compile(r"_(original(_\d{8}-\d{6})?|final_\d{8}-\d{6}|\d{8}-\d{6})$
 BIN_COLUMNS = {"sample_date": "t", "sample_time": "t"}
 # Per bin, with the SeaDataNet L20 flags of the QC: 1 every field filled, 3 a value out of range, 9 a value missing (or the bin not in
 # the spreadsheet); and which fields are missing. A bin without metadata still gets its EcoTaxa table, flagged.
-FLAG_COLUMNS = {"sample_metadata_flag": "f", "sample_metadata_missing": "t"}
+FLAG_COLUMNS = {"sample_metadata_flag": "f", "sample_metadata_flag_causes": "t", "sample_metadata_missing": "t"}
+# Checks of one bin that make its metadata doubtful (flag 3) without a missing value: named in sample_metadata_flag_causes
+DOUBTFUL_CHECKS = ("Position jump", "Repeated coordinate", "Niskin after analysis")
 # One sampling mode per project (Amanda, 2026-12-07; a cruise with both is two projects): continuous (underway
 # intake, in situ: the most frequent) or discrete (Niskin bottles, nets). The column "sampling" of metadata_columns.csv
 # tells which fields are of discrete samples only: niskin, net, or discrete (both). In continuous mode they are not
@@ -354,7 +356,7 @@ def build(rows, bin_column, mapping, bins, mode="continuous"):
         dt = bin_time(b)
         row = {"bin": b, "sample_date": dt.strftime("%Y-%m-%d"), "sample_time": dt.strftime("%H:%M:%S")}
         line, r = by_bin.get(b, (None, {}))
-        missing, doubtful = ([] if line else ["not in the spreadsheet"]), False
+        missing, doubtful, causes = ([] if line else ["not in the spreadsheet"]), False, []
         # Discrete mode: a row with a net value is a net sample, else a Niskin sample; the fields of the other kind
         # do not apply. Continuous mode: no field of discrete samples applies.
         if mode == "continuous":
@@ -386,6 +388,7 @@ def build(rows, bin_column, mapping, bins, mode="continuous"):
                     if (f.get("min") and x < float(f["min"])) or (f.get("max") and x > float(f["max"])):
                         problem("Out of range", b, f"{f['field']} = {v} {f['unit']}, expected {f['min']} to {f['max']}", line)
                         doubtful = True
+                        causes.append(f"Out of range: {f['field']}")
             if v == "":
                 missing.append(f["field"])
             for c in f["ecotaxa_columns"].split(";"):
@@ -421,12 +424,20 @@ def build(rows, bin_column, mapping, bins, mode="continuous"):
                         f"initial / final volume = {row['sample_initial_volume_ml']} / {row['sample_final_volume_ml']} "
                         f"= {initial / final:.4g}", line)
                 doubtful = True
+                causes.append("Concentration factor")
                 row["sample_metadata_flag"] = 9 if row["sample_metadata_missing"] != "ok" else 3
         niskin = parse_datetime(row.get("sample_niskin_date", ""), row.get("sample_niskin_time", ""))
         if niskin and niskin > dt:
             problem("Niskin after analysis", b, f"Niskin {niskin:%Y-%m-%d %H:%M} is after the IFCB analysis {dt:%Y-%m-%d %H:%M}", line)
+        row["sample_metadata_flag_causes"] = "; ".join((["Missing value"] if missing else []) + causes) or "ok"
         out.append(row)
     check_track(out, problem, mode)
+    rows = {r["bin"]: r for r in out}
+    for p in problems:  # checks found after the row was made: the value is doubtful, flag 3 (9 stays 9)
+        r = rows.get(p["bin"])
+        if r and p["check"] in DOUBTFUL_CHECKS and p["check"] not in r["sample_metadata_flag_causes"]:
+            r["sample_metadata_flag"] = max(int(r["sample_metadata_flag"]), 3)
+            r["sample_metadata_flag_causes"] = "; ".join(c for c in (r["sample_metadata_flag_causes"], p["check"]) if c != "ok")
     return {**columns, **FLAG_COLUMNS}, out, problems
 
 

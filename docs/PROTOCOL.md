@@ -269,8 +269,10 @@ columns to the EcoTaxa columns (settings), **C** the checks, **D** the preview o
    Choices saved before the modes: discrete if a Niskin field had a column, else continuous.
    A field added by mistake, or to correct: see the **Shared list of EcoTaxa columns** below.
 3. **C · Points to check and correct**: read the **points to check** (also in `04_sampling_metadata_qc/sampling_metadata_qc_report_<YYYYMMDD-HHMMSS>.txt` once written). They do not stop the EcoTaxa
-   tables: every bin gets its row, and two columns say how complete it is, `sample_metadata_flag` (1 every field
-   filled, 3 a value out of range, 9 a value missing or the bin not in the spreadsheet; SeaDataNet L20 flags, as the QC) and
+   tables: every bin gets its row, and three columns say how complete it is, `sample_metadata_flag` (1 every field
+   filled, 3 a doubtful value: out of range, position jump, repeated coordinate, Niskin time after the analysis,
+   concentration factor; 9 a value missing or the bin not in the spreadsheet; SeaDataNet L20 flags, as the QC),
+   `sample_metadata_flag_causes` (why, e.g. `Out of range: salinity; Position jump`, `ok` if none) and
    `sample_metadata_missing` (the empty fields, `ok` if none). The classification can start in EcoTaxa; once the
    spreadsheet is corrected, save step 3 again and make these bins again in step 5 (*Chosen days or bins*, *Replace them*). A bin added
    to `01_raw/` after step 3 gets its date, time and values *If empty*, flagged 9.
