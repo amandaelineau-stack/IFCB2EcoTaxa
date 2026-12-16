@@ -32,7 +32,13 @@ writing – review and editing.
 | 5 · EcoTaxa TSV and images | One zip per bin made by SeaSTAR, then uploaded to EcoTaxa (split into projects of at most 1,000,000 images) |
 | 6 · BODC export | iFDO spreadsheet and one reference file per bin for the British Oceanographic Data Centre |
 
-Additional modules, through the EcoTaxa API: **EcoTaxa statistics**, **Annotation propagation**, **Annotation backup**.
+Additional modules, through the EcoTaxa API (each person logs in with their own EcoTaxa account):
+
+| Module | What it does |
+|---|---|
+| EcoTaxa statistics | Classification progress of the IFCB projects, validated objects per taxon, and a summary table per bin (read only) |
+| Annotation propagation | Copies the validated and dubious annotations of EcoTaxa projects into others (for example from old projects into new ones of the same bins), matched by `object_id`, after a preview; the source projects are never changed |
+| Annotation backup | A dated copy of the annotation tables of EcoTaxa projects in a folder of your choice, now, every week or every month |
 
 ## Install
 
