@@ -323,7 +323,7 @@ def write_summary(rows, columns, path):
 
 
 # ---------------------------------------------------------------- annotation propagation (one EcoTaxa project to another)
-STATUS = {"V": "validated", "D": "dubious", "P": "predicted"}
+CLASSIF_STATUS = {"V": "validated", "D": "dubious", "P": "predicted"}
 ANNOTATION_COLUMNS = ("object_annotation_status", "object_annotation_person_name", "object_annotation_person_email",
                       "object_annotation_date", "object_annotation_time", "object_annotation_category",
                       "object_annotation_category_id")  # as EcoTaxa's "just annotations" export (+ hierarchy, not imported)
@@ -369,8 +369,8 @@ def propagation_plan(source, target, overwrite=False):
         else:
             action = "copied"
         rows.append({"object_id": oid, "action": action, "source_category": s["category"],
-                     "source_status": STATUS.get(s["status"], ""), "target_category": (t or {}).get("category"),
-                     "target_status": STATUS.get((t or {}).get("status"), ""), "source_image": s["file_name"],
+                     "source_status": CLASSIF_STATUS.get(s["status"], ""), "target_category": (t or {}).get("category"),
+                     "target_status": CLASSIF_STATUS.get((t or {}).get("status"), ""), "source_image": s["file_name"],
                      "target_image": (t or {}).get("file_name")})
     return rows
 
@@ -385,7 +385,7 @@ def annotation_rows(plan, source, users):
         s = source[r["object_id"]]
         person = users.get(s["who"]) or {}
         when = (s["when"] or "").replace("-", "").replace(":", "")  # 2026-04-20T14:36:11.92 -> 20260420T143611.92
-        out.append([r["object_id"], STATUS[s["status"]], person.get("name") or "", person.get("email") or "",
+        out.append([r["object_id"], CLASSIF_STATUS[s["status"]], person.get("name") or "", person.get("email") or "",
                     when[:8], when[9:15], s["category"] or "", str(s["category_id"] or "")])
     return out
 

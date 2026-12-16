@@ -30,7 +30,7 @@ def read(token, source_id, target_id, overwrite=False, progress=None):
     source = {}
     for status in ("V", "D"):
         source |= ecotaxa_api.objects(token, source_id, status, progress=progress and (
-            lambda d, t, s=status: progress(f"{ecotaxa_api.STATUS[s]} objects of project {source_id}", d, t)))
+            lambda d, t, s=status: progress(f"{ecotaxa_api.CLASSIF_STATUS[s]} objects of project {source_id}", d, t)))
     target = ecotaxa_api.objects(token, target_id, progress=progress and (
         lambda d, t: progress(f"objects of project {target_id}", d, t)))
     return source, target, ecotaxa_api.propagation_plan(source, target, overwrite)
