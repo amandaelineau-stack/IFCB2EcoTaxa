@@ -71,7 +71,7 @@ def project_status(folder):
     missing = [d for d in project.STANDARD_DIRS if not (folder / d).is_dir()]
     if missing:
         return False, f"missing folder{'s' if len(missing) > 1 else ''}: {', '.join(missing)}"
-    return True, "complete IFCB project"
+    return True, ""  # the green tick says it: no text (Amanda, 2026-12-16)
 
 
 LAST_PROJECT = Path.home() / ".ifcb_app_last_project.txt"

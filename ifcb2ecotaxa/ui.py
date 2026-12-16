@@ -34,7 +34,8 @@ def folder_input(label, key, help_, status=None):
     """Folder field; `status` = (ok, text) is shown in its title, green when ok, red otherwise."""
     if status is not None:
         ok, text = status
-        label = f":green[✅ **{label}** · {text}]" if ok else f":red[⚠️ **{label}** · {text}]"
+        text = f" · {text}" if text else ""
+        label = f":green[✅ **{label}**{text}]" if ok else f":red[⚠️ **{label}**{text}]"
     c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
     c1.text_input(label, key=key, help=help_)
     c2.button("Browse…", key=f"b_{key}", on_click=browse, args=(key,), width="stretch")
