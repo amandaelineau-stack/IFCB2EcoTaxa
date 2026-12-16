@@ -44,7 +44,10 @@ with st.container(border=True):
                                   help="1 to 28, so that every month has it.")
         at = c2.time_input("Time (this computer)", datetime.strptime("18:00", "%H:%M").time(), key="bk_at")
         at = at.strftime("%H:%M")
-    name = st.text_input("Name of this backup", key="bk_name", placeholder="e.g. PAP2025",
+    name = st.text_input("Name of this backup", bk.proposed_name([ui.project_info(token, p)["title"] for p in projects],
+                                                                  projects) if projects else "",
+                         key=f"bk_name_{'_'.join(map(str, projects))}",  # proposed again when the projects change
+                         placeholder="annotation_bup_<project name>_<project ID>_<YYYYMMDD-HHMMSS>",
                          help="To find it in the list below (and in the Windows Task Scheduler).")
     if st.button("Save and back up now" if when == "Now, once" else "Save the planned backup", type="primary",
                  disabled=not (projects and dest and name)):

@@ -38,6 +38,13 @@ def safe(text):
     return re.sub(r"[^\w.-]+", "_", text).strip("_")
 
 
+def proposed_name(titles, projects):
+    """annotation_bup_<project name>_<project ID>_<YYYYMMDD-HHMMSS UTC>; parts of a split project ("<title> 2/5")
+    give their common title and their IDs joined by '+'."""
+    title = os.path.commonprefix([re.sub(r"\s*\d+\s*/\s*\d+\s*$", "", t) for t in titles])
+    return f"annotation_bup_{safe(title)}_{'+'.join(map(str, projects))}_{project.stamp()}"
+
+
 def table(token, projid, progress=None):
     """The rows (header, types, one per validated or dubious object) of the annotations of one project."""
     objects = {}
@@ -173,8 +180,8 @@ def delete(name):
 def create(name, projects, dest, frequency, day=None, at=None):
     """Saves a backup (frequency now, weekly with day MON..SUN, monthly with day 1..28; at HH:MM) and, unless now,
     its Windows task. Returns the config."""
-    if not re.fullmatch(r"[\w .-]{1,40}", name):
-        raise ValueError("Name: letters, digits, spaces, '-', '_' or '.', 40 at most.")
+    if not re.fullmatch(r"[\w .+-]{1,150}", name):
+        raise ValueError("Name: letters, digits, spaces, '-', '_', '.' or '+', 150 at most.")
     c = {"name": name, "projects": list(projects), "dest": str(dest), "frequency": frequency, "day": day, "at": at,
          "created": datetime.now().isoformat(timespec="seconds"), "last_run": None, "last_result": None,
          "files": [], "pid": None}
