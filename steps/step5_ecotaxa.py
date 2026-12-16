@@ -317,6 +317,46 @@ def parts_proposal(root, token, zips):
             st.rerun()
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def expected_images(root):
+    return {b: int(float(s.get("rois") or 0)) for b, s in project.load_stats(root).items()}
+
+
+@st.cache_data(ttl=30, show_spinner=False)
+def images_now(token, ids):
+    """Number of objects in each EcoTaxa project now (None if it cannot be read)."""
+    import ecotaxa_api
+    out = {}
+    for i in ids:
+        try:
+            out[i] = int(ecotaxa_api.project(token, i).get("objcount") or 0)
+        except Exception:
+            out[i] = None
+    return out
+
+
+def parts_table(root, token, parts):
+    st.markdown("**EcoTaxa projects created here for this research project** (a bin added later goes to the part "
+                "of its time):")
+    expected, now = expected_images(str(root)), images_now(token, tuple(p["projid"] for p in parts))
+    st.dataframe(pd.DataFrame([{"EcoTaxa project ID": p["projid"], "Title": p["title"], "Bins": len(p["bins"]),
+                                "Images": sum(expected.get(b, 0) for b in p["bins"]),
+                                "Images in EcoTaxa now": now.get(p["projid"]),
+                                "From": p["bins"][0], "To": p["bins"][-1],
+                                "Members and settings copied from": str(p["copied_from"]) if p.get("copied_from")
+                                else "none" if "copied_from" in p else "not recorded"} for p in parts]),
+                 hide_index=True, width="stretch",
+                 column_config={"EcoTaxa project ID": st.column_config.NumberColumn(format="%d"),
+                                "Images": st.column_config.NumberColumn(
+                                    format="localized", help="Images (ROIs) of its bins in the raw data, when all are "
+                                    "imported; the ROIs without blob are left out, so EcoTaxa ends a little lower"),
+                                "Images in EcoTaxa now": st.column_config.NumberColumn(
+                                    format="localized", help="Objects of the EcoTaxa project now, read every 30 s"),
+                                "Members and settings copied from": st.column_config.TextColumn(
+                                    help="The EcoTaxa project whose members, contact, taxonomy preset and sorting "
+                                    "fields were copied; 'not recorded' for projects created before 15 December 2026")})
+
+
 st.subheader("Upload to EcoTaxa")
 st.caption("Imports the zips into an EcoTaxa project, one bin after the other, with your EcoTaxa account (it must be "
            "allowed to annotate or manage that project). Bins already in the EcoTaxa project, or in another part of it "
@@ -341,6 +381,10 @@ def upload_panel():
             st.warning(f"{len(status['errors'])} bin(s) failed so far, see the list when it ends.")
         st.caption("You can close this tab: it goes on as long as this computer stays on and awake.")
         st.button("Stop", key="stop_upload", on_click=common.stop_extraction, args=(status["pid"],))
+        import upload_ecotaxa
+        parts, token = upload_ecotaxa.read_parts(folder), ecotaxa_api.read_token()
+        if parts and token:  # shown during the upload too (Amanda): the images arriving in each part
+            parts_table(folder, token, parts)
         return
     if status and status["finished"]:
         msg = (f"Last upload to EcoTaxa project {status['ecotaxa_id']}: {status['done'] - len(status['errors'])} bin(s) "
@@ -394,17 +438,7 @@ def upload_panel():
         if not parts:
             parts_proposal(folder, token, zips)
             return
-        st.markdown("**EcoTaxa projects created here for this research project** (a bin added later goes to the part "
-                    "of its time):")
-        st.dataframe(pd.DataFrame([{"EcoTaxa project ID": p["projid"], "Title": p["title"], "Bins": len(p["bins"]),
-                                    "From": p["bins"][0], "To": p["bins"][-1],
-                                    "Members and settings copied from": str(p["copied_from"]) if p.get("copied_from")
-                                    else "none" if "copied_from" in p else "not recorded"} for p in parts]),
-                     hide_index=True, width="stretch",
-                     column_config={"EcoTaxa project ID": st.column_config.NumberColumn(format="%d"),
-                                    "Members and settings copied from": st.column_config.TextColumn(
-                                        help="The EcoTaxa project whose members, contact, taxonomy preset and sorting "
-                                        "fields were copied; 'not recorded' for projects created before 15 December 2026")})
+        parts_table(folder, token, parts)
         if st.button("Forget these projects", type="tertiary", icon="✖️",
                      help=f"To create other EcoTaxa projects: forgets this list ({upload_ecotaxa.PARTS_JSON}, kept as "
                      ".old); the EcoTaxa projects themselves are not touched."):

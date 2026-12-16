@@ -164,10 +164,13 @@ UNCHANGED = "table unchanged, zip kept"
 
 def put(new, out):
     """`new` copied to `out`, never half a file under its real name (copy: tmp and out may be on two drives)."""
-    shutil.copyfile(new, out + ".part")
+    # one .part per process: two runs on the same bin (two laptops, a double click) wrote into the same .part and left
+    # corrupt zips (PAP2025, 2026-12-15); now the last rename wins with a whole zip
+    part = f"{out}.{os.getpid()}.part"
+    shutil.copyfile(new, part)
     for i in range(5):  # Windows refuses the rename while another program (antivirus, sync) reads the file
         try:
-            os.replace(out + ".part", out)
+            os.replace(part, out)
             break
         except PermissionError:
             if i == 4:
