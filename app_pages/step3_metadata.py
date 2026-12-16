@@ -530,5 +530,4 @@ else:
                f"{saved_figures['saved'].replace('T', ' ')}).")
   except Exception as e:  # e.g. vl-convert not installed yet: the page still works
     st.caption(f":orange[The figures could not be saved: {e}]")
-st.page_link(common.STEP_PAGES[4], label="Next: 4 · Blobs and features extraction", icon="➡️")
 edit_list()
