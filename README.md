@@ -15,7 +15,6 @@ This app was first developed in a fork of SeaSTAR and published in its `devel` b
 - Emilie Houliez ([ORCID 0000-0003-1670-6772](https://orcid.org/0000-0003-1670-6772)): National Oceanography Centre, Southampton, United Kingdom
 - Sophie Clayton ([ORCID 0000-0001-7473-4873](https://orcid.org/0000-0001-7473-4873)): National Oceanography Centre, Southampton, United Kingdom
 
-Contact: Sophie Clayton.
 
 ## The six steps
 
