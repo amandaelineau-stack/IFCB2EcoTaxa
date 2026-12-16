@@ -37,9 +37,10 @@ BIN_RE = re.compile(r"D\d{8}T\d{6}_IFCB\d+")
 PIPELINE_VERSION = "20261207_v1.0"
 
 
-def seastar_version():
+def seastar_version(readable=False):
     """Installed SeaSTAR, e.g. "0.19.dev12 (feature/one-acquisition-per-bin, commit 60cab1d)"; None if not installed.
-    The branch and commit pip recorded are added: the app installs SeaSTAR from a git branch, not from PyPI."""
+    The branch and commit pip recorded are added: the app installs SeaSTAR from a git branch, not from PyPI.
+    readable (shown in the app): "0.19 + 12 commits (fork, commit 60cab1d)"; the tables keep the full text."""
     from importlib import metadata
     try:
         dist = metadata.distribution("seastartool")
@@ -47,14 +48,19 @@ def seastar_version():
         return None
     vcs = json.loads(dist.read_text("direct_url.json") or "{}").get("vcs_info", {})
     version = dist.version.split("+")[0]
+    source = vcs.get("requested_revision") or "git"
+    if readable:
+        version = re.sub(r"^(\d+\.\d+)\.dev(\d+)$", r"\1 + \2 commits", version)
+        url = json.loads(dist.read_text("direct_url.json") or "{}").get("url", "")
+        source = "fork" if "NOC-OI" not in url and url else source
     if vcs.get("commit_id"):
-        return f"{version} ({vcs.get('requested_revision') or 'git'}, commit {vcs['commit_id'][:7]})"
+        return f"{version} ({source}, commit {vcs['commit_id'][:7]})"
     return version
 
 
 def versions():
     """The tools that make the EcoTaxa tables, for the Status page and project_status.py"""
-    return {"IFCB2EcoTaxa": PIPELINE_VERSION, "SeaSTAR": seastar_version() or "not installed",
+    return {"IFCB2EcoTaxa": PIPELINE_VERSION, "SeaSTAR": seastar_version(readable=True) or "not installed",
             "WHOI ifcb-features": whoi_version() or "not installed"}
 
 

@@ -92,10 +92,10 @@ with tab_make:
                       "image (`object_numblobs` 0, every feature 0: often a faint particle or noise, about 1 % of the ROIs "
                       "for PAP2025), the image is left out of the table and zip; their number per bin is in "
                       "`sample_rois_without_blob` and in the log of each run.")
-    try:
-        from importlib.metadata import version as package_version
-        st.caption(f"SeaSTAR: seastartool {package_version('seastartool')}")
-    except Exception:
+    seastar = project.seastar_version(readable=True)
+    if seastar:
+        st.caption(f"SeaSTAR {seastar}")
+    else:
         st.error("SeaSTAR is not installed. Close the app, then start it again with start_ifcb_app.bat: it installs it.")
         st.stop()
 
