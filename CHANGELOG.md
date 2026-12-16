@@ -18,7 +18,7 @@ EcoTaxa table as `process_ifcb_ecotaxa_pipeline_release`.
   (`sample_rois_without_blob`); tables can be replaced inside the zips; upload to EcoTaxa, split into projects of at
   most 1,000,000 images.
 - QC flags named with the SeaDataNet L20 list.
-- Additional modules: annotation propagation and annotation backup.
+- Additional modules: annotation propagation and annotation backup (into `annotations_bup/` of the project by default).
 
 ## 20261207_v1.0
 

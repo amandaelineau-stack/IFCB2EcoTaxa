@@ -18,6 +18,7 @@ ZIP_DIR = os.path.join(ECOTAXA, "zips")
 TABLE_DIR = os.path.join(ECOTAXA, "tables")
 BODC = "07_bodc"
 LOG = "log"
+ANNOTATIONS_BUP = "annotations_bup"  # annotation backups (page Annotation backup); not a step, so not in STANDARD_DIRS
 STANDARD_DIRS = [RAW, RAW_CHECK, METADATA, METADATA_CHECK, FEATURES_DIR, ZIP_DIR, BODC, LOG]  # 06_ecotaxa_tsv_images/zips makes 06_ecotaxa_tsv_images
 REPORT_DIRS = {"bins_qc_report": RAW_CHECK, "sampling_metadata_qc_report": METADATA_CHECK}
 
@@ -138,7 +139,7 @@ def create_project(parent_dir, name, mode="continuous"):
         raise FileExistsError("A project with this name already exists: " + root)
     if mode not in SAMPLING_MODES:
         raise ValueError(f"Sampling mode: {mode!r}, not one of {SAMPLING_MODES}")
-    for d in STANDARD_DIRS:
+    for d in STANDARD_DIRS + [ANNOTATIONS_BUP]:
         os.makedirs(os.path.join(root, d))
     set_sampling_mode(root, mode)
     return root

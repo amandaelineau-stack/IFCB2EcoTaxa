@@ -432,12 +432,12 @@ python scripts/propagate_annotations.py --source 20688 20687 20685 20020 --targe
 ### Annotation backup (additional module)
 
 A dated copy of the annotation table of EcoTaxa projects (one project, or the parts of a split project) in a folder of
-your choice, now, every week (day and time) or every month (day 1 to 28 and time). Page *Annotation backup* (menu
+your choice (proposed on the page: `annotations_bup/` of the IFCB project chosen in step 1), now, every week (day and time) or every month (day 1 to 28 and time). Page *Annotation backup* (menu
 *EcoTaxa API*), or:
 
 ```
-python scripts/backup_annotations.py --projects 24544 24545 --dest "D:\EcoTaxa backups"                                   # now
-python scripts/backup_annotations.py --create PAP2025 --projects 24544 24545 --dest "D:\EcoTaxa backups" --weekly MON --at 18:00
+python scripts/backup_annotations.py --projects 24544 24545 --dest "Y:\ifcb_sn225_jc278_pap2025_continuous\annotations_bup"   # now
+python scripts/backup_annotations.py --create PAP2025 --projects 24544 24545 --dest "Y:\ifcb_sn225_jc278_pap2025_continuous\annotations_bup" --weekly MON --at 18:00
 python scripts/backup_annotations.py --list
 python scripts/backup_annotations.py --delete PAP2025
 ```

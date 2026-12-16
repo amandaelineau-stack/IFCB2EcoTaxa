@@ -7,6 +7,8 @@ import pandas as pd
 import streamlit as st
 
 import backup_annotations as bk
+import common
+import project
 import ecotaxa_api as api
 import ui
 
@@ -32,7 +34,11 @@ with st.container(border=True):
     st.subheader("New backup")
     projects = ui.ids_input(token, st.container(), "EcoTaxa project IDs", "bk_projects", "",
                             "One ID, or several (e.g. the parts of a split project).")
-    dest = ui.folder_input("Folder of the backups", "bk_dest", "Where the tables are written (created if missing).")
+    root = common.chosen_project()
+    if root and not st.session_state.get("bk_dest"):
+        st.session_state["bk_dest"] = str(root / project.ANNOTATIONS_BUP)
+    dest = ui.folder_input("Folder of the backups", "bk_dest", "Where the tables are written (created if missing). "
+                           "Proposed: the folder annotations_bup of the IFCB project chosen in step 1.")
     when = st.radio("When", ["Now, once", "Every week", "Every month"], horizontal=True, key="bk_when")
     day, at = None, None
     if when != "Now, once":
