@@ -10,11 +10,12 @@ This app was first developed in a fork of SeaSTAR and published in its `devel` b
 
 ## Authors and credits
 
-Amanda Elineau ([ORCID 0000-0001-6724-9095](https://orcid.org/0000-0001-6724-9095)), Hannah Baldwin
-([0009-0000-4611-8758](https://orcid.org/0009-0000-4611-8758)), Emilie Houliez
-([0000-0003-1670-6772](https://orcid.org/0000-0003-1670-6772)), Sophie Clayton
-([0000-0001-7473-4873](https://orcid.org/0000-0001-7473-4873)), National Oceanography Centre, Southampton, United
-Kingdom. Contact: Sophie Clayton.
+- Amanda Elineau ([ORCID 0000-0001-6724-9095](https://orcid.org/0000-0001-6724-9095)): National Oceanography Centre, Southampton, United Kingdom; Sorbonne Université, Paris, France
+- Hannah Baldwin ([ORCID 0009-0000-4611-8758](https://orcid.org/0009-0000-4611-8758)): National Oceanography Centre, Southampton, United Kingdom
+- Emilie Houliez ([ORCID 0000-0003-1670-6772](https://orcid.org/0000-0003-1670-6772)): National Oceanography Centre, Southampton, United Kingdom
+- Sophie Clayton ([ORCID 0000-0001-7473-4873](https://orcid.org/0000-0001-7473-4873)): National Oceanography Centre, Southampton, United Kingdom
+
+Contact: Sophie Clayton.
 
 ## The six steps
 
