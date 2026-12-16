@@ -150,6 +150,18 @@ def test_checks():
     assert by_check["Out of range"]["bin"] == B2
     assert by_check["Niskin after analysis"]["bin"] == B2
     assert by_check["Position jump"]["bin"] == B3
+    assert "Repeated coordinate" not in by_check  # discrete mode: samples at the same station
+    moving = [{"bin": b, "object_lat": la, "object_lon": lo} for b, la, lo in
+              [(B1, "48.80", "-16.10"), (B2, "49.00", "-16.10"), (B3, "51.50", "-16.12")]]  # underway, lon copied
+    found = []
+    metadata.check_track(moving, lambda check, b, detail: found.append((check, b)))
+    assert found == [("Repeated coordinate", B2)], found
+    for lats, lons in ((["49.0"] * 3, ["-16.5"] * 3),  # mooring: the same position for every bin
+                       (["49.0", "49.0", "49.001"], ["-16.5", "-16.501", "-16.501"])):  # mooring swinging: < 5 knots
+        found = []
+        metadata.check_track([{"bin": b, "object_lat": la, "object_lon": lo} for b, la, lo in zip((B1, B2, B3), lats, lons)],
+                             lambda check, b, detail: found.append(check))
+        assert found == [], found
     assert metadata.parse_datetime("20250610", "070500") == datetime.datetime(2025, 6, 10, 7, 5)
     assert metadata.parse_datetime("", "07:05") is None
     tmp = tempfile.mkdtemp()

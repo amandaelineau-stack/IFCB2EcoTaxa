@@ -39,7 +39,7 @@ def reasons_by_figure(problems):
         keys = []
         if p["check"] in project.BIN_CHECKS:
             keys = [project.BIN_CHECKS[p["check"]]]
-        elif p["check"] == "Position jump":
+        elif p["check"] in ("Position jump", "Repeated coordinate"):
             keys = [MAP]
         elif p["check"] in ("Out of range", "Not a number"):
             columns = columns_of.get(p["detail"].split(" = ")[0], [])
@@ -85,7 +85,7 @@ def frame(stats, meta_rows, problems, discrete=True):
 # When a bin has several reasons in one figure, its colour is the first of this list (the tooltip gives them all):
 # one colour per reason keeps the legend short, combinations made it too long to read.
 PRIORITY = ["Incomplete run", "Few images per trigger", "Out of range", "Not a number", "Position jump",
-            "Gap in the sampling"]
+            "Repeated coordinate", "Gap in the sampling"]
 
 
 def why(df, *keys):

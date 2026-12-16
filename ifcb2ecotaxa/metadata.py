@@ -426,7 +426,7 @@ def build(rows, bin_column, mapping, bins, mode="continuous"):
         if niskin and niskin > dt:
             problem("Niskin after analysis", b, f"Niskin {niskin:%Y-%m-%d %H:%M} is after the IFCB analysis {dt:%Y-%m-%d %H:%M}", line)
         out.append(row)
-    check_track(out, problem)
+    check_track(out, problem, mode)
     return {**columns, **FLAG_COLUMNS}, out, problems
 
 
@@ -449,10 +449,14 @@ def not_applicable_columns(row, mode, fields=None):
 
 
 MAX_SHIP_KNOTS = 20  # faster than any research ship: one of the two positions is wrong
+UNDERWAY_KNOTS = 5  # slower: on station, where the navigation often repeats a latitude or a longitude
 
 
-def check_track(out, problem):
+def check_track(out, problem, mode="continuous"):
     """Position jumps between consecutive samples that no ship could make: a typo in lat or lon.
+    Continuous mode, ship underway (> UNDERWAY_KNOTS from the bin before to the bin after): a latitude or longitude
+    exactly equal to the one of the bin before while the other one changed: one coordinate was copied (PAP2025 at
+    midnight). On station the navigation repeats values often (~120 bins of PAP2025): not checked there.
     Uses the Niskin time when there is one: Niskin samples are analysed later, often in batches, so the analysis
     times of two stations can be minutes apart."""
     fixes = []
@@ -463,11 +467,18 @@ def check_track(out, problem):
         except (KeyError, ValueError):
             pass
     fixes.sort()
-    for (t1, la1, lo1, b1), (t2, la2, lo2, b2) in zip(fixes, fixes[1:]):
+    for i, ((t1, la1, lo1, b1), (t2, la2, lo2, b2)) in enumerate(zip(fixes, fixes[1:])):
         nm = distance_nm(la1, lo1, la2, lo2)
         hours = max((t2 - t1).total_seconds() / 3600, 1 / 60)
         if nm > 1 and nm / hours > MAX_SHIP_KNOTS:
             problem("Position jump", b2, f"{nm:.0f} nautical miles from {b1} in {hours:.1f} h ({nm / hours:.0f} knots)")
+        t0, la0, lo0, _ = fixes[max(i - 1, 0)]
+        t3, la3, lo3, _ = fixes[min(i + 2, len(fixes) - 1)]
+        knots = distance_nm(la0, lo0, la3, lo3) / max((t3 - t0).total_seconds() / 3600, 1 / 60)
+        if mode == "continuous" and (la1 == la2) != (lo1 == lo2) and knots > UNDERWAY_KNOTS:
+            same, other = ("latitude", "longitude") if la1 == la2 else ("longitude", "latitude")
+            problem("Repeated coordinate", b2, f"same {same} as {b1} ({la2 if la1 == la2 else lo2}), "
+                    f"but the {other} changed")
 
 
 def distance_nm(lat1, lon1, lat2, lon2):

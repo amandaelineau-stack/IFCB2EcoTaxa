@@ -365,6 +365,10 @@ if ok:
             if "Position jump" in summary:
                 st.caption("Position jump: faster than a ship (> 20 knots) since the bin before. Often a typo in lat/lon, "
                            "a position copied from the next row, or Niskin samples without their Niskin date and time.")
+            if "Repeated coordinate" in summary:
+                st.caption("Repeated coordinate (continuous mode): the latitude or the longitude is exactly the one of the "
+                           "bin before while the other changed, so one of the two was probably copied. Hover the orange "
+                           "point on the map.")
         else:
             st.success("No problem found in the spreadsheet.")
 
