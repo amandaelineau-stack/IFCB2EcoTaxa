@@ -262,6 +262,10 @@ columns to the EcoTaxa columns (settings), **C** the checks, **D** the preview o
    - *Discrete sampling (Niskin, net)*: every field is asked for. A row with a net value (`sample_net_name`,
      `sample_net_mesh_um`) is a net sample (`sample_sampling_type` = `net`), its Niskin fields `not applicable`;
      otherwise a Niskin sample (`niskin`), its net fields `not applicable`. Empty for a bin not in the spreadsheet.
+     Initial and final volumes apply only to a concentrated sample: concentration factor 1, they do not apply (left
+     empty, not counted as missing, even if the spreadsheet gives them); factor above 1, both are required (else the
+     bin is flagged 9 and the check *Volumes of a concentrated sample* lists it). Number columns stay empty rather than
+     `not applicable`: EcoTaxa takes no text in a `[f]` column.
    Choices saved before the modes: discrete if a Niskin field had a column, else continuous.
    A field added by mistake, or to correct: see the **Shared list of EcoTaxa columns** below.
 3. **C · Check**: read the **points to check** (also in `04_sampling_metadata_qc/sampling_metadata_qc_report_<YYYYMMDD-HHMMSS>.txt` once written). They do not stop the EcoTaxa

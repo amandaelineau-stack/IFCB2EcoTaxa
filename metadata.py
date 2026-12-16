@@ -41,6 +41,9 @@ SAMPLING_COLUMNS = {"sample_sampling_type": "t"}
 MODES = {"continuous": "Continuous sampling (underway, in situ)", "discrete": "Discrete sampling (Niskin, net)"}
 SAMPLING_TAGS = ("", "niskin", "net", "discrete")
 NOT_APPLICABLE = "not applicable"
+# Initial and final volumes of a concentrated sample: they apply only when the concentration factor is above 1 (Amanda,
+# 2026-12-16); continuous mode or factor 1: not applicable, left empty (number columns: EcoTaxa takes no text there).
+VOLUMES = (("initial_volume", "sample_initial_volume_ml"), ("final_volume", "sample_final_volume_ml"))
 
 
 def fields_for(mode, fields=None):
@@ -387,6 +390,24 @@ def build(rows, bin_column, mapping, bins, mode="continuous"):
                 missing.append(f["field"])
             for c in f["ecotaxa_columns"].split(";"):
                 row[c] = v
+        if mode == "discrete" and line:  # Amanda: volumes only for a concentrated sample (factor > 1)
+            try:
+                factor = float(row.get("sample_concentration_factor", ""))
+            except ValueError:
+                factor = None
+            if factor == 1:  # not concentrated: the volumes do not apply (left empty: number columns)
+                for field, c in VOLUMES:
+                    row[c] = ""
+                missing = [m for m in missing if m not in dict(VOLUMES)]
+            elif factor and factor > 1:
+                absent = [field for field, c in VOLUMES if row.get(c, "") == ""]
+                if absent:
+                    problem("Volumes of a concentrated sample", b, f"concentration_factor = {factor:g} but no "
+                            f"{' and no '.join(absent)}: give both volumes", line)
+                    missing += [a for a in absent if a not in missing]
+                    for field, c in VOLUMES:
+                        row.setdefault(c, "")
+                        columns.setdefault(c, "f")
         row["sample_metadata_flag"] = 9 if missing else 3 if doubtful else 1
         row["sample_metadata_missing"] = "; ".join(missing) or "ok"
         try:  # a typo in one of the three values of a concentrated sample

@@ -69,6 +69,16 @@ def test_build():
     _, (k1, k2), conc_problems = metadata.build(conc, "File", conc_map, [B1, B2], "discrete")
     assert [p["bin"] for p in conc_problems if p["check"] == "Concentration factor"] == [B2], conc_problems
     assert (k1["sample_metadata_flag"], k2["sample_metadata_flag"]) == (1, 3)  # 3: doubtful value
+    # volumes: not applicable when the factor is 1, required when it is above 1
+    vol = [{"File": B1, "Latitude": 48.97, "CF": "1", "Vi": "250", "Vf": "250"},
+           {"File": B2, "Latitude": 48.97, "CF": "25", "Vi": "", "Vf": ""}]
+    _, (v1, v2), vol_problems = metadata.build(vol, "File", conc_map, [B1, B2], "discrete")
+    assert v1["sample_initial_volume_ml"] == v1["sample_final_volume_ml"] == "" and v1["sample_metadata_flag"] == 1
+    assert v2["sample_metadata_flag"] == 9 and "initial_volume" in v2["sample_metadata_missing"], v2
+    assert [p["bin"] for p in vol_problems if p["check"] == "Volumes of a concentrated sample"] == [B2], vol_problems
+    _, (w1,), _ = metadata.build(vol[:1], "File", {"lat": conc_map["lat"], "concentration_factor": conc_map["concentration_factor"]},
+                                 [B1], "discrete")  # factor 1 and no volume column: nothing missing
+    assert w1["sample_metadata_missing"] == "ok", w1
     # every number column of the list has its unit in its name, except the fixed EcoTaxa columns and unitless numbers
     for f in metadata.load_fields():
         if f["type"] == "f" and f["unit"]:
