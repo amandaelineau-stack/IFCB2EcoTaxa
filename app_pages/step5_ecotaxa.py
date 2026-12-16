@@ -63,7 +63,7 @@ with tab_make:
             st.dataframe(pd.DataFrame([{"bin": b, "to check": " | ".join(r)} for b, r in sorted(flagged.items())]),
                          width="stretch", hide_index=True)
 
-    st.subheader("Package images and data for EcoTaxa upload",
+    st.subheader("Package tables and images",
                  help=f"One zip per bin, in `{make_ecotaxa.ZIP_DIR}/`, made by SeaSTAR with the images, the features of "
                       "step 4, the metadata of step 3 and the feature extractor version. Each feature file is checked first "
                       "(one row per image). **ROIs without blob are not taken into account**: when WHOI finds no blob in an "
@@ -167,7 +167,7 @@ def ecotaxa_panel():
                  if tables_only else f"**{n} bin{'s' if n > 1 else ''}** to make into EcoTaxa {kind}s")
                 + (f" ({len(done)} already made)" if done and names is None else "")
                 + (" · bins without features are left out" if names is not None and without else ""))
-    st.button("Package images and data for EcoTaxa upload", type="primary", disabled=bool(problems), on_click=start_ecotaxa,
+    st.button("Package tables and images", type="primary", disabled=bool(problems), on_click=start_ecotaxa,
               args=(folder, {"workers": int(workers),
                              "blobs": blobs if not tables_only else saved.get("blobs", True), "tables_only": tables_only,
                              "all_tables": all_tables},
