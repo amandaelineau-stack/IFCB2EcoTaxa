@@ -1,5 +1,5 @@
 """BODC submission of an IFCB project: the iFDO metadata spreadsheet (FAIR digital objects for images) and one
-reference file per bin, after bodc_submission_generator.py (A. Baldwin, NOC, 2026-02-05, v1.0).
+reference file per bin, after bodc_submission_generator.py (H. Baldwin, NOC, 2026-02-05, v1.0).
 
     python scripts/make_bodc.py <project folder> [--include-bad] [--bins BIN_OR_DAY ...]
 
