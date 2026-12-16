@@ -9,8 +9,8 @@ your choice. Now, or every week / every month by a Windows scheduled task (it ru
     python backup_annotations.py --schedule PAP2025      # run a saved backup (what the Windows task does)
     python backup_annotations.py --delete PAP2025
 
-Files: <dest>/<project ID>_<title>_annotations_<YYYYMMDD-HHMMSS UTC>.tsv, older ones kept. object_id is the original
-object id of the import tables (orig_id in EcoTaxa), so a backup can be imported again (update mode, classification)
+Files: <dest>/<project ID>_<title>_annotations_<YYYYMMDD-HHMMSS UTC>.tsv, older ones kept. object_id = bin name + ROI
+number (D20250529T092035_IFCB225_00182), the original object id of the import tables (orig_id in EcoTaxa), so a backup can be imported again (update mode, classification)
 into any project holding the same bins. Saved backups and their last result: Documents/IFCB2EcoTaxa/annotation_backup/.
 If the computer is off (or asleep) at the time, Windows runs the backup as soon as it is on again.
 """

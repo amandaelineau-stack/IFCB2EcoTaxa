@@ -411,7 +411,7 @@ python propagate_annotations.py --source 20688 20687 20685 20020 --target 24544 
 - What is copied: the **validated and dubious** objects of the source, with the 7 columns of EcoTaxa's "just
   annotations" export: `object_annotation_status`, `_person_name`, `_person_email`, `_date`, `_time`, `_category`,
   `_category_id` (`object_annotation_hierarchy` is made by EcoTaxa at export, not imported).
-- Objects are matched by `object_id` (in EcoTaxa `img_file_name` becomes an internal path, different in each project).
+- Objects are matched by `object_id` = bin name + ROI number (in EcoTaxa `img_file_name` becomes an internal path, different in each project).
 - The preview counts, for each object: *copied* (predicted or not classified in the target), *kept* (validated or
   dubious there with another category; *overwritten* with the box *Overwrite the annotations already in the target*,
   `--overwrite`), *already the same*, *image differs* (same `object_id`, image of another size: not the same object,
@@ -439,7 +439,8 @@ python backup_annotations.py --delete PAP2025
 ```
 
 - One file per project and per backup, `<project ID>_<title>_annotations_<YYYYMMDD-HHMMSS UTC>.tsv`, older files kept:
-  `object_id` (the original id of the import tables, `orig_id` in EcoTaxa), the 7 annotation columns above and
+  `object_id` (bin name + ROI number, e.g. `D20250529T092035_IFCB225_00182`: the original id of the import tables,
+  `orig_id` in EcoTaxa), the 7 annotation columns above and
   `object_annotation_hierarchy`, for every validated or dubious object. It can be imported again (update,
   classification) into any EcoTaxa project holding the same bins.
 - A weekly or monthly backup is a Windows scheduled task (*IFCB2EcoTaxa annotation backup - <name>*) that runs even

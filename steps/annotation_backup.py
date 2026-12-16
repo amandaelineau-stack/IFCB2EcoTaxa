@@ -12,8 +12,8 @@ import ui
 
 st.header("Annotation backup")
 st.caption("Saves the annotation table of EcoTaxa projects (one project, or the parts of a split project) in a folder "
-           "of your choice: for every validated or dubious object, its object_id (the original id of the import "
-           "tables), category, status, annotator, date and taxonomic hierarchy. One dated file per project and per "
+           "of your choice: for every validated or dubious object, its object_id (bin name + ROI number, e.g. "
+           "D20250529T092035_IFCB225_00182: the original id of the import tables), category, status, annotator, date and taxonomic hierarchy. One dated file per project and per "
            "backup; older files are kept. Such a table can be imported again into EcoTaxa (update, classification) "
            "into any project holding the same bins.")
 st.info("**When the backup runs.** A weekly or monthly backup is a Windows scheduled task of this computer: it runs "
