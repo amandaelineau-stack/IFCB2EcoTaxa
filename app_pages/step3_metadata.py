@@ -353,7 +353,7 @@ if ok:
 
     # ======================================== C · checks
     with st.container(border=True):
-        st.subheader("C · Check")
+        st.subheader("C · Points to check and correct")
         if problems:
             summary = pd.Series([p["check"] for p in problems]).value_counts()
             st.warning(f"**{len(problems)} point(s) to check** before the EcoTaxa tables: "
