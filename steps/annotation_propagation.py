@@ -13,6 +13,7 @@ import streamlit as st
 import common
 import ecotaxa_api as api
 import propagate_annotations as prop
+import ui
 
 st.header("Annotation propagation")
 st.caption("Copies the annotations (validated and dubious) of EcoTaxa projects into other EcoTaxa projects, object "
@@ -28,32 +29,6 @@ if not token:
     st.stop()
 
 
-@st.cache_data(ttl=60, show_spinner=False)
-def project_info(token, projid):
-    return api.project(token, projid)
-
-
-def ids_input(col, label, key, default, help_):
-    """EcoTaxa project IDs typed in one field (spaces or commas between them), each shown with its title."""
-    with col:
-        text = st.text_input(label, default, key=key, placeholder="e.g. 20688 20687", help=help_)
-        if re.search(r"[^\d\s,;]", text):
-            st.warning("Only project IDs (digits), separated by spaces or commas.")
-            return []
-        ids = list(dict.fromkeys(int(i) for i in re.findall(r"\d+", text)))
-        for i in ids:
-            try:
-                p = project_info(token, i)
-                st.caption(f"**{i} · {p['title']}** · {int(p.get('objcount') or 0):,} objects")
-            except api.NotLoggedIn:
-                st.warning("EcoTaxa refused your login (expired?): log in again on the EcoTaxa statistics page.")
-                st.stop()
-            except Exception as e:
-                st.warning(f"EcoTaxa project {i} not found, or your account cannot see it ({e}).")
-                return []
-        return ids
-
-
 # Targets proposed: the EcoTaxa projects created in step 5 for the project open in the app, if any
 folder = common.chosen_project()
 parts = []
@@ -61,10 +36,10 @@ if folder:
     import upload_ecotaxa
     parts = [p["projid"] for p in upload_ecotaxa.read_parts(folder)]
 c1, c2 = st.columns(2)
-sources = ids_input(c1, "Source EcoTaxa project IDs", "prop_sources", "",
+sources = ui.ids_input(token, c1, "Source EcoTaxa project IDs", "prop_sources", "",
                     "The EcoTaxa projects whose annotations are copied (nothing changes in them): one ID, or several "
                     "(e.g. the parts of the old projects of a cruise).")
-targets = ids_input(c2, "Target EcoTaxa project IDs", "prop_targets", " ".join(map(str, parts)),
+targets = ui.ids_input(token, c2, "Target EcoTaxa project IDs", "prop_targets", " ".join(map(str, parts)),
                     "The EcoTaxa projects that receive the annotations: one ID, or several (e.g. the parts created in "
                     "step 5 for the open project, proposed here).")
 if not (sources and targets):

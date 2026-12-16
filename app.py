@@ -10,6 +10,7 @@ import streamlit as st
 from PIL import Image
 
 import common
+import backup_annotations
 import propagate_annotations
 
 REPO = Path(__file__).resolve().parent
@@ -53,5 +54,7 @@ st.navigation({
     "Process pipeline": steps,
     "EcoTaxa API": [st.Page(REPO / "steps" / "annotation_propagation.py", title="Annotation propagation",
                             icon=common.ICONS["running"] if propagating else "🔁"),
+                    st.Page(REPO / "steps" / "annotation_backup.py", title="Annotation backup",
+                            icon=common.ICONS["running"] if backup_annotations.running() else "💾"),
                     st.Page(REPO / "steps" / "ecotaxa_api.py", title="EcoTaxa statistics", icon="🌐")],
 }).run()

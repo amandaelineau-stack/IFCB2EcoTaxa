@@ -396,15 +396,15 @@ def annotation_rows(plan, source, users):
     """The TSV rows (header, types, one row per object to copy) of the annotations to import in update mode "Cla":
     the source's category, status, annotator ({who: {name, email}}) and date, so that the authorship is kept."""
     out = [["object_id", *ANNOTATION_COLUMNS], ["[t]"] * (len(ANNOTATION_COLUMNS) + 1)]
-    for r in plan:
-        if r["action"] not in COPIED:
-            continue
-        s = source[r["object_id"]]
-        person = users.get(s["who"]) or {}
-        when = (s["when"] or "").replace("-", "").replace(":", "")  # 2026-04-20T14:36:11.92 -> 20260420T143611.92
-        out.append([r["object_id"], CLASSIF_STATUS[s["status"]], person.get("name") or "", person.get("email") or "",
-                    when[:8], when[9:15], s["category"] or "", str(s["category_id"] or "")])
-    return out
+    return out + [annotation_row(r["object_id"], source[r["object_id"]], users) for r in plan if r["action"] in COPIED]
+
+
+def annotation_row(object_id, s, users):
+    """object_id and the 7 annotation columns of one object (objects() row): status, annotator, date, category."""
+    person = users.get(s["who"]) or {}
+    when = (s["when"] or "").replace("-", "").replace(":", "")  # 2026-04-20T14:36:11.92 -> 20260420T143611.92
+    return [object_id, CLASSIF_STATUS[s["status"]], person.get("name") or "", person.get("email") or "",
+            when[:8], when[9:15], s["category"] or "", str(s["category_id"] or "")]
 
 
 def users_of(token, ids):

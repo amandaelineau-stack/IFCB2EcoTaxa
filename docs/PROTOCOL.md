@@ -425,6 +425,29 @@ python propagate_annotations.py --source 20688 20687 20685 20020 --target 24544 
   `source.json` (the annotations to copy) and, after the copy, `ecotaxa_annotations_<target>.tsv` (one table per
   target, one EcoTaxa import each).
 
+### Annotation backup (additional module)
+
+A dated copy of the annotation table of EcoTaxa projects (one project, or the parts of a split project) in a folder of
+your choice, now, every week (day and time) or every month (day 1 to 28 and time). Page *Annotation backup* (menu
+*EcoTaxa API*), or:
+
+```
+python backup_annotations.py --projects 24544 24545 --dest "D:\EcoTaxa backups"                                   # now
+python backup_annotations.py --create PAP2025 --projects 24544 24545 --dest "D:\EcoTaxa backups" --weekly MON --at 18:00
+python backup_annotations.py --list
+python backup_annotations.py --delete PAP2025
+```
+
+- One file per project and per backup, `<project ID>_<title>_annotations_<YYYYMMDD-HHMMSS UTC>.tsv`, older files kept:
+  `object_id` (the original id of the import tables, `orig_id` in EcoTaxa), the 7 annotation columns above and
+  `object_annotation_hierarchy`, for every validated or dubious object. It can be imported again (update,
+  classification) into any EcoTaxa project holding the same bins.
+- A weekly or monthly backup is a Windows scheduled task (*IFCB2EcoTaxa annotation backup - <name>*) that runs even
+  with the app closed. If the computer is off or asleep at that time, Windows runs it as soon as it is on again
+  (late, not lost). It needs the folder (VPN for Y: or X:) and a valid EcoTaxa login at that time; the result of the
+  last run (or the error: login expired, folder not reachable) is shown on the page.
+- Saved backups and their last result: `Documents/IFCB2EcoTaxa/annotation_backup/<name>.json`.
+
 ---
 
 ## 5. Protocol on the command line

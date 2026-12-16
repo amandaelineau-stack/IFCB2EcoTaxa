@@ -105,3 +105,21 @@ finally:
 assert _sent == [(11, "Cla"), (12, "Cla")] and {t: v[0] for t, v in out.items()} == {11: 1, 12: 1}, (_sent, out)
 assert open(os.path.join(_run, "ecotaxa_annotations_12.tsv"), encoding="utf-8").read().splitlines()[2].startswith("b\tdubious")
 print("ok (several targets)")
+
+# Annotation backup: one row per validated/dubious object, with its taxonomic hierarchy
+import backup_annotations
+_saved = ecotaxa_api.objects, ecotaxa_api.users_of, ecotaxa_api.taxa
+_obj = {"V": {"b": {"status": "V", "who": 7, "when": "2026-04-20T14:36:11", "category": "Copepoda", "category_id": 5}},
+        "D": {"a": {"status": "D", "who": None, "when": None, "category": "detritus", "category_id": 9}}}
+ecotaxa_api.objects = lambda token, p, flt, progress=None: _obj[flt]
+ecotaxa_api.users_of = lambda token, ids: {7: {"name": "A B", "email": "a@b"}}
+ecotaxa_api.taxa = lambda token, ids: {5: {"lineage": "Copepoda<Crustacea"}}
+try:
+    _rows = backup_annotations.table("t", 1)
+finally:
+    ecotaxa_api.objects, ecotaxa_api.users_of, ecotaxa_api.taxa = _saved
+assert _rows[0] == backup_annotations.COLUMNS and [r[0] for r in _rows[2:]] == ["a", "b"]
+assert _rows[3][1:6] == ["validated", "A B", "a@b", "20260420", "143611"] and _rows[3][-1] == "Copepoda<Crustacea"
+assert _rows[2][1] == "dubious" and _rows[2][-1] == ""
+assert backup_annotations.when_text({"frequency": "monthly", "day": 15, "at": "18:30"}) == "every month, day 15, at 18:30"
+print("ok (annotation backup)")
