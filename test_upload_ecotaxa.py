@@ -60,3 +60,18 @@ except ValueError:
     pass
 assert propagate_annotations.running() is None
 print("ok (running marker)")
+
+# A corrupt zip (one byte changed in a file) is refused before anything is sent, with a clear message
+import zipfile
+_z = os.path.join(_d, "pap2025_D20250604T175038_IFCB225.zip")
+with zipfile.ZipFile(_z, "w", zipfile.ZIP_STORED) as z:
+    z.writestr("ecotaxa_x.tsv", "object_id\n[t]\n" + "a" * 1000)
+raw = bytearray(open(_z, "rb").read())
+raw[raw.index(b"aaaa") + 10] = ord("b")
+open(_z, "wb").write(raw)
+try:
+    ecotaxa_api.upload_file("no token needed", _z)
+    raise AssertionError("a corrupt zip was sent")
+except ecotaxa_api.CorruptZip as e:
+    assert "corrupt zip" in str(e)
+print("ok (corrupt zip)")

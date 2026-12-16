@@ -390,6 +390,13 @@ def upload_panel():
         msg = (f"Last upload to EcoTaxa project {status['ecotaxa_id']}: {status['done'] - len(status['errors'])} bin(s) "
                f"{'imported or updated' if status.get('update') else 'imported'}, {status.get('skipped', 0)} already there, "
                f"finished {status['finished'].replace('T', ' ')}")
+        corrupt = sorted({m.group() for e in status["errors"] if "corrupt zip" in e and (m := project.BIN_RE.search(e))})
+        if corrupt:
+            st.error(f"**{len(corrupt)} zip{'s are' if len(corrupt) > 1 else ' is'} corrupt** (cannot be read whole, so "
+                     "not sent to EcoTaxa): make them again above, with *Bins: Chosen days or bins* = the bins below and "
+                     "*Bins already done: Replace them*, then click **Upload to EcoTaxa** again (only the bins not yet "
+                     "in EcoTaxa are sent).")
+            st.code(" ".join(corrupt), language=None)
         if status["errors"]:
             st.warning(msg + f", {len(status['errors'])} failed:")
             st.code("\n".join(status["errors"]), language=None)

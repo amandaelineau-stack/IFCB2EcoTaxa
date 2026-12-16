@@ -67,6 +67,10 @@ class NotLoggedIn(Exception):
     """No token, or EcoTaxa refused it (expired): log in again."""
 
 
+class CorruptZip(Exception):
+    """A zip that cannot be read whole (written by two runs at once, or cut by a lost connection): not sent."""
+
+
 def read_token():
     try:
         with open(TOKEN_FILE, encoding="utf-8") as f:
@@ -138,6 +142,15 @@ def upload_file(token, path, folder="ifcb2ecotaxa"):
     name = os.path.basename(path)
     with open(path, "rb") as f:
         data = f.read()  # shortcut: whole zip in memory (a bin is a few MB); use the TUS chunked route if zips reach GBs
+    if name.lower().endswith(".zip"):  # EcoTaxa answers only "422" for a corrupt zip: tested here, with a clear message
+        import io
+        import zipfile
+        try:
+            bad = zipfile.ZipFile(io.BytesIO(data)).testzip()
+        except zipfile.BadZipFile as e:
+            bad = str(e)
+        if bad:
+            raise CorruptZip(f"corrupt zip ({bad}), not sent")
     body = (f'--{boundary}\r\nContent-Disposition: form-data; name="path"\r\n\r\n{folder}/{name}\r\n'
             f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\n'
             f"Content-Type: application/zip\r\n\r\n").encode() + data + f"\r\n--{boundary}--\r\n".encode()
@@ -151,6 +164,8 @@ def upload_file(token, path, folder="ifcb2ecotaxa"):
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             raise NotLoggedIn("EcoTaxa refused the token (expired?): log in again") from None
+        if e.code == 422:  # its reason is in the answer: corrupt or empty archive, limit reached, file type refused
+            raise RuntimeError(f"EcoTaxa refused the file (HTTP 422): {e.read().decode(errors='replace')[:300]}") from None
         raise
 
 

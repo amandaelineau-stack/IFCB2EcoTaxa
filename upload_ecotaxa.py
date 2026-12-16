@@ -56,6 +56,10 @@ def part_of(bin_name, parts):
     return next((p["projid"] for p in parts if p["bins"] and max(p["bins"]) >= bin_name), parts[-1]["projid"])
 
 
+REMAKE = ("make it again in step 5 (Bins: Chosen days or bins, {bin}; Bins already done: Replace them), or "
+          "make_ecotaxa.py --bins {bin}, then upload again: only the bins not yet in EcoTaxa are sent")
+
+
 def wait_job(token, job_id, every=5):
     """The final state of an import job: F finished, E error, A EcoTaxa asks a question (answer it on the site)."""
     while True:
@@ -130,6 +134,9 @@ def main():
                 raise RuntimeError(f"job {j['id']}: {why}")
             say(f"{name}: {'updated' if update else 'imported'} in EcoTaxa project {projid} (job {j['id']})")
             ok += 1
+        except ecotaxa_api.CorruptZip as e:
+            status["errors"].append(f"{name}: {e}: {REMAKE.format(bin=bin_of.get(z, name))}")
+            say(f"{name}: ERROR {e}: {REMAKE.format(bin=bin_of.get(z, name))}")
         except ecotaxa_api.NotLoggedIn as e:  # the token expired: every next bin would fail the same way
             status["errors"].append(f"{name}: {e}")
             say(f"{name}: ERROR {e}")
