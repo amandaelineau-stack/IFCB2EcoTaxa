@@ -178,6 +178,20 @@ def put(new, out):
             time.sleep(2 * (i + 1))
 
 
+def options_text(args):
+    """The choices of a run in words, shown with its progress bar and its result (Amanda: which options were ticked)."""
+    out = ["only the tables inside the zips (images kept)" if args.tables_only else "zips with the images and their table"]
+    if args.tables_only:
+        out.append("zips written: " + ("all of them" if args.all_tables else "only those whose table changed"))
+    else:
+        out.append(f"blobs: {'yes' if args.blobs else 'no'}")
+    out.append(f"bins: chosen days or bins ({', '.join(args.bins[:4])}{', …' if len(args.bins) > 4 else ''}), made again"
+               if args.bins else "bins: all" + ("" if args.tables_only else ", the ones already done skipped"))
+    out.append("bad bins: included" if args.include_bad else "bad bins: left out")
+    out.append(f"{args.workers} at a time")
+    return " · ".join(out)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("project")
@@ -235,7 +249,7 @@ def main():
     bindcols += project.qc_bindcols(root)  # the result of the raw data QC, as sample_qc_ columns
     status = {"pid": os.getpid(), "started": datetime.now().isoformat(timespec="seconds"), "workers": args.workers,
               "blobs": args.blobs and not args.tables_only, "tables_only": args.tables_only, "total": len(todo), "done": 0, "errors": [], "finished": None,
-              "unchanged": 0}
+              "unchanged": 0, "options": options_text(args)}
     status_path = os.path.join(log_dir, "ecotaxa_status.json")
     log = open(os.path.join(log_dir, f"ecotaxa_{project.stamp()}.log"), "a", encoding="utf-8")
 

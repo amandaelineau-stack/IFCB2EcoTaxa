@@ -85,8 +85,12 @@ def ecotaxa_panel():
         elapsed = (datetime.now() - datetime.fromisoformat(status["started"])).total_seconds()
         left = project.time_left(done, total, elapsed)
         st.progress(done / total if total else 1.0,
-                    text=f"Making the EcoTaxa {'tables' if status.get('tables_only') else 'zips'}: {done} / {total} bins · {left} · {status['workers']} at a time · "
-                         f"blobs: {'yes' if status['blobs'] else 'no'} · started {status['started'].replace('T', ' ')}")
+                    text=f"Making the EcoTaxa {'tables' if status.get('tables_only') else 'zips'}: {done} / {total} bins · {left} · "
+                         f"started {status['started'].replace('T', ' ')}")
+        st.caption("**Options of this run:** " + (status.get("options") or (
+            "only the tables inside the zips (images kept)" if status.get("tables_only") else
+            f"zips with the images and their table · blobs: {'yes' if status['blobs'] else 'no'}")
+            + f" · {status['workers']} at a time"))
         common.preparing(status)
         if status["errors"]:
             st.warning(f"{len(status['errors'])} bin(s) failed so far, see the list when it ends.")
@@ -103,7 +107,7 @@ def ecotaxa_panel():
                 f"zips got their new table (images kept), {kept} kept (table unchanged)" if status.get("tables_only")
                 else f"EcoTaxa zips made (or made again, replacing the old ones), in `{zips}/`")
         msg = (f"**Last run: {status['done'] - len(status['errors'])} / {status['total']} {what}**, started {status['started'].replace('T', ' ')}, finished "
-               f"{status['finished'].replace('T', ' ')}")
+               f"{status['finished'].replace('T', ' ')}" + (f". Options: {status['options']}" if status.get("options") else ""))
         if status["errors"]:
             st.warning(msg + f". {len(status['errors'])} failed:")
             st.code("\n".join(status["errors"]), language=None)
@@ -117,7 +121,7 @@ def ecotaxa_panel():
                            key=f"tables_only_{folder}", horizontal=True, index=int(bool(status and status.get("tables_only"))),
                            help=f"Zips: the images and their EcoTaxa table, in `{make_ecotaxa.ZIP_DIR}/`. Only the tables: the "
                                 "table inside each zip already made is replaced by a new one (corrected metadata, new QC), "
-                                "same object_id and images, much faster than new zips. The zips can be imported into "
+                                "**same object_id and images**, much faster than new zips. The zips can be imported into "
                                 "EcoTaxa as new objects or as an update of the objects already there (found by their "
                                 "object_id).").startswith("Only")
     kind = "table" if tables_only else "zip"
@@ -229,7 +233,7 @@ def copy_block(folder, token, parts, source):
         src = project_id_input("EcoTaxa project ID to copy from", f"etx_copy_{folder}", source,
                                help="The project ID in its address on the EcoTaxa site (…/prj/1234). Its managers, "
                                "annotators, viewers, contact, taxonomy preset and sorting fields replace those of the "
-                               "projects above (you stay a manager); their images and annotations are not touched.")
+                               "projects above (you stay a manager); **their images and annotations are not touched**.")
         if src:
             try:
                 p = ecotaxa_api.project(token, src)
@@ -431,7 +435,7 @@ def upload_panel():
     if st.session_state.get("etx_parts_error"):
         st.error(st.session_state.pop("etx_parts_error"))
     update_help = ("Imports again, in update mode, the bins already in EcoTaxa (into the project or part that holds them): "
-                   "their metadata (TSV columns) are replaced, their annotations (classification) are kept. EcoTaxa does "
+                   "their metadata (TSV columns) are replaced, **their annotations (classification) are kept**. EcoTaxa does "
                    "NOT replace images this way: to replace images, delete those samples in EcoTaxa first, then upload "
                    "without this box.")
     parts = upload_ecotaxa.read_parts(folder)
@@ -465,10 +469,10 @@ def upload_panel():
             st.rerun()
         copied = {p.get("copied_from") for p in parts} - {None}
         copy_block(folder, token, parts, next(iter(copied)) if len(copied) == 1 else None)
-        update = st.checkbox("Overwrite the metadata (the annotations are not overwritten)", key=f"etx_upd_{folder}",
+        update = st.checkbox("Overwrite the metadata (**the annotations are not overwritten**)", key=f"etx_upd_{folder}",
                              help=update_help)
         st.markdown(f"**{len(zips)} zip(s)** in `{make_ecotaxa.ZIP_DIR}/`, each into its project: "
-                    + ("all are sent; for those already in EcoTaxa, the metadata are overwritten, not the annotations." if update
+                    + ("all are sent; for those already in EcoTaxa, the metadata are overwritten, **not the annotations**." if update
                        else "only the bins not yet in EcoTaxa are imported."))
         if st.button("Upload to EcoTaxa", type="primary"):
             start_upload(folder, None, update, len(zips))
@@ -488,10 +492,10 @@ def upload_panel():
         st.error(f"EcoTaxa project {ecotaxa_id} not found, or your account cannot see it ({e}).")
         return
     st.markdown(f"EcoTaxa project **{ecotaxa_id} · {info['title']}** · {int(info.get('objcount') or 0):,} objects now")
-    update = st.checkbox("Overwrite the metadata (the annotations are not overwritten)", key=f"etx_upd_{folder}",
+    update = st.checkbox("Overwrite the metadata (**the annotations are not overwritten**)", key=f"etx_upd_{folder}",
                          help=update_help)
     st.markdown(f"**{len(zips)} zip(s)** in `{make_ecotaxa.ZIP_DIR}/`: "
-                + ("all are sent; for those already in EcoTaxa, the metadata are overwritten, not the annotations." if update else
+                + ("all are sent; for those already in EcoTaxa, the metadata are overwritten, **not the annotations**." if update else
                    "only the bins not yet in the EcoTaxa project are imported."))
     if st.button("Upload to EcoTaxa", type="primary"):
         start_upload(folder, int(ecotaxa_id), update, len(zips))
