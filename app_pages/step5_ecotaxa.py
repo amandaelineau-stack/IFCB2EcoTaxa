@@ -13,7 +13,7 @@ from ui import project_id_input
 import make_ecotaxa
 import project
 
-st.header("5 · EcoTaxa tables and images (zips)")
+st.header("5 · EcoTaxa tables and images")
 folder = common.current_project()
 
 
@@ -43,7 +43,7 @@ def start_ecotaxa(root, settings, n, names=None, include_bad=False):
     st.session_state["ecotaxa_started"] = True
 
 
-ui.protocol_link("step-5--ecotaxa-tables-and-images-zips")
+ui.protocol_link("step-5--ecotaxa-tables-and-images")
 ecotaxa_status = common.extraction_status(folder, "ecotaxa")
 upload_status = common.extraction_status(folder, "ecotaxa_upload")
 # Two actions, two tabs (Amanda, 2026-12-16: the page was too long); the upload tab first while an upload runs

@@ -35,7 +35,7 @@ flowchart LR
     RAW --> S4["4 · Blobs and features extraction"]
     QC -->|"bad bins left out"| S4
     S4 --> FEAT[("05_blobs_features/<br/>features, blobs, WHOI version")]
-    FEAT --> S5["5 · EcoTaxa tables and images (zips)"]
+    FEAT --> S5["5 · EcoTaxa tables and images"]
     META -->|"sample_ and object_ columns"| S5
     QC -->|"sample_qc_ columns,<br/>bad bins left out"| S5
     RAW -->|"images"| S5
