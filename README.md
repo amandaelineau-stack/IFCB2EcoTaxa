@@ -28,7 +28,7 @@ Contact: Sophie Clayton.
 | 5 · EcoTaxa TSV and images | One zip per bin made by SeaSTAR, then uploaded to EcoTaxa (split into projects of at most 1,000,000 images) |
 | 6 · BODC export | iFDO spreadsheet and one reference file per bin for the British Oceanographic Data Centre |
 
-Additional modules, through the EcoTaxa API (each person logs in with their own EcoTaxa account):
+Additional modules, through the EcoTaxa API. **They require an EcoTaxa account** ([ecotaxa.obs-vlfr.fr](https://ecotaxa.obs-vlfr.fr)): each person logs in with their own.
 
 | Module | What it does |
 |---|---|
