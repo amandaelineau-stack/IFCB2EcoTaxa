@@ -15,6 +15,8 @@ python -c "import streamlit, ifcb_features, ifcbkit, seastartool; print('ok')"
 
 **If a module is missing** (`No module named 'ifcb_features'`, `ifcbkit` or `seastartool`, in the app or in a script), its install failed. WHOI ifcb-features (with ifcbkit) and SeaSTAR are installed straight from GitHub, so check that `git --version` answers and that github.com can be reached from this computer, then run `pip install -r requirements.txt` again in this folder and read its error. On Windows, use the same Python as the app (`py -m pip …`, or the conda environment `ifcb_app` if there is one).
 
+With `pip install -e .` instead, every `python scripts/<script>.py` below can also be typed `ifcb2ecotaxa <script>` from any folder (underscores or hyphens: `ifcb2ecotaxa make-ecotaxa <project>`).
+
 Then, for a cruise, in this order (`<project>` is the project folder, e.g. `Y:\ifcb_sn225_ce26008_ar7e_discrete`):
 
 | Step | Command | Options |

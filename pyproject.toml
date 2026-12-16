@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ifcb2ecotaxa"
+version = "20261207.1.0"  # PIPELINE_VERSION 20261207_v1.0 written the way pip accepts
+description = "A reproducible, quality-controlled pipeline from Imaging FlowCytobot (IFCB) raw data to EcoTaxa"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+requires-python = ">=3.11"
+authors = [
+  {name = "Amanda Elineau"}, {name = "Hannah Baldwin"}, {name = "Emilie Houliez"}, {name = "Sophie Clayton"},
+]
+dynamic = ["dependencies"]
+
+[project.urls]
+Repository = "https://github.com/amandaelineau-stack/IFCB2EcoTaxa"
+
+[project.scripts]
+ifcb2ecotaxa = "ifcb2ecotaxa.cli:main"
+
+[tool.setuptools]
+packages = ["ifcb2ecotaxa", "ifcb2ecotaxa.whoi"]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}

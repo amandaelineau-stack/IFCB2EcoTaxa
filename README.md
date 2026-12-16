@@ -39,9 +39,15 @@ Additional modules, through the EcoTaxa API: **EcoTaxa statistics**, **Annotatio
 Needs Python (tested with 3.14 on Windows) and [git](https://git-scm.com). From this folder:
 
 ```
-pip install -r requirements.txt
+git clone https://github.com/amandaelineau-stack/IFCB2EcoTaxa
+cd IFCB2EcoTaxa
+pip install -e .
 python -c "import streamlit, ifcb_features, ifcbkit, seastartool; print('ok')"
 ```
+
+This installs the dependencies and the `ifcb2ecotaxa` command: `ifcb2ecotaxa app` starts the app,
+`ifcb2ecotaxa <script> [options]` runs a script of `scripts/` from any folder (e.g. `ifcb2ecotaxa make-ecotaxa <project> --blobs`),
+`ifcb2ecotaxa --help` lists them. `pip install -r requirements.txt` (dependencies only) also works.
 
 ## Start
 

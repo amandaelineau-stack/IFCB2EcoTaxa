@@ -33,7 +33,17 @@ docs/                  PROTOCOL.md, icon of the README
 | `data/bodc_ifdo_template.xlsx` | The empty iFDO template of step 6 (from the JC282 submission) |
 | `tests/test_project.py`, `test_metadata.py`, `test_ecotaxa.py`, `test_bodc.py`, `test_upload_ecotaxa.py` | Tests, each run alone: `python tests/test_project.py` … (no network drive and no EcoTaxa account needed) |
 
+## Package
+
+`pyproject.toml` makes the repository a Python package (`pip install -e .` from a clone): the dependencies are read
+from `requirements.txt`, and the `ifcb2ecotaxa` command (`ifcb2ecotaxa/cli.py`) runs the scripts of `scripts/` and
+the app. Only the editable install is supported for now: the scripts, the pages and `data/` stay in the clone, and the
+app writes new fields into `data/metadata_columns.csv`. Not on PyPI yet: PyPI refuses dependencies installed from
+GitHub (WHOI ifcb-features, SeaSTAR until a release with NOC-OI/seastar#27).
+
 ## Tests
+
+The tests run on GitHub at each push and pull request (`.github/workflows/tests.yml`, Windows, Python 3.14).
 
 Each test runs alone, without a network drive or an EcoTaxa account:
 
