@@ -17,7 +17,7 @@ import ui
 
 st.header("Annotation propagation")
 ui.protocol_link("annotation-propagation-additional-module")
-st.caption("Copies the annotations (validated and dubious) of EcoTaxa projects into other EcoTaxa projects, object "
+st.caption('Copies the validated and dubious annotations of EcoTaxa projects into others, matched by object_id (bin name + ROI number). **The sources are only read, never changed**; **nothing changes in the targets until you click the last button**.', help="Copies the annotations (validated and dubious) of EcoTaxa projects into other EcoTaxa projects, object "
            "by object, matched by object_id (bin name + ROI number, which never changes): for example from the old EcoTaxa projects of a cruise into the projects "
            "of its new zips. Several projects on each side (a project split in parts): each object goes to the target "
            "that holds it. The annotator and the date of each annotation are kept. **The sources are only read, "

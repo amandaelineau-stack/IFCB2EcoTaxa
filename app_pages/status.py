@@ -11,7 +11,7 @@ from ui import DEFAULT_PARENT, folder_input
 
 st.title("Current status")
 ui.protocol_link("4-protocol-with-the-app")
-st.caption("For each project chosen: the bins, the raw data QC, the metadata, the features and the EcoTaxa tables, "
+st.caption('Where each project stands, read from the folder listings (nothing is written).', help="For each project chosen: the bins, the raw data QC, the metadata, the features and the EcoTaxa tables, "
            "with their dates, and what was done out of order (e.g. EcoTaxa tables made before the last metadata). "
            "Reads the folder listings only; nothing is written.")
 st.markdown("Versions: " + " · ".join(f"{name} **{v}**" for name, v in project.versions().items()))
@@ -64,7 +64,7 @@ bar.empty()
 table = pd.DataFrame(rows)
 st.dataframe(table.drop(columns="_order"), width="stretch", hide_index=True,
              column_config={"Project": st.column_config.TextColumn(pinned=True)})
-st.caption("✅ done · ⚠️ to look at · ☐ not done. *Features* and *EcoTaxa TSV and images*: bins done / complete bins, without "
+st.caption('✅ done · ⚠️ to look at · ☐ not done', help="✅ done · ⚠️ to look at · ☐ not done. *Features* and *EcoTaxa TSV and images*: bins done / complete bins, without "
            "the bad bins of the raw data QC (flag 4, not processed unless asked), counted apart. Dates: "
            "when the files were written (oldest → newest). *Metadata flagged*: bins not in the spreadsheet or with an "
            "empty or doubtful value (`sample_metadata_flag` 3 or 9 in the EcoTaxa tables).")

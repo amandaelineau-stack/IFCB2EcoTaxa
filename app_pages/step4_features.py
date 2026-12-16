@@ -13,7 +13,7 @@ import project
 st.header("4 · Blobs and features extraction")
 ui.protocol_link("step-4--blobs-and-features-extraction")
 folder = common.current_project()
-st.caption("An image where WHOI finds no blob (`object_numblobs` 0) gets features of 0: it is not taken into account "
+st.caption('Images without a blob (`object_numblobs` 0) are left out of the EcoTaxa tables.', help="An image where WHOI finds no blob (`object_numblobs` 0) gets features of 0: it is not taken into account "
            "after this step, left out of the EcoTaxa tables of step 5 (counted in `sample_rois_without_blob`).")
 
 
@@ -36,7 +36,7 @@ else:
     st.markdown(f"Feature extractor: **WHOI ifcb-features {WHOI_VERSION}** "
                 "([github.com/WHOIGit/ifcb-features](https://github.com/WHOIGit/ifcb-features))")
 common.whoi_release_notice()
-st.caption(f"The 30 morphological features of the WHOI MATLAB code, and the blob masks. "
+st.caption('The 30 WHOI features and the blob masks; bins already done are skipped.', help=f"The 30 morphological features of the WHOI MATLAB code, and the blob masks. "
            f"Written to `{project.FEATURES_DIR}/features/<day>/` and `blobs/<day>/`. "
            "Bins that already have a feature file are skipped. Move the failed bins of step 2 out of `01_raw/` first.")
 if common.metadata_rows(folder) is None:  # advised, not required: the extraction is long, better start it on a clean project
@@ -106,7 +106,7 @@ if WHOI_VERSION:
         features_panel()
 
 st.subheader("Images and their blobs")
-st.caption("The blob is the outline WHOI ifcb-features found in the image: the features are measured on it. Check that "
+st.caption('Check that each blob (below its image) covers the particle, not the background or a bubble.', help="The blob is the outline WHOI ifcb-features found in the image: the features are measured on it. Check that "
            "it covers the particle, not the background or a bubble. Each image is shown above its blob.")
 with_blobs = common.bins_with_blobs(str(folder))
 if not with_blobs:

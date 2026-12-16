@@ -14,16 +14,18 @@ import ui
 
 st.header("Annotation backup")
 ui.protocol_link("annotation-backup-additional-module")
-st.caption("Saves the annotation table of EcoTaxa projects (one project, or the parts of a split project) in a folder "
+st.caption("Saves the annotation table of EcoTaxa projects in a folder, now or every week / month.",
+           help="Saves the annotation table of EcoTaxa projects (one project, or the parts of a split project) in a folder "
            "of your choice: for every validated or dubious object, its object_id (bin name + ROI number, e.g. "
            "D20250529T092035_IFCB225_00182: the original id of the import tables), category, status, annotator, date and taxonomic hierarchy. One dated file per project and per "
            "backup; older files are kept. Such a table can be imported again into EcoTaxa (update, classification) "
            "into any project holding the same bins.")
-st.info("**When the backup runs.** A weekly or monthly backup is a Windows scheduled task of this computer: it runs "
+st.caption("A scheduled backup runs even with the app closed, or as soon as the computer is on again.",
+           help="A weekly or monthly backup is a Windows scheduled task of this computer: it runs "
         "even when the app is closed. If the computer is off or asleep at that time, Windows runs it as soon as the "
         "computer is on again: the backup is not lost, only late. It also needs, at that time, the folder of the "
         "backups (for Y: or X:, the VPN connected) and a valid EcoTaxa login: when the login has expired, the "
-        "result below says so; log in again on the EcoTaxa statistics page.", icon="ℹ️")
+        "result below says so; log in again on the EcoTaxa statistics page.")
 
 token = api.read_token()
 if not token:

@@ -25,9 +25,7 @@ if token:
         st.error(f"EcoTaxa cannot be reached ({e}). Check the internet connection.")
         st.stop()
 if not user:
-    st.info("Log in with **your own** EcoTaxa account. The password is only sent to EcoTaxa to get a token; it is "
-            "not saved. The token stays on this computer (`Documents/.R/ecotaxa/token`, the file the R package "
-            "ecotaxarapi uses) until it expires, then this form comes back.")
+    st.info("Log in with **your own** EcoTaxa account: the password is not saved.")
     with st.form("ecotaxa_login"):
         username = st.text_input("EcoTaxa e-mail")
         password = st.text_input("Password", type="password")
@@ -167,12 +165,12 @@ try:
     table = table.reindex(sorted(set(titles.values())), fill_value=0)  # the projects without validated objects too
     table["% living"] = (100 * (table["living"] if "living" in table else 0) / table.sum(axis=1).where(lambda n: n > 0)).round(1)
     st.dataframe(table.reset_index(), width="stretch", hide_index=True)
-    st.caption("Group = the root of the EcoTaxa taxonomy of each validated category: living (green; with the WoRMS "
+    st.caption("Group: living (green), not living (grey), temporary (yellow).", help="Group = the root of the EcoTaxa taxonomy of each validated category: living (green; with the WoRMS "
                "taxa, whose root is “Biota”), not-living (grey), temporary (yellow). "
                "Concentrations (objects per mL) per sample will use `sample_volume_analyzed_ml` of the new tables.")
     # ---------------------------------------------------------------- 5. Summary Classification per bin
     st.subheader("5 · Summary Classification per bin")
-    st.caption("One row per bin (EcoTaxa sample) of the projects chosen above: Sample, Cruise (the EcoTaxa project), "
+    st.caption("One row per bin, one column per taxon: the number of **validated** images.", help="One row per bin (EcoTaxa sample) of the projects chosen above: Sample, Cruise (the EcoTaxa project), "
                "Concentration_factor (sample column `concentration_factor`), Latitude, Longitude, then one column per "
                "taxon = the number of **validated** images of that taxon in the bin (dubious, predicted and not "
                "classified left out). Each bin is asked to EcoTaxa: about 15 s per project of 250 bins. "

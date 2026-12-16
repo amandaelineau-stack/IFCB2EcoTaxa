@@ -14,7 +14,7 @@ import qc
 st.header("2 · Raw data QC")
 ui.protocol_link("step-2--raw-data-qc")
 folder = common.current_project()
-st.caption("Before extracting the features, look for the bins that failed: they can be moved out of `01_raw/` (e.g. to "
+st.caption('Find the failed bins before extracting the features, and move them out of `01_raw/`.', help="Before extracting the features, look for the bins that failed: they can be moved out of `01_raw/` (e.g. to "
            "`Failed_acquisitions_rawdata`) so that no time is spent on them. Everything here comes from the `.adc` and "
            "`.hdr` files: particle concentration = ROIs / volume analysed (0.25 mL/min × (runTime − inhibitTime)); "
            "the position of each ROI in the camera field shows the stream of particles.")
@@ -79,15 +79,12 @@ if shown:
                                if col.name in flags.columns else [""] * len(col), axis=0)
     st.dataframe(styled, width="stretch", hide_index=True,
                  column_config={"Reasons": st.column_config.TextColumn(width="large")})
-st.caption("One row per bin, one column per value measured: **red** = bad (flag 4), grey = not checked (flag 9); "
-           "*Flag* is the worst of the bin (1 = good). Only the run time and roiCount / triggerCount are checked, the "
-           "other values have no flag (the NOC IFCB QC procedure is in development). Flags of the SeaDataNet L20 list "
-           f"(managed by BODC): 1 good value, 4 bad value, 9 missing value. The checks with a flag are saved in `{project.RAW_CHECK}/{project.QC_CSV}` and put in the EcoTaxa tables "
-           "(step 5) as sample columns (one bin = one EcoTaxa sample): the volume analysed, the run time "
-           "(`sample_qc_run_time_s`), each flag (`…_flag`; images per trigger = `sample_roi_count` / `sample_trigger_count` of the "
-           "same table, so its flag only), the worst flag (`sample_qc_flag`), the reasons (`sample_qc_flag_causes`) and the procedure, "
-           "so that doubtful bins are known before the classification and can be filtered in EcoTaxa. The values "
-           "without a flag are shown here only.")
+st.caption("**Red**: bad (flag 4) · grey: not checked (flag 9) · *Flag*: the worst of the bin (1 good). "
+           f"[What each check means]({ui.PROTOCOL_URL}#6-checks-and-what-they-mean)",
+           help="Only the run time and roiCount / triggerCount are checked; the other values have no flag and are shown "
+                "here only. Flags of the SeaDataNet L20 list (managed by BODC). The checks with a flag are saved in "
+                f"`{project.RAW_CHECK}/{project.QC_CSV}` and go into the EcoTaxa tables (step 5) as `sample_qc_…` columns, "
+                "so that doubtful bins can be filtered in EcoTaxa.")
 if bin_problems:
     with st.expander(f"Why each bin is flagged ({len(bin_problems)} points, with the values of the cruise)"
                      + (f", and {len(gaps)} gap(s) in the sampling" if gaps else "")):
@@ -145,7 +142,7 @@ for tab, (title, where, cols) in zip(tabs[1:], groups):
             for col, c in zip(st.columns(2), cols[i:i + 2]):
                 col.altair_chart(figures[qc.figure_name(c, "time")][1], width="stretch")
 with tabs[-2]:
-    st.caption("ROI x against ROI y of every ROI of a bin, as the RoiXY graph of IFCBacquire and the plot of the IFCB "
+    st.caption('ROI x against ROI y: the ROIs should form one compact band.', help="ROI x against ROI y of every ROI of a bin, as the RoiXY graph of IFCBacquire and the plot of the IFCB "
                "dashboard. The ROIs should form one compact band: spread out, or moved, they point to a bad flow. A point "
                "is the top left corner of a ROI.")
     roi_bin = st.selectbox("Bin", bins, key=f"roi_bin_{folder}")

@@ -15,7 +15,7 @@ st.header("6 · BODC export")
 ui.protocol_link("step-6--bodc-export")
 folder = common.current_project()
 root = str(folder)
-st.caption(f"For the British Oceanographic Data Centre, in `{make_bodc.BODC_DIR}/`: the iFDO spreadsheet (FAIR digital "
+st.caption('The iFDO spreadsheet and one reference file per bin for the British Oceanographic Data Centre.', help=f"For the British Oceanographic Data Centre, in `{make_bodc.BODC_DIR}/`: the iFDO spreadsheet (FAIR digital "
            "objects for images: one header for the project, one row per bin) and `refs/<bin>.json` per bin, with a "
            "UUID and the SHA-256 of its .adc, .hdr and .roi. Positions and depths come from step 3.")
 if not project.metadata_csv(str(folder)):
