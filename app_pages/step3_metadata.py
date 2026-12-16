@@ -56,7 +56,7 @@ def edit_list():
     """The list of EcoTaxa columns shared by every project: at the bottom of the page, apart from this project."""
     st.divider()
     with st.expander("⚙️ Shared list of EcoTaxa columns (all the projects)"):
-        st.caption(f"The list shared by every project (`{Path(metadata.FIELDS_CSV).name}` of the app). In the toolbar of "
+        st.caption('**+** adds a row, the bin icon deletes the ticked rows, double-click a cell to change it; then **Save the list**.', help=f"The list shared by every project (`{Path(metadata.FIELDS_CSV).name}` of the app). In the toolbar of "
                    "the table (top right): **+** adds a row, the **bin** deletes the rows selected with the boxes on their "
                    "left; double-click a cell to change it. Then **Save the list**. Several EcoTaxa columns of one field are "
                    "separated by `;`. A removed field is no longer proposed; metadata already saved keep it until step 3 is "
@@ -100,7 +100,7 @@ if st.session_state.get("table_message"):
 box_a = st.container(border=True)
 with box_a:
     st.subheader("A · Your spreadsheet")
-    st.caption("One row per bin (CSV or Excel). At the first Save it goes, never changed, to "
+    st.caption('One row per bin (CSV or Excel).', help="One row per bin (CSV or Excel). At the first Save it goes, never changed, to "
                f"`03_metadata/{metadata.ARCHIVE_DIR}/<name>_original_<date-time UTC>` (one per project). The Save writes "
                "`metadata_for_ecotaxa_<date-time>.csv`: used by the EcoTaxa tables AND the one to correct (open it in Excel, "
                f"then Save again: its columns already have the EcoTaxa names). The older ones go to `{metadata.ARCHIVE_DIR}/`.")
@@ -488,13 +488,13 @@ with tabs[1]:
     if flags is not None:
         st.altair_chart(flags, width="content")
     st.markdown(" · ".join(f"**{s}**: {n} bin{'s' if n > 1 else ''}" for s, n in counts.items()))
-    st.caption("🔴 bad run of the raw data QC (step 2, flag 4) · 🟠 metadata missing or out of range "
+    st.caption('🔴 bad run (flag 4) · 🟠 metadata to check · 🔵 nothing to report. Hover a point for its reasons.', help="🔴 bad run of the raw data QC (step 2, flag 4) · 🟠 metadata missing or out of range "
                "(`sample_metadata_flag` 9 or 3), or a position to check · 🔵 nothing to report. Hover a point for its "
                "reasons. Bin-name typos and bins without metadata are in block C only. The positions are the "
                "columns chosen above (e.g. lat_corrected): the IFCB records none.")
 for tab, (c, title) in zip(tabs[2:], shown_vars):
     with tab:
-        st.caption("Against the time the IFCB analysed the bin, against depth (only when the depth varies: not for an "
+        st.caption('A point far from the others is often a typo.', help="Against the time the IFCB analysed the bin, against depth (only when the depth varies: not for an "
                    "underway intake at a constant depth), against longitude (west → east) and latitude (south → north), "
                    "and along the track. A point far from the others is often a typo; only the bins flagged for a reason "
                    "the figure shows are coloured, and the legend names the reason.")
