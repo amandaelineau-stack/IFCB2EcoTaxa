@@ -268,7 +268,7 @@ columns to the EcoTaxa columns (settings), **C** the checks, **D** the preview o
      `not applicable`: EcoTaxa takes no text in a `[f]` column.
    Choices saved before the modes: discrete if a Niskin field had a column, else continuous.
    A field added by mistake, or to correct: see the **Shared list of EcoTaxa columns** below.
-3. **C · Check**: read the **points to check** (also in `04_sampling_metadata_qc/sampling_metadata_qc_report_<YYYYMMDD-HHMMSS>.txt` once written). They do not stop the EcoTaxa
+3. **C · Points to check and correct**: read the **points to check** (also in `04_sampling_metadata_qc/sampling_metadata_qc_report_<YYYYMMDD-HHMMSS>.txt` once written). They do not stop the EcoTaxa
    tables: every bin gets its row, and two columns say how complete it is, `sample_metadata_flag` (1 every field
    filled, 3 a value out of range, 9 a value missing or the bin not in the spreadsheet; SeaDataNet L20 flags, as the QC) and
    `sample_metadata_missing` (the empty fields, `ok` if none). The classification can start in EcoTaxa; once the
