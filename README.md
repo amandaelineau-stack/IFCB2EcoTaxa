@@ -6,6 +6,21 @@ Takes an IFCB cruise from the raw files to the EcoTaxa import files and the BODC
 
 This app was first developed in a fork of SeaSTAR and published in its `devel` branch ([NOC-OI/seastar#17](https://github.com/NOC-OI/seastar/pull/17)); it is maintained here since December 2026.
 
+## Authors and credits
+
+Amanda Elineau ([ORCID 0000-0001-6724-9095](https://orcid.org/0000-0001-6724-9095)), Hannah Baldwin
+([0009-0000-4611-8758](https://orcid.org/0009-0000-4611-8758)), Emilie Houliez
+([0000-0003-1670-6772](https://orcid.org/0000-0003-1670-6772)), Sophie Clayton
+([0000-0001-7473-4873](https://orcid.org/0000-0001-7473-4873)), National Oceanography Centre, Southampton, United
+Kingdom. Contact: Sophie Clayton.
+
+Contributions (CRediT): AE: conceptualization, software, validation, visualization, writing – original draft.
+HB: software (SeaSTAR), writing – review and editing. EH: methodology (quality control, table structure), data
+curation (AR7E), writing – review and editing. SC: conceptualization, resources, supervision, funding acquisition,
+writing – review and editing.
+
+A paper describing IFCB2EcoTaxa is in preparation.
+
 **Go to:** [command line with Python](#command-line-with-python) · [the app](#the-app) · [the protocol](docs/PROTOCOL.md)
 
 Each project has one folder per step, numbered so that they show in the order of the processing:
@@ -157,25 +172,8 @@ docs/                  PROTOCOL.md, icon of the README
 
 ---
 
-## Authors and credits
-
-Amanda Elineau ([ORCID 0000-0001-6724-9095](https://orcid.org/0000-0001-6724-9095)), Hannah Baldwin
-([0009-0000-4611-8758](https://orcid.org/0009-0000-4611-8758)), Emilie Houliez
-([0000-0003-1670-6772](https://orcid.org/0000-0003-1670-6772)), Sophie Clayton
-([0000-0001-7473-4873](https://orcid.org/0000-0001-7473-4873)), National Oceanography Centre, Southampton, United
-Kingdom. Contact: Sophie Clayton.
-
-Contributions (CRediT): AE: conceptualization, software, validation, visualization, writing – original draft.
-HB: software (SeaSTAR), writing – review and editing. EH: methodology (quality control, table structure), data
-curation (AR7E), writing – review and editing. SC: conceptualization, resources, supervision, funding acquisition,
-writing – review and editing.
-
-A paper describing IFCB2EcoTaxa is in preparation for *Frontiers in Marine Science* (Technology and Code):
-Elineau A., Baldwin H., Houliez E., Clayton S. *IFCB2EcoTaxa: a reproducible, quality-controlled pipeline from
-Imaging FlowCytobot raw data to EcoTaxa* (in preparation).
-
 ## Licence
 
-GPL-3.0 (see `LICENSE`), as SeaSTAR. `whoi/extract_slim_features.py` is copied unchanged from
-[WHOI ifcb-features](https://github.com/WHOIGit/ifcb-features) v1.3.1 (MIT licence, `whoi/LICENSE`). The BODC page
+GPL-3.0 (see `LICENSE`), as SeaSTAR. `ifcb2ecotaxa/whoi/extract_slim_features.py` is copied unchanged from
+[WHOI ifcb-features](https://github.com/WHOIGit/ifcb-features) v1.3.1 (MIT licence, `ifcb2ecotaxa/whoi/LICENSE`). The BODC page
 follows `bodc_submission_generator.py` by A. Baldwin (NOC).
