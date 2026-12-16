@@ -75,3 +75,33 @@ try:
 except ecotaxa_api.CorruptZip as e:
     assert "corrupt zip" in str(e)
 print("ok (corrupt zip)")
+
+# Copy over several targets: one import per target, each with its own objects; the plan saved and read again
+_src = {"a": {"file_name": "1.png", "width": 2, "height": 2, "category_id": 1, "category": "t1", "status": "V", "who": 7,
+              "when": "2026-04-20T14:36:11"},
+        "b": {"file_name": "2.png", "width": 2, "height": 2, "category_id": 2, "category": "t2", "status": "D", "who": 7,
+              "when": "2026-04-21T10:00:00"}}
+_tgt = {"a": {"file_name": "x", "width": 2, "height": 2, "category_id": None, "category": None, "status": None,
+              "who": None, "when": None, "projid": 11},
+        "b": {"file_name": "y", "width": 2, "height": 2, "category_id": None, "category": None, "status": None,
+              "who": None, "when": None, "projid": 12}}
+_plan = ecotaxa_api.propagation_plan(_src, _tgt)
+assert {r["object_id"]: r["target_project"] for r in _plan} == {"a": 11, "b": 12}
+_run = os.path.join(_d, "run")
+os.makedirs(_run)
+propagate_annotations.write_plan(_run, _plan, _src)
+_plan2, _src2 = propagate_annotations.read_plan(_run)
+assert [r["target_project"] for r in _plan2] == [11, 12] and set(_src2) == {"a", "b"}
+_sent = []
+_saved = ecotaxa_api.users_of, ecotaxa_api.upload_file, ecotaxa_api.start_import, ecotaxa_api.job
+ecotaxa_api.users_of = lambda token, ids: {7: {"name": "A B", "email": "a@b"}}
+ecotaxa_api.upload_file = lambda token, path: path
+ecotaxa_api.start_import = lambda token, t, path, update: _sent.append((t, update)) or len(_sent)
+ecotaxa_api.job = lambda token, j: {"state": "F", "progress_pct": 100}
+try:
+    out = propagate_annotations.send("t", _plan2, _src2, _run)
+finally:
+    ecotaxa_api.users_of, ecotaxa_api.upload_file, ecotaxa_api.start_import, ecotaxa_api.job = _saved
+assert _sent == [(11, "Cla"), (12, "Cla")] and {t: v[0] for t, v in out.items()} == {11: 1, 12: 1}, (_sent, out)
+assert open(os.path.join(_run, "ecotaxa_annotations_12.tsv"), encoding="utf-8").read().splitlines()[2].startswith("b\tdubious")
+print("ok (several targets)")

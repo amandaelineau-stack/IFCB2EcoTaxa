@@ -368,7 +368,8 @@ def propagation_plan(source, target, overwrite=False):
     """What happens to each annotated object of source ({object_id: objects() row}) in target: copied (not annotated
     there: predicted or not classified), overwritten (annotated differently there, overwrite), kept (annotated
     differently there), already the same, image differs (same object_id, image of another size: not the same object,
-    never copied) or not in the target. Objects are matched by object_id: img_file_name becomes an internal path in
+    never copied) or not in the target. target_project: the "projid" of the target object (several targets), if
+    given. Objects are matched by object_id: img_file_name becomes an internal path in
     EcoTaxa (e.g. 134336/7598.png), the same image has another name in each project."""
     rows = []
     for oid, s in source.items():
@@ -383,7 +384,8 @@ def propagation_plan(source, target, overwrite=False):
             action = "overwritten" if overwrite else "kept"
         else:
             action = "copied"
-        rows.append({"object_id": oid, "action": action, "source_category": s["category"],
+        rows.append({"object_id": oid, "action": action, "target_project": (t or {}).get("projid"),
+                     "source_category": s["category"],
                      "source_status": CLASSIF_STATUS.get(s["status"], ""), "target_category": (t or {}).get("category"),
                      "target_status": CLASSIF_STATUS.get((t or {}).get("status"), ""), "source_image": s["file_name"],
                      "target_image": (t or {}).get("file_name")})

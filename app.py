@@ -44,7 +44,7 @@ if st.session_state.pop("rescanned", False) and 1 in states:
     st.toast(f"Project read again · {states[1][1]}", icon="🔄")
 # a preview or a copy of annotations running on this computer (page or propagate_annotations.py)
 run = propagate_annotations.running()
-propagating = bool(run and common.pid_alive(run["pid"])) or bool(st.session_state.get("prop_go"))
+propagating = bool(run and common.pid_alive(run["pid"]))
 steps = [st.Page(REPO / common.STEP_PAGES[n], title=title, default=n == 1,
                  icon=common.ICONS[states[n][0]] if n in states else None)
          for n, title in common.STEP_TITLES.items()]

@@ -394,14 +394,19 @@ For the British Oceanographic Data Centre, in `07_bodc/`. Fill in and **Save the
 
 ### Annotation propagation (additional module)
 
-Copies the annotations of one EcoTaxa project into another, for example from the old EcoTaxa projects of a cruise
-into the projects of its new zips, so that nothing classified by hand is lost. Page *Annotation propagation* (menu
-*EcoTaxa API*), or:
+Copies the annotations of EcoTaxa projects into other EcoTaxa projects, for example from the old EcoTaxa projects of
+a cruise into the projects of its new zips, so that nothing classified by hand is lost. One project into another, or
+the parts of a split project into the new parts: each object goes to the target that holds the same `object_id`.
+Page *Annotation propagation* (menu *EcoTaxa API*; the targets proposed are the EcoTaxa projects created in step 5
+for the open project), or:
 
 ```
-python propagate_annotations.py --source 20685 --target 24546            # preview only
-python propagate_annotations.py --source 20685 --target 24546 --apply    # copy
+python propagate_annotations.py --source 20688 20687 20685 20020 --target 24544 24545 24546 24547 24548          # preview
+python propagate_annotations.py --source 20688 20687 20685 20020 --target 24544 24545 24546 24547 24548 --apply  # copy
 ```
+
+- The page runs the preview and the copy in the background (they go on if the tab is closed; hourglass in the menu)
+  and shows one row per project: objects, read, to copy, copied, state (e.g. *EcoTaxa import: 40 %*).
 
 - What is copied: the **validated and dubious** objects of the source, with the 7 columns of EcoTaxa's "just
   annotations" export: `object_annotation_status`, `_person_name`, `_person_email`, `_date`, `_time`, `_category`,
@@ -415,8 +420,10 @@ python propagate_annotations.py --source 20685 --target 24546 --apply    # copy
   stays disabled until *I have looked at the images above: they are the same objects* is ticked.
 - The copy is an EcoTaxa import in update mode "Cla" of a table `object_id` + these 7 columns, so the annotator and
   the date of each annotation are kept (not replaced by yours).
-- Every run writes `Documents/IFCB2EcoTaxa/annotation_propagation/<date>_<source>_to_<target>/plan.csv` (every object
-  and what happens to it) and, after the copy, `ecotaxa_annotations.tsv` (the table sent).
+- Every run has a folder `Documents/IFCB2EcoTaxa/annotation_propagation/<date>_<sources>_to_<targets>/`: `status.json`
+  (the progress of each project), `plan.csv` (every object, what happens to it and its target project),
+  `source.json` (the annotations to copy) and, after the copy, `ecotaxa_annotations_<target>.tsv` (one table per
+  target, one EcoTaxa import each).
 
 ---
 
