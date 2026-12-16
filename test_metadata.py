@@ -79,6 +79,8 @@ def test_build():
     _, (w1,), _ = metadata.build(vol[:1], "File", {"lat": conc_map["lat"], "concentration_factor": conc_map["concentration_factor"]},
                                  [B1], "discrete")  # factor 1 and no volume column: nothing missing
     assert w1["sample_metadata_missing"] == "ok", w1
+    assert {"sample_initial_volume_ml", "sample_final_volume_ml"} <= metadata.not_applicable_columns(v1, "discrete")
+    assert not metadata.not_applicable_columns(v2, "discrete") & {"sample_initial_volume_ml", "sample_final_volume_ml"}
     # every number column of the list has its unit in its name, except the fixed EcoTaxa columns and unitless numbers
     for f in metadata.load_fields():
         if f["type"] == "f" and f["unit"]:

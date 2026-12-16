@@ -375,11 +375,16 @@ if ok:
                     + (f" (the first {PREVIEW} rows shown)" if len(out) > PREVIEW else "")
                     + ". Check the column names, the units and a few values against your spreadsheet.")
         preview = pd.DataFrame(out[:PREVIEW], columns=list(out_columns)).fillna("").astype(str)
-        styled = preview.style.map(lambda v: EMPTY if v == "" else NA if v == metadata.NOT_APPLICABLE else "").apply(
-            lambda r: [FLAGGED if c == "bin" and r.get("sample_metadata_flag") in ("3", "9") else "" for c in r.index], axis=1)
+        def cell_colours(r):
+            na = metadata.not_applicable_columns(r.to_dict(), mode)
+            return [FLAGGED if c == "bin" and r.get("sample_metadata_flag") in ("3", "9")
+                    else NA if c in na or v == metadata.NOT_APPLICABLE else EMPTY if v == "" else ""
+                    for c, v in r.items()]
+        styled = preview.style.apply(cell_colours, axis=1)
         st.dataframe(styled, width="stretch", hide_index=True, height=min(420, 38 + 35 * len(preview)),
                      column_config={c: st.column_config.Column(f"{c} [{t}]") for c, t in out_columns.items() if c != "bin"})
-        st.caption("[f] number, [t] text. Pink: empty · grey: 'not applicable' (not asked in this sampling mode) · "
+        st.caption("[f] number, [t] text. Pink: empty · grey: 'not applicable' (not asked in this "
+                   "sampling mode, or volumes of a sample not concentrated; number columns stay empty) · "
                    "orange bin: metadata missing or out of range (`sample_metadata_flag` 9 or 3).")
         compare_tables(out_columns)
 

@@ -430,6 +430,24 @@ def build(rows, bin_column, mapping, bins, mode="continuous"):
     return {**columns, **FLAG_COLUMNS}, out, problems
 
 
+def not_applicable_columns(row, mode, fields=None):
+    """The number columns of this output row left empty because they do not apply (shown grey in the preview, as the
+    text 'not applicable'): fields of discrete samples in continuous mode, the Niskin fields of a net sample and the
+    other way round, the volumes of a sample not concentrated (factor 1)."""
+    fields = load_fields() if fields is None else fields
+    kind = row.get("sample_sampling_type")
+    other = ("niskin", "net", "discrete") if mode == "continuous" else ("niskin",) if kind == "net" else \
+        ("net",) if kind == "niskin" else ()
+    out = {c for f in fields if f["type"] == "f" and f.get("sampling") in other for c in f["ecotaxa_columns"].split(";")}
+    try:
+        factor = float(row.get("sample_concentration_factor", ""))
+    except ValueError:
+        factor = None
+    if mode == "continuous" or factor == 1:
+        out |= {c for _, c in VOLUMES}
+    return {c for c in out if row.get(c, "") == ""}
+
+
 MAX_SHIP_KNOTS = 20  # faster than any research ship: one of the two positions is wrong
 
 
