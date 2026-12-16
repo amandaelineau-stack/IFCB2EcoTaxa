@@ -17,7 +17,7 @@ where py >nul 2>nul && set PY=py -3
 rem SeaSTAR installed before 2026-12-07 makes one EcoTaxa acquisition per trigger: replaced by the one of requirements.txt
 %PY% -c "from seastartool.jobs.ifcb_to_ecotaxa.job import HDR_SETTINGS" 2>nul || %PY% -m pip install --force-reinstall --no-deps "seastartool @ git+https://github.com/amandaelineau-stack/seastar.git@feature/one-acquisition-per-bin"
 rem WHOI ifcb-features of another version than requirements.txt (tag below to keep the same): reinstalled
-%PY% -c "import sys, project; sys.exit((project.whoi_version() or '').split(' ')[0] != project.whoi_required())" 2>nul || %PY% -m pip install --force-reinstall --no-deps "ifcb-features @ git+https://github.com/WHOIGit/ifcb-features.git@v1.3.1"
+%PY% -c "import sys; sys.path.insert(0, 'ifcb2ecotaxa'); import project; sys.exit((project.whoi_version() or '').split(' ')[0] != project.whoi_required())" 2>nul || %PY% -m pip install --force-reinstall --no-deps "ifcb-features @ git+https://github.com/WHOIGit/ifcb-features.git@v1.3.1"
 rem Streamlit asks for an e-mail address on its first start: an empty one is saved here, so it does not wait
 if not exist "%USERPROFILE%\.streamlit\credentials.toml" (
     mkdir "%USERPROFILE%\.streamlit" 2>nul

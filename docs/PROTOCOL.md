@@ -405,8 +405,8 @@ Page *Annotation propagation* (menu *EcoTaxa API*; the targets proposed are the 
 for the open project), or:
 
 ```
-python propagate_annotations.py --source 20688 20687 20685 20020 --target 24544 24545 24546 24547 24548          # preview
-python propagate_annotations.py --source 20688 20687 20685 20020 --target 24544 24545 24546 24547 24548 --apply  # copy
+python scripts/propagate_annotations.py --source 20688 20687 20685 20020 --target 24544 24545 24546 24547 24548          # preview
+python scripts/propagate_annotations.py --source 20688 20687 20685 20020 --target 24544 24545 24546 24547 24548 --apply  # copy
 ```
 
 - The page runs the preview and the copy in the background (they go on if the tab is closed; hourglass in the menu)
@@ -436,10 +436,10 @@ your choice, now, every week (day and time) or every month (day 1 to 28 and time
 *EcoTaxa API*), or:
 
 ```
-python backup_annotations.py --projects 24544 24545 --dest "D:\EcoTaxa backups"                                   # now
-python backup_annotations.py --create PAP2025 --projects 24544 24545 --dest "D:\EcoTaxa backups" --weekly MON --at 18:00
-python backup_annotations.py --list
-python backup_annotations.py --delete PAP2025
+python scripts/backup_annotations.py --projects 24544 24545 --dest "D:\EcoTaxa backups"                                   # now
+python scripts/backup_annotations.py --create PAP2025 --projects 24544 24545 --dest "D:\EcoTaxa backups" --weekly MON --at 18:00
+python scripts/backup_annotations.py --list
+python scripts/backup_annotations.py --delete PAP2025
 ```
 
 - One file per project and per backup, `<project ID>_<title>_annotations_<YYYYMMDD-HHMMSS UTC>.tsv`, older files kept:
@@ -459,25 +459,25 @@ python backup_annotations.py --delete PAP2025
 
 ```mermaid
 flowchart LR
-    N["python create_project.py &lt;parent&gt;<br/>--serial --cruise-id --name"] --> A
-    S["python project_status.py &lt;project&gt;<br/>(before each step)"] -.-> A
-    A["Project folder<br/>with 01_raw/"] --> R["2 · python make_figures.py<br/>python show_positions.py"]
-    R --> C["3 · python make_metadata.py<br/>&lt;project&gt; &lt;spreadsheet&gt;<br/>then make_figures.py"]
-    C --> B["4 · python extract_features.py<br/>&lt;project&gt; --workers N"]
-    B --> D["5 · python make_ecotaxa.py &lt;project&gt;<br/>--blobs"]
+    N["python scripts/create_project.py &lt;parent&gt;<br/>--serial --cruise-id --name"] --> A
+    S["python scripts/project_status.py &lt;project&gt;<br/>(before each step)"] -.-> A
+    A["Project folder<br/>with 01_raw/"] --> R["2 · python scripts/make_figures.py<br/>python scripts/show_positions.py"]
+    R --> C["3 · python scripts/make_metadata.py<br/>&lt;project&gt; &lt;spreadsheet&gt;<br/>then make_figures.py"]
+    C --> B["4 · python scripts/extract_features.py<br/>&lt;project&gt; --workers N"]
+    B --> D["5 · python scripts/make_ecotaxa.py &lt;project&gt;<br/>--blobs"]
     D --> E["06_ecotaxa_tsv_images/zips/*.zip"]
-    F["Zips made earlier with<br/>seastar ifcb_to_ecotaxa"] --> G["python ecotaxa.py --blobs<br/>&lt;project&gt; &lt;zips&gt;"]
+    F["Zips made earlier with<br/>seastar ifcb_to_ecotaxa"] --> G["python ifcb2ecotaxa/ecotaxa.py --blobs<br/>&lt;project&gt; &lt;zips&gt;"]
 ```
 
 ### Create the project
 
 ```bash
-python create_project.py Y:\ --serial 225 --cruise-id jc278 --name pap2025new --mode continuous
+python scripts/create_project.py Y:\ --serial 225 --cruise-id jc278 --name pap2025new --mode continuous
 ```
 
 - The first argument, `Y:\` here, is the **parent folder**: the folder that holds the projects, not the project
   itself. The project folder is made inside it, named from `--serial`, `--cruise-id` and `--name`
-  (`ifcb_sn<serial>_<cruise id>_<name>_<samplingmode>`, `--mode continuous` by default). On a local disk: `python create_project.py D:\IFCB --serial 225 ...` makes
+  (`ifcb_sn<serial>_<cruise id>_<name>_<samplingmode>`, `--mode continuous` by default). On a local disk: `python scripts/create_project.py D:\IFCB --serial 225 ...` makes
   `D:\IFCB\ifcb_sn225_jc278_pap2025new\`.
 - Creates `Y:\ifcb_sn225_jc278_pap2025new\` with the standard folders (section 2). If the project already exists, only
   its missing folders are created; nothing already there is changed.
@@ -486,8 +486,8 @@ python create_project.py Y:\ --serial 225 --cruise-id jc278 --name pap2025new --
 ### Where the project stands
 
 ```bash
-python project_status.py Y:\ifcb_sn225_jc278_pap2025new
-python project_status.py Y:\ifcb_sn225_jc278_pap2025new Y:\ifcb_sn225_ce26008_ar7e
+python scripts/project_status.py Y:\ifcb_sn225_jc278_pap2025new
+python scripts/project_status.py Y:\ifcb_sn225_jc278_pap2025new Y:\ifcb_sn225_ce26008_ar7e
 ```
 
 - Then the date of each step (raw data QC, features, metadata, EcoTaxa tables) and the steps done out of order: EcoTaxa zips older than their feature file, the metadata or the raw data QC, a spreadsheet changed after the metadata were saved, bins added after a step (the Current status page of the app).
@@ -503,7 +503,7 @@ python project_status.py Y:\ifcb_sn225_jc278_pap2025new Y:\ifcb_sn225_ce26008_ar
 ### Raw data QC (step 2)
 
 ```bash
-python make_figures.py Y:\ifcb_sn225_jc278_pap2025new
+python scripts/make_figures.py Y:\ifcb_sn225_jc278_pap2025new
 ```
 
 - Saves the map and the figures as PNG in `02_raw_qc/figures/` and `04_sampling_metadata_qc/figures/`, and the bins that look failed and the gaps in the sampling in
@@ -519,8 +519,8 @@ python make_figures.py Y:\ifcb_sn225_jc278_pap2025new
 ### Position of the images in the camera field
 
 ```bash
-python show_positions.py Y:\ifcb_sn225_jc278_pap2025new
-python show_positions.py Y:\ifcb_sn225_jc278_pap2025new D20250810T164958_IFCB225 D20250811
+python scripts/show_positions.py Y:\ifcb_sn225_jc278_pap2025new
+python scripts/show_positions.py Y:\ifcb_sn225_jc278_pap2025new D20250810T164958_IFCB225 D20250811
 ```
 
 - ROI x against ROI y of every ROI of a bin, in `02_raw_qc/figures/roi_positions_<bin>.png`. Without a bin: the first 3 bins.
@@ -533,7 +533,7 @@ What it does: the sample spreadsheet of the cruise (CSV or Excel, one row per bi
 columns. Step 5 joins this file to the EcoTaxa table of each bin.
 
 ```bash
-python make_metadata.py Y:\ifcb_sn225_jc278_pap2025new Y:\ifcb_sn225_jc278_pap2025new\metadata\jc278_metadata.xlsx --mode continuous
+python scripts/make_metadata.py Y:\ifcb_sn225_jc278_pap2025new Y:\ifcb_sn225_jc278_pap2025new\metadata\jc278_metadata.xlsx --mode continuous
 ```
 
 `--mode continuous` (underway intake, in situ: the default) or `--mode discrete` (Niskin bottles, nets): one mode per
@@ -561,13 +561,13 @@ project, saved in `project.json` (step 1; `--mode` changes it). A cruise with bo
   the EcoTaxa column starts with `sample_`, `object_`, `acq_` or `process_`; MIN and MAX are the expected range (out of
   it = a point to check). The field goes into `metadata_columns.csv`, the list shared by every project (also
   with `--check-only`), and a number field gets its own QC figures. Running the same command again adds nothing.
-- Then run `python make_figures.py <project>` again: the map and the environmental values against time and
+- Then run `python scripts/make_figures.py <project>` again: the map and the environmental values against time and
   depth, with the metadata points coloured.
 
 ### Blobs and features extraction (step 4)
 
 ```bash
-python extract_features.py Y:\ifcb_sn225_jc278_pap2025new --workers 14
+python scripts/extract_features.py Y:\ifcb_sn225_jc278_pap2025new --workers 14
 ```
 
 - Skips the bins that already have a feature file; safe to run again after a stop. The bad bins of step 2 (`sample_qc_flag` 4 in `02_raw_qc/bins_flags.csv`: incomplete run, images lost) are left out, unless `--include-bad` (in the app: the box *Include the bad bins*, unchecked by default).
@@ -579,7 +579,7 @@ python extract_features.py Y:\ifcb_sn225_jc278_pap2025new --workers 14
 ### Images and their blobs
 
 ```bash
-python show_blobs.py Y:\ifcb_sn225_jc278_pap2025new D20250810T164958_IFCB225 --seed 1
+python scripts/show_blobs.py Y:\ifcb_sn225_jc278_pap2025new D20250810T164958_IFCB225 --seed 1
 ```
 
 - Saves 12 images of the bin above their blob in `05_blobs_features/figures/blobs_<bin>_seed<seed>.png` and opens it. Check that each
@@ -592,7 +592,7 @@ python show_blobs.py Y:\ifcb_sn225_jc278_pap2025new D20250810T164958_IFCB225 --s
 After the metadata file (step 3):
 
 ```bash
-python make_ecotaxa.py Y:\ifcb_sn225_jc278_pap2025_continuous --blobs --workers 8
+python scripts/make_ecotaxa.py Y:\ifcb_sn225_jc278_pap2025_continuous --blobs --workers 8
 ```
 
 The operator, project, ship and cruise come from step 1 (`project.json`); `--operator "Full Name"`, `--qcdby`,
@@ -635,8 +635,8 @@ The operator, project, ship and cruise come from step 1 (`project.json`); `--ope
 ### Upload to EcoTaxa (step 5)
 
 ```bash
-python upload_ecotaxa.py Y:\ifcb_sn225_jc278_pap2025_continuous --ecotaxa-id 20685 [--update] [--bins BIN_OR_DAY ...]
-python upload_ecotaxa.py Y:\ifcb_sn225_jc278_pap2025_continuous --parts   # the parts created in the app (log/ecotaxa_parts.json)
+python scripts/upload_ecotaxa.py Y:\ifcb_sn225_jc278_pap2025_continuous --ecotaxa-id 20685 [--update] [--bins BIN_OR_DAY ...]
+python scripts/upload_ecotaxa.py Y:\ifcb_sn225_jc278_pap2025_continuous --parts   # the parts created in the app (log/ecotaxa_parts.json)
 ```
 
 Uses the EcoTaxa login of the app (log in on the EcoTaxa statistics page first). Imports the zips of
@@ -647,7 +647,7 @@ Progress in `log/ecotaxa_upload_status.json`, one line per bin in `log/ecotaxa_u
 ### Blobs for zips made with SeaSTAR directly
 
 ```bash
-python ecotaxa.py --blobs Y:\ifcb_sn225_ce26008_ar7e "Y:\ifcb_sn225_ce26008_ar7e\06_ecotaxa_tsv_images\zips\*.zip"
+python ifcb2ecotaxa/ecotaxa.py --blobs Y:\ifcb_sn225_ce26008_ar7e "Y:\ifcb_sn225_ce26008_ar7e\06_ecotaxa_tsv_images\zips\*.zip"
 ```
 
 Only for zips made outside this pipeline, by running `seastar ifcb_to_ecotaxa` by hand (as for AR7E): those zips
@@ -660,7 +660,7 @@ the segmentation. A zip that already has its blobs is left as it is.
 ### BODC export (step 6)
 
 ```bash
-python make_bodc.py <project folder>
+python scripts/make_bodc.py <project folder>
 ```
 
 Reads the header saved on the page of step 6 (`07_bodc/bodc_header.json`). `--bins BIN_OR_DAY …` hashes them again, `--include-bad` adds the bins flagged 4.

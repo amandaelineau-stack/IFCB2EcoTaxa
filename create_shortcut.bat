@@ -8,7 +8,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$s = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $desk 'IFCB2EcoTaxa.lnk'));" ^
   "$s.TargetPath = (Join-Path (Get-Location) 'start_ifcb_app.bat');" ^
   "$s.WorkingDirectory = (Get-Location).Path;" ^
-  "$s.IconLocation = (Join-Path (Get-Location) 'ifcb_app.ico') + ',0';" ^
+  "$s.IconLocation = (Join-Path (Get-Location) 'data\ifcb_app.ico') + ',0';" ^
   "$s.Description = 'Starts IFCB2EcoTaxa (IFCB to EcoTaxa pipeline) in the web browser';" ^
   "$s.Save();" ^
   "Write-Host ('Shortcut created: ' + (Join-Path $desk 'IFCB2EcoTaxa.lnk'))"

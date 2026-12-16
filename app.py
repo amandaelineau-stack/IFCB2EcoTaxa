@@ -4,17 +4,20 @@
 Start it with start_ifcb_app.bat (Windows) or:  python -m streamlit run app.py
 Everything runs on this computer; no data leaves it.
 """
+import sys
 from pathlib import Path
 
 import streamlit as st
 from PIL import Image
 
+REPO = Path(__file__).resolve().parent
+sys.path[:0] = [str(REPO / "ifcb2ecotaxa"), str(REPO / "scripts")]  # shared code, command-line scripts
+
 import common
 import backup_annotations
 import propagate_annotations
 
-REPO = Path(__file__).resolve().parent
-st.set_page_config(page_title="IFCB2EcoTaxa", page_icon=Image.open(REPO / "ifcb_app.ico"), layout="wide")
+st.set_page_config(page_title="IFCB2EcoTaxa", page_icon=Image.open(REPO / "data" / "ifcb_app.ico"), layout="wide")
 # Tabs drawn as tabs (Amanda, 2026-12-09: Streamlit's plain underlined labels were hard to see)
 st.html("""<style>
 [data-testid="stTab"] {padding: .45rem 1.1rem; margin-right: .3rem; border: 1px solid #d5d9e0;
@@ -50,11 +53,11 @@ steps = [st.Page(REPO / common.STEP_PAGES[n], title=title, default=n == 1,
                  icon=common.ICONS[states[n][0]] if n in states else None)
          for n, title in common.STEP_TITLES.items()]
 st.navigation({
-    "Status": [st.Page(REPO / "steps" / "status.py", title="Current status", icon="📋")],
+    "Status": [st.Page(REPO / "pages" / "status.py", title="Current status", icon="📋")],
     "Process pipeline": steps,
-    "EcoTaxa API": [st.Page(REPO / "steps" / "annotation_propagation.py", title="Annotation propagation",
+    "EcoTaxa API": [st.Page(REPO / "pages" / "annotation_propagation.py", title="Annotation propagation",
                             icon=common.ICONS["running"] if propagating else "🔁"),
-                    st.Page(REPO / "steps" / "annotation_backup.py", title="Annotation backup",
+                    st.Page(REPO / "pages" / "annotation_backup.py", title="Annotation backup",
                             icon=common.ICONS["running"] if backup_annotations.running() else "💾"),
-                    st.Page(REPO / "steps" / "ecotaxa_api.py", title="EcoTaxa statistics", icon="🌐")],
+                    st.Page(REPO / "pages" / "ecotaxa_api.py", title="EcoTaxa statistics", icon="🌐")],
 }).run()
