@@ -10,7 +10,7 @@ This app was first developed in a fork of SeaSTAR and published in its `devel` b
 
 ## Authors and credits
 
-- Amanda Elineau ([ORCID 0000-0001-6724-9095](https://orcid.org/0000-0001-6724-9095)): National Oceanography Centre, Southampton, United Kingdom; Sorbonne Université, Paris, France
+- Amanda Elineau ([ORCID 0000-0001-6724-9095](https://orcid.org/0000-0001-6724-9095)): National Oceanography Centre, Southampton, United Kingdom; Sorbonne Université, Institut de la Mer de Villefranche (IMEV), Villefranche-sur-Mer, France
 - Hannah Baldwin ([ORCID 0009-0000-4611-8758](https://orcid.org/0009-0000-4611-8758)): National Oceanography Centre, Southampton, United Kingdom
 - Emilie Houliez ([ORCID 0000-0003-1670-6772](https://orcid.org/0000-0003-1670-6772)): National Oceanography Centre, Southampton, United Kingdom
 - Sophie Clayton ([ORCID 0000-0001-7473-4873](https://orcid.org/0000-0001-7473-4873)): National Oceanography Centre, Southampton, United Kingdom
