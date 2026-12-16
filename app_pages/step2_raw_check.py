@@ -155,4 +155,3 @@ with tabs[-2]:
 with tabs[-1]:
     st.caption("The values of each bin, read from its `.adc` and `.hdr`.")
     st.dataframe(df, width="stretch", hide_index=True)
-st.page_link(common.STEP_PAGES[3], label="Next: 3 · Sampling metadata and QC", icon="➡️")

@@ -512,4 +512,3 @@ def upload_panel():
 
 with tab_upload, st.container(key="job_panel_upload"):
     upload_panel()
-st.page_link(common.STEP_PAGES[6], label="Next: 6 · BODC export", icon="➡️")
