@@ -46,7 +46,7 @@ st.caption(f"One zip per bin, in `{make_ecotaxa.ZIP_DIR}/`, made by SeaSTAR with
            "the metadata of step 3 and the feature extractor version. Each feature file is checked first (one row "
            "per image). Bins that already have their zip are skipped, unless chosen below.")
 st.info("**ROIs without blob are not taken into account.** When WHOI finds no blob in an image (`object_numblobs` 0, "
-        "every feature 0: often a faint particle or noise, about 0.3 % of the ROIs), the image is left out of the EcoTaxa "
+        "every feature 0: often a faint particle or noise, about 1 % of the ROIs for PAP2025), the image is left out of the EcoTaxa "
         "table and zip. Their number per bin is in the column `sample_rois_without_blob` and in the log of each run; "
         "`sample_roi_count` (roiCount of the .hdr) still counts them.", icon="ℹ️")
 
@@ -324,14 +324,15 @@ def expected_images(root):
 
 @st.cache_data(ttl=30, show_spinner=False)
 def images_now(token, ids):
-    """Number of objects in each EcoTaxa project now (None if it cannot be read)."""
+    """{project: (objects, set of bin names)} of each EcoTaxa project now ((None, None) if it cannot be read)."""
     import ecotaxa_api
     out = {}
     for i in ids:
         try:
-            out[i] = int(ecotaxa_api.project(token, i).get("objcount") or 0)
+            out[i] = (int(ecotaxa_api.project(token, i).get("objcount") or 0),
+                      {s["orig_id"] for s in ecotaxa_api.samples(token, i)})
         except Exception:
-            out[i] = None
+            out[i] = (None, None)
     return out
 
 
@@ -339,17 +340,28 @@ def parts_table(root, token, parts):
     st.markdown("**EcoTaxa projects created here for this research project** (a bin added later goes to the part "
                 "of its time):")
     expected, now = expected_images(str(root)), images_now(token, tuple(p["projid"] for p in parts))
+    def bins_now(p):
+        there = now.get(p["projid"], (None, None))[1]
+        if there is None:
+            return None
+        n = len(set(p["bins"]) & there)
+        return f"✅ {n} (all)" if n == len(p["bins"]) else f"⏳ {n}"
     st.dataframe(pd.DataFrame([{"EcoTaxa project ID": p["projid"], "Title": p["title"], "Bins": len(p["bins"]),
+                                "Bins in EcoTaxa now": bins_now(p),
                                 "Images": sum(expected.get(b, 0) for b in p["bins"]),
-                                "Images in EcoTaxa now": now.get(p["projid"]),
+                                "Images in EcoTaxa now": now.get(p["projid"], (None, None))[0],
                                 "From": p["bins"][0], "To": p["bins"][-1],
                                 "Members and settings copied from": str(p["copied_from"]) if p.get("copied_from")
                                 else "none" if "copied_from" in p else "not recorded"} for p in parts]),
                  hide_index=True, width="stretch",
                  column_config={"EcoTaxa project ID": st.column_config.NumberColumn(format="%d"),
+                                "Bins in EcoTaxa now": st.column_config.TextColumn(
+                                    help="Bins of this part already a sample of the EcoTaxa project, read every 30 s; "
+                                    "✅ all = this part is complete"),
                                 "Images": st.column_config.NumberColumn(
                                     format="localized", help="Images (ROIs) of its bins in the raw data, when all are "
-                                    "imported; the ROIs without blob are left out, so EcoTaxa ends a little lower"),
+                                    "imported. The ROIs without blob are left out of the zips, so a complete project has "
+                                    "fewer objects in EcoTaxa (about 1 % for PAP2025): look at Bins in EcoTaxa now to know if it is complete"),
                                 "Images in EcoTaxa now": st.column_config.NumberColumn(
                                     format="localized", help="Objects of the EcoTaxa project now, read every 30 s"),
                                 "Members and settings copied from": st.column_config.TextColumn(
