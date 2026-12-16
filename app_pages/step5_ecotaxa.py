@@ -56,7 +56,8 @@ with tab_make:
     # The bad bins and the two QC reports are summed up in one line (Amanda: 11 + 2 + 16 read as more bins than 13)
     warnings = [w for w in project.warnings(str(folder), "ecotaxa")
                 if not w.startswith("Last ") and " bad bin(s) (flag 4 " not in w
-                and "with missing or doubtful metadata" not in w]  # said once below, with its table
+                and "with missing or doubtful metadata" not in w  # said once below, with its table
+                and not w.startswith("The last EcoTaxa run")]  # the run panel below says it (running, stopped, errors)
     flagged = common.flagged_bins(folder)
     bad = set(project.bad_bins(str(folder)))
     stats = common.known_stats(folder)
