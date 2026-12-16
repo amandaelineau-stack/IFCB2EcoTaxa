@@ -7,7 +7,7 @@ create_shortcut.bat    desktop shortcut "IFCB2EcoTaxa"
 requirements.txt
 scripts/               the command line, one script per step (see [command_line.md](command_line.md)), and the API modules
 ifcb2ecotaxa/          the shared code, no interface (project, metadata, qc, ecotaxa, ecotaxa_api) + common, ui
-pages/                 the pages of the app
+app_pages/             the pages of the app (not pages/: Streamlit would list that folder in the menu)
 data/                  shared list of metadata fields, map outline, iFDO template, app icon
 tests/                 tests, each run alone
 docs/                  PROTOCOL.md, icon of the README
@@ -25,9 +25,9 @@ docs/                  PROTOCOL.md, icon of the README
 | `ifcb2ecotaxa/ecotaxa_api.py` | The EcoTaxa API calls (login, statistics, upload, annotations) |
 | `ifcb2ecotaxa/common.py`, `ui.py` | Pieces shared by the pages: the project chosen, the background runs, where each step stands; the folder field with **Browse…** and the EcoTaxa project ID fields |
 | `ifcb2ecotaxa/whoi/extract_slim_features.py` | Copied unchanged from WHOI ifcb-features v1.3.1 (MIT licence, `whoi/LICENSE`): this script is not part of the pip package |
-| `pages/status.py` | The Current status page (`project.timeline`, also printed by `project_status.py`) |
-| `pages/step1_project.py` … `pages/step6_bodc.py` | The pages of steps 1 to 6 |
-| `pages/ecotaxa_api.py`, `annotation_propagation.py`, `annotation_backup.py` | The pages of the additional modules |
+| `app_pages/status.py` | The Current status page (`project.timeline`, also printed by `project_status.py`) |
+| `app_pages/step1_project.py` … `app_pages/step6_bodc.py` | The pages of steps 1 to 6 |
+| `app_pages/ecotaxa_api.py`, `annotation_propagation.py`, `annotation_backup.py` | The pages of the additional modules |
 | `data/metadata_columns.csv` | The shared list of metadata fields: EcoTaxa column(s), type `f`/`t`, unit, value if empty, expected range. Columns added from the page are written here |
 | `data/land-50m.json` | Land outline of the maps (Natural Earth 1:50m, public domain, from world-atlas, ISC licence), kept with the app so the maps work offline; the isobaths come from NOAA ETOPO1 (public domain), asked once per area and kept in `%LOCALAPPDATA%\ifcb_app\bathymetry` |
 | `data/bodc_ifdo_template.xlsx` | The empty iFDO template of step 6 (from the JC282 submission) |
