@@ -15,7 +15,7 @@ This app was first developed in a fork of SeaSTAR and published in its `devel` b
 - Hannah Baldwin ([ORCID 0009-0000-4611-8758](https://orcid.org/0009-0000-4611-8758)): National Oceanography Centre, Southampton, United Kingdom
 - Sophie Clayton ([ORCID 0000-0001-7473-4873](https://orcid.org/0000-0001-7473-4873)): National Oceanography Centre, Southampton, United Kingdom
 
-A technical manuscript describing IFCB2EcoTaxa is in preparation and will be submitted to a journal in January 2027.
+**A technical manuscript describing IFCB2EcoTaxa is in preparation and will be submitted to a journal in January 2027.**
 
 ## The six steps
 
