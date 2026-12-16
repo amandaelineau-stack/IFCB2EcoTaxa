@@ -15,6 +15,7 @@ This app was first developed in a fork of SeaSTAR and published in its `devel` b
 - Emilie Houliez ([ORCID 0000-0003-1670-6772](https://orcid.org/0000-0003-1670-6772)): National Oceanography Centre, Southampton, United Kingdom
 - Sophie Clayton ([ORCID 0000-0001-7473-4873](https://orcid.org/0000-0001-7473-4873)): National Oceanography Centre, Southampton, United Kingdom
 
+A technical manuscript describing IFCB2EcoTaxa is in preparation and will be submitted to a journal in January 2027.
 
 ## The six steps
 
@@ -83,7 +84,7 @@ On the command line, one script per step, e.g. `python scripts/make_ecotaxa.py <
 
 ## How to cite
 
-See [CITATION.cff](CITATION.cff) (GitHub: *Cite this repository*). A paper describing IFCB2EcoTaxa is in preparation.
+See [CITATION.cff](CITATION.cff) (GitHub: *Cite this repository*).
 
 ## Licence
 
