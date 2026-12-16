@@ -282,6 +282,7 @@ columns to the EcoTaxa columns (settings), **C** the checks, **D** the preview o
 | Bin not in 01_raw/ | A row for a bin that does not exist: remove it or find the bin |
 | Not a number / Out of range | Correct the value (ranges are in `metadata_columns.csv`) |
 | Position jump | A latitude or longitude typo, or a Niskin sample without its Niskin date and time |
+| Repeated coordinate | Continuous mode only: the latitude or the longitude is exactly the one of the bin before while the other changed, so one was probably copied (e.g. at midnight when joining the ship navigation) |
 | Niskin after analysis | The Niskin date or time is wrong |
 | Same bin in several rows | Keep one row |
 
@@ -673,6 +674,7 @@ Reads the header saved on the page of step 6 (`07_bodc/bodc_header.json`). `--bi
 | 1, 5, `project_status.py` | Bins without features / without zip | A step not run yet, or bins that failed |
 | 4 | Bin name typo? | A digit typed wrong or two digits swapped in the spreadsheet |
 | 4 | Position jump (> 20 knots) | A lat/lon typo, or Niskin samples analysed in batches without their Niskin time |
+| 4 | Repeated coordinate (continuous mode) | A latitude or longitude copied from the next or previous row |
 | 4 | Out of range | A typo (salinity 350 for 35.0), or a unit error |
 | 2 | Incomplete run (run time < half the expected: 1200 s per 5 mL of `SyringeSampleVolume`, so 600 s for 5 mL), flag 4 | A run stopped early |
 | 2 | Few images per trigger (`roiCount` / `triggerCount` of the `.hdr` under 0.85: more than 15 % fewer ROIs than triggers), flag 4 | Triggers without a ROI: ROIs lost |
