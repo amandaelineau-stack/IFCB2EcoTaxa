@@ -151,6 +151,10 @@ def test_checks():
     assert by_check["Niskin after analysis"]["bin"] == B2
     assert by_check["Position jump"]["bin"] == B3
     assert "Repeated coordinate" not in by_check  # discrete mode: samples at the same station
+    rows = {r["bin"]: r for r in out}
+    assert "Out of range: salinity" in rows[B2]["sample_metadata_flag_causes"], rows[B2]
+    assert rows[B3]["sample_metadata_flag"] == 3 and rows[B3]["sample_metadata_flag_causes"] == "Position jump", rows[B3]
+    assert "sample_metadata_flag_causes" in columns
     moving = [{"bin": b, "object_lat": la, "object_lon": lo} for b, la, lo in
               [(B1, "48.80", "-16.10"), (B2, "49.00", "-16.10"), (B3, "51.50", "-16.12")]]  # underway, lon copied
     found = []
