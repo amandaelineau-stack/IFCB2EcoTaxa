@@ -10,6 +10,7 @@ import streamlit as st
 from PIL import Image
 
 import common
+import propagate_annotations
 
 REPO = Path(__file__).resolve().parent
 st.set_page_config(page_title="IFCB2EcoTaxa", page_icon=Image.open(REPO / "ifcb_app.ico"), layout="wide")
@@ -41,12 +42,16 @@ folder = common.chosen_project()
 states = common.states(folder) if folder else {}
 if st.session_state.pop("rescanned", False) and 1 in states:
     st.toast(f"Project read again · {states[1][1]}", icon="🔄")
+# a preview or a copy of annotations running on this computer (page or propagate_annotations.py)
+run = propagate_annotations.running()
+propagating = bool(run and common.pid_alive(run["pid"])) or bool(st.session_state.get("prop_go"))
 steps = [st.Page(REPO / common.STEP_PAGES[n], title=title, default=n == 1,
                  icon=common.ICONS[states[n][0]] if n in states else None)
          for n, title in common.STEP_TITLES.items()]
 st.navigation({
     "Status": [st.Page(REPO / "steps" / "status.py", title="Current status", icon="📋")],
     "Process pipeline": steps,
-    "EcoTaxa API": [st.Page(REPO / "steps" / "annotation_propagation.py", title="Annotation propagation", icon="🔁"),
+    "EcoTaxa API": [st.Page(REPO / "steps" / "annotation_propagation.py", title="Annotation propagation",
+                            icon=common.ICONS["running"] if propagating else "🔁"),
                     st.Page(REPO / "steps" / "ecotaxa_api.py", title="EcoTaxa statistics", icon="🌐")],
 }).run()

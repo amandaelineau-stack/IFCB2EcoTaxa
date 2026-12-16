@@ -53,7 +53,11 @@ overwrite = st.checkbox("Overwrite the annotations already in the target", key="
                         "its annotation (listed as 'kept'). Ticked: it gets the source's.")
 
 key = (source_id, target_id, overwrite)
-if st.button("Preview", type="primary" if st.session_state.get("prop_key") != key else "secondary"):
+# set by the buttons' callbacks, before the menu is drawn: its hourglass shows from the click (app.py)
+go = st.session_state.pop("prop_go", None)
+st.button("Preview", type="primary" if st.session_state.get("prop_key") != key else "secondary",
+          on_click=st.session_state.__setitem__, args=("prop_go", "preview"))
+if go == "preview":
     bar = st.progress(0.0, "Reading EcoTaxa…")
     try:
         with st.spinner("Reading both projects from EcoTaxa (about 1 min per 500,000 objects), this is normal…",
@@ -118,7 +122,9 @@ if done:
                  + "; ".join(job.get("errors") or []))
 elif to_copy:
     seen = st.checkbox("I have looked at the images above: they are the same objects", key=f"prop_seen_{key}")
-    if st.button(f"Copy the {len(to_copy):,} annotation{'s' if len(to_copy) > 1 else ''} into project {target_id}", type="primary", disabled=not seen):
+    st.button(f"Copy the {len(to_copy):,} annotation{'s' if len(to_copy) > 1 else ''} into project {target_id}",
+              type="primary", disabled=not seen, on_click=st.session_state.__setitem__, args=("prop_go", "copy"))
+    if go == "copy":
         with st.spinner("Sending the annotations and waiting for the EcoTaxa import, this is normal…", show_time=True):
             st.session_state.prop_done = prop.send(token, target_id, plan, source, st.session_state.prop_folder)
         st.rerun()

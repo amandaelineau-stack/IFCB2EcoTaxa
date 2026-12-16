@@ -45,3 +45,18 @@ assert rows[2] == ["a", "validated", "Sophie Clayton", "s@x", "20260420", "14361
 assert [r[1] for r in rows[2:]] == ["validated", "dubious", "validated"]
 assert ecotaxa_api.import_request("x", update="Cla")["update_mode"] == "Cla"
 print("ok")
+
+# The running marker of the propagation (hourglass of the menu): written during the work, removed after, even on error
+import os
+import tempfile
+import propagate_annotations
+_d = tempfile.mkdtemp()
+propagate_annotations.RECORD_DIR, propagate_annotations.RUNNING = _d, os.path.join(_d, "running.json")
+try:
+    with propagate_annotations.busy("test"):
+        assert propagate_annotations.running()["pid"] == os.getpid()
+        raise ValueError
+except ValueError:
+    pass
+assert propagate_annotations.running() is None
+print("ok (running marker)")

@@ -13,20 +13,51 @@ Uses your EcoTaxa login (the token of the EcoTaxa statistics page of the app).
 """
 import argparse
 import csv
+import json
 import os
 import sys
 import tempfile
 import zipfile
 from collections import Counter
+from contextlib import contextmanager
+from datetime import datetime
 
 import ecotaxa_api
 import project
 
 RECORD_DIR = os.path.join(os.path.expanduser("~"), "Documents", "IFCB2EcoTaxa", "annotation_propagation")
+RUNNING = os.path.join(RECORD_DIR, "running.json")  # while a preview or a copy runs: the hourglass of the menu
+
+
+@contextmanager
+def busy(what):
+    """Marks a preview or a copy as running (app or command line), for the menu of the app on this computer."""
+    os.makedirs(RECORD_DIR, exist_ok=True)
+    with open(RUNNING, "w", encoding="utf-8") as f:
+        json.dump({"pid": os.getpid(), "what": what, "started": datetime.now().isoformat(timespec="seconds")}, f)
+    try:
+        yield
+    finally:
+        if (running() or {}).get("pid") == os.getpid():
+            os.remove(RUNNING)
+
+
+def running():
+    """{pid, what, started} of the preview or copy marked as running, or None (the app checks the pid is alive)."""
+    try:
+        with open(RUNNING, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
 
 
 def read(token, source_id, target_id, overwrite=False, progress=None):
     """(source annotated objects, target objects, plan). progress(text, done, total) while reading."""
+    with busy(f"reading projects {source_id} and {target_id}"):
+        return _read(token, source_id, target_id, overwrite, progress)
+
+
+def _read(token, source_id, target_id, overwrite, progress):
     source = {}
     for status in ("V", "D"):
         source |= ecotaxa_api.objects(token, source_id, status, progress=progress and (
@@ -57,6 +88,11 @@ def write_plan(folder, plan):
 
 def send(token, target_id, plan, source, folder):
     """Import the annotations to copy into the target (update mode "Cla"); returns (number sent, final job)."""
+    with busy(f"copying annotations into project {target_id}"):
+        return _send(token, target_id, plan, source, folder)
+
+
+def _send(token, target_id, plan, source, folder):
     import upload_ecotaxa
     users = ecotaxa_api.users_of(token, [source[r["object_id"]]["who"] for r in plan if r["action"] in ecotaxa_api.COPIED])
     rows = ecotaxa_api.annotation_rows(plan, source, users)
