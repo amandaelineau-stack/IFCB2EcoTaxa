@@ -1,0 +1,24 @@
+# Changelog
+
+Versions are named `<YYYYMMDD>_v<major>.<minor>` (`PIPELINE_VERSION` in `ifcb2ecotaxa/project.py`), written to every
+EcoTaxa table as `process_ifcb_ecotaxa_pipeline_release`.
+
+## Not released yet
+
+- Repository organised in folders: `scripts/` (command line, now `python scripts/<script>.py`), `ifcb2ecotaxa/`
+  (shared code), `pages/` (pages of the app), `data/`, `tests/`; README split into `docs/`.
+- Six steps: 6 · BODC export is a step; Current status and the EcoTaxa API pages are additional modules.
+- Step 1: project information (operator, metadata checked by, data processed by, research project, ship, cruise)
+  typed once and written to every table.
+- Step 3: spreadsheet moved once to `archives/<name>_original_<stamp>`; `metadata_for_ecotaxa_<stamp>.csv` is the
+  table used and the one to correct; compare the columns with other EcoTaxa tables; initial and final volumes not
+  applicable in continuous mode or with a concentration factor of 1.
+- Step 5: one bin = one EcoTaxa sample, all bin values as `sample_` columns; ROIs without blob left out
+  (`sample_rois_without_blob`); tables can be replaced inside the zips; upload to EcoTaxa, split into projects of at
+  most 1,000,000 images.
+- QC flags named with the SeaDataNet L20 list.
+- Additional modules: annotation propagation and annotation backup.
+
+## 20261207_v1.0
+
+- First version in its own repository (before: a fork of SeaSTAR, NOC-OI/seastar#17).
