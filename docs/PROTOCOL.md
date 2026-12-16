@@ -308,7 +308,7 @@ Rules applied to every cruise:
   The list is checked first and is shared by every project. On the command line: `--add-field`, `--remove-field`.
 
 Then, on the same page, **Sampling metadata: map, and each value against time and depth**: the map, and the particle concentration and every numeric field against
-time and depth. As in step 2, a point is coloured only in the figures that show its problem, with the reason in the
+time and depth (in continuous mode, not the fields of discrete samples, such as the concentration factor, 1 for every bin). As in step 2, a point is coloured only in the figures that show its problem, with the reason in the
 legend (e.g. *Out of range* in the salinity, *Position jump* on the map). A point far from the others is often a typo.
 The figures of steps 2 and 3 are saved automatically in `02_raw_qc/figures/` and `04_sampling_metadata_qc/figures/`.
 

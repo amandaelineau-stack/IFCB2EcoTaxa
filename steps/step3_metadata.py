@@ -445,7 +445,7 @@ if not stats:
     edit_list()
     st.stop()
 bin_problems = project.check_bins(stats, metadata.bin_time, project.is_discrete(str(folder)))
-df, variables, depth = qc.frame(stats, meta_rows, meta_problems + bin_problems)
+df, variables, depth = qc.frame(stats, meta_rows, meta_problems + bin_problems, project.is_discrete(str(folder)))
 
 
 # Drawn again only when the values change: drawing them took ~14 s for PAP2025 (1421 bins), at every click of the page

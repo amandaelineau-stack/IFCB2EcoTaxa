@@ -169,6 +169,17 @@ def test_new_columns():
     assert metadata.propose_field("metadata flag", [{"metadata flag": "x"}])["ecotaxa_column"] == "sample_metadata_flag_sheet"  # taken
 
 
+def test_continuous_figures():
+    """Continuous project: the fields of discrete samples (concentration factor 1 everywhere) are not plotted."""
+    import qc
+    b = "D20250601T000000_IFCB225"
+    stats = {b: {"rois_per_ml": 1.0}}
+    rows = [{"bin": b, "sample_concentration_factor": "1", "sample_salinity_pss": "35"}]
+    plotted = lambda discrete: [c for c, *_ in qc.frame(stats, rows, [], discrete)[1]]
+    assert "sample_concentration_factor" in plotted(True)
+    assert "sample_concentration_factor" not in plotted(False) and "sample_salinity_pss" in plotted(False)
+
+
 def test_clip_lines():
     """A coastline leaving the frame and coming back is cut in two pieces, not joined by a straight segment."""
     import pandas as pd
@@ -225,5 +236,6 @@ if __name__ == "__main__":
     test_add_field()
     test_new_columns()
     test_clip_lines()
+    test_continuous_figures()
     test_spreadsheet_versions()
     print("ok")

@@ -51,14 +51,17 @@ def reasons_by_figure(problems):
     return {k: {b: "; ".join(r) for b, r in v.items()} for k, v in out.items()}
 
 
-def frame(stats, meta_rows, problems):
+def frame(stats, meta_rows, problems, discrete=True):
     """(table of the bins with their values and reasons, [(column, title, against depth too)], depth column or None).
-    problems: those of metadata.build and project.check_bins."""
+    problems: those of metadata.build and project.check_bins. discrete False (continuous project): the fields of
+    discrete samples are not plotted (the concentration factor is 1 for every bin there, Amanda)."""
     df = pd.DataFrame([{"bin": b, "time": metadata.bin_time(b), **s} for b, s in stats.items()])
     fields = metadata.load_fields()
     labels = {c: f"{f['field']} ({f['unit']})" if f["unit"] else f["field"]
               for f in fields for c in f["ecotaxa_columns"].split(";")}
     numeric = [c for f in fields for c in f["ecotaxa_columns"].split(";") if f["type"] == "f"]
+    plotted = [c for f in fields for c in f["ecotaxa_columns"].split(";")
+               if f["type"] == "f" and (discrete or not f.get("sampling"))]
     if meta_rows:
         meta = pd.DataFrame(meta_rows)
         keep = [c for c in meta.columns if c in numeric]
@@ -74,7 +77,7 @@ def frame(stats, meta_rows, problems):
         df[f"why {key}"] = [by_bin.get(b, "") for b in df["bin"]]
     depth = next((c for c in ("object_depth_min", "sample_depth_min") if c in df.columns and df[c].notna().any()), None)
     variables = [("rois_per_ml", "Particle concentration (ROIs mL-1)", True)] + [
-        (c, labels[c], True) for c in df.columns if c in numeric and c.startswith("sample_") and "depth" not in c and c not in POSITION
+        (c, labels[c], True) for c in df.columns if c in plotted and c.startswith("sample_") and "depth" not in c and c not in POSITION
         and df[c].notna().any()] + [(c, t, False) for c, t in INSTRUMENT if c in df.columns and df[c].notna().any()]
     return df, variables, depth
 

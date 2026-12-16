@@ -48,7 +48,7 @@ def main():
     problems = project.check_bins(stats, metadata.bin_time, project.is_discrete(root))
     last_metadata = project.last_report(root, "sampling_metadata_qc_report")  # its points are coloured in the figures too
     meta_problems = metadata.read_report(last_metadata[0]) if last_metadata and meta_rows else []
-    df, variables, depth = qc.frame(stats, meta_rows, meta_problems + problems)
+    df, variables, depth = qc.frame(stats, meta_rows, meta_problems + problems, project.is_discrete(root))
     saved = qc.save(root, qc.charts(df, variables, depth), df, force=True)
     report = metadata.write_report(os.path.join(root, project.RAW_CHECK), problems, len(bins), "02_raw_qc/bins_values.csv", "bins_qc_report")
     qc_file = project.write_qc(root, stats, problems)
