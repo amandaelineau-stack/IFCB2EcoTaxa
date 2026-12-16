@@ -10,7 +10,7 @@ readme = "README.md"
 license = "GPL-3.0-or-later"
 requires-python = ">=3.11"
 authors = [
-  {name = "Amanda Elineau"}, {name = "Hannah Baldwin"}, {name = "Emilie Houliez"}, {name = "Sophie Clayton"},
+  {name = "Amanda Elineau"}, {name = "Emilie Houliez"}, {name = "Hannah Baldwin"}, {name = "Sophie Clayton"},
 ]
 dynamic = ["dependencies"]
 
