@@ -62,7 +62,7 @@ On Windows:
 1. Double-click `create_shortcut.bat` once: it puts an **IFCB2EcoTaxa** shortcut on the desktop.
 2. Start the app from that shortcut. Keep the black window open while you use the app, and close it to stop the app.
 
-The launcher (`start_ifcb_app.bat`) uses the conda environment `ifcb_app` when there is one, otherwise the Python of the computer. On the first start, it installs the requirements (Streamlit, pandas, Pillow, openpyxl, vl-convert, WHOI ifcb-features and SeaSTAR from the branch `feature/one-acquisition-per-bin` of [amandaelineau-stack/seastar](https://github.com/amandaelineau-stack/seastar), whose changes were merged into NOC-OI/seastar `main` ([#27](https://github.com/NOC-OI/seastar/pull/27)), until they are in a SeaSTAR release; an older SeaSTAR is replaced at start). Installing WHOI ifcb-features needs [git](https://git-scm.com).
+The launcher (`start_ifcb_app.bat`) uses the conda environment `ifcb_app` when there is one, otherwise the Python of the computer. On the first start, it installs the requirements (Streamlit, pandas, Pillow, openpyxl, vl-convert, WHOI ifcb-features and SeaSTAR 0.20 from PyPI, the first release with one EcoTaxa acquisition per bin, [NOC-OI/seastar#27](https://github.com/NOC-OI/seastar/pull/27); another SeaSTAR version is replaced at start). Installing WHOI ifcb-features needs [git](https://git-scm.com).
 
 On any system, after the install above: `python -m streamlit run app.py` in this folder.
 

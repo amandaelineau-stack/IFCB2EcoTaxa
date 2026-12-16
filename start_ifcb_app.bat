@@ -22,8 +22,8 @@ where py >nul 2>nul && set PY=py -3
 echo   [1/3] Checking the installed Python packages...
 %PY% -c "import sys, importlib.util as u; sys.exit(any(u.find_spec(m) is None for m in ['streamlit', 'pandas', 'PIL', 'openpyxl', 'vl_convert', 'matplotlib', 'ifcb_features', 'seastartool']))" 2>nul || (echo         Installing the missing packages: first start only, a few minutes... & %PY% -m pip install -r requirements.txt)
 echo   [2/3] Checking the versions of SeaSTAR and WHOI ifcb-features...
-rem SeaSTAR installed before 2026-12-07 makes one EcoTaxa acquisition per trigger: replaced by the one of requirements.txt
-%PY% -c "from seastartool.jobs.ifcb_to_ecotaxa.job import HDR_SETTINGS" 2>nul || (echo         Updating SeaSTAR... & %PY% -m pip install --force-reinstall --no-deps "seastartool @ git+https://github.com/amandaelineau-stack/seastar.git@feature/one-acquisition-per-bin")
+rem SeaSTAR other than the release of requirements.txt (older PyPI, or the fork branch used until 2026-12-16): replaced
+%PY% -c "import sys, importlib.metadata as m; sys.exit(m.version('seastartool') != '0.20')" 2>nul || (echo         Updating SeaSTAR to 0.20... & %PY% -m pip install --force-reinstall --no-deps "seastartool==0.20")
 rem WHOI ifcb-features of another version than requirements.txt (tag below to keep the same): reinstalled
 %PY% -c "import sys; sys.path.insert(0, 'ifcb2ecotaxa'); import project; sys.exit((project.whoi_version() or '').split(' ')[0] != project.whoi_required())" 2>nul || (echo         Updating WHOI ifcb-features... & %PY% -m pip install --force-reinstall --no-deps "ifcb-features @ git+https://github.com/WHOIGit/ifcb-features.git@v1.3.1")
 rem Streamlit asks for an e-mail address on its first start: an empty one is saved here, so it does not wait
