@@ -65,7 +65,7 @@ if st.session_state["mode"] == CREATE:
         st.radio("Sampling", project.SAMPLING_MODES, format_func=metadata.MODES.get, key="new_sampling",
                  horizontal=True, help=SAMPLING_HELP)
         folder_input("Create the project in", "parent", "The folder that holds the IFCB projects, e.g. Y:\\",
-                     status=(True, "found") if Path(st.session_state["parent"]).is_dir() else (False, "folder not found"))
+                     status=(True, "") if Path(st.session_state["parent"]).is_dir() else (False, "folder not found"))
         name = new_name()
         if name:
             st.markdown(f"Will create **`{Path(st.session_state['parent']) / name}`** with the folders "
