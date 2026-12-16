@@ -600,7 +600,7 @@ The operator, project, ship and cruise come from step 1 (`project.json`); `--ope
 `--project-name`, `--ship`, `--cruise` replace them for one run.
 
 - Without `--blobs`, the zips have no blobs.
-- `--tables-only` (in the app: *Only the tables inside the zips*): the table inside each zip already made is replaced
+- `--tables-only` (in the app: *Create or update* → *Update the tables in the zips (images kept)*): the table inside each zip already made is replaced
   by a new one, much faster than new zips (no image is made again): same columns, `object_id`, `img_file_name` and
   `img_rank` as the old table (blob rows kept); images of objects no longer in the table leave the zip. No table is
   written outside the zips (Amanda, 2026-12-14: no wrong table left anywhere). A bin without zip fails: make its zip
