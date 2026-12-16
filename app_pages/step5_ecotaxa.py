@@ -346,8 +346,8 @@ def images_now(token, ids):
 
 
 def parts_table(root, token, parts):
-    st.markdown("**EcoTaxa projects created here for this research project** (a bin added later goes to the part "
-                "of its time):")
+    st.markdown(f"**Split into {len(parts)} EcoTaxa project{'s' if len(parts) > 1 else ''}** (a bin added later goes to "
+                "the part of its time):")
     expected, now = expected_images(str(root)), images_now(token, tuple(p["projid"] for p in parts))
     def bins_now(p):
         there = now.get(p["projid"], (None, None))[1]
@@ -379,7 +379,7 @@ def parts_table(root, token, parts):
 
 
 with tab_upload:
-    st.subheader("Upload to EcoTaxa",
+    st.subheader("Where to upload",
                  help="Imports the zips into an EcoTaxa project, one bin after the other, with your EcoTaxa account (it "
                       "must be allowed to annotate or manage that project). Bins already in the EcoTaxa project, or in "
                       "another part of it (a project split in parts, \"… 1/4\", \"… 2/4\", is checked as a whole), are "
