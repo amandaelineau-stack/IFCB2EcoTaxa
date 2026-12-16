@@ -53,11 +53,11 @@ steps = [st.Page(REPO / common.STEP_PAGES[n], title=title, default=n == 1,
                  icon=common.ICONS[states[n][0]] if n in states else None)
          for n, title in common.STEP_TITLES.items()]
 st.navigation({
-    "Status": [st.Page(REPO / "pages" / "status.py", title="Current status", icon="📋")],
+    "Status": [st.Page(REPO / "app_pages" / "status.py", title="Current status", icon="📋")],
     "Process pipeline": steps,
-    "EcoTaxa API": [st.Page(REPO / "pages" / "annotation_propagation.py", title="Annotation propagation",
+    "EcoTaxa API": [st.Page(REPO / "app_pages" / "annotation_propagation.py", title="Annotation propagation",
                             icon=common.ICONS["running"] if propagating else "🔁"),
-                    st.Page(REPO / "pages" / "annotation_backup.py", title="Annotation backup",
+                    st.Page(REPO / "app_pages" / "annotation_backup.py", title="Annotation backup",
                             icon=common.ICONS["running"] if backup_annotations.running() else "💾"),
-                    st.Page(REPO / "pages" / "ecotaxa_api.py", title="EcoTaxa statistics", icon="🌐")],
+                    st.Page(REPO / "app_pages" / "ecotaxa_api.py", title="EcoTaxa statistics", icon="🌐")],
 }).run()

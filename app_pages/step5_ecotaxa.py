@@ -147,7 +147,7 @@ def ecotaxa_panel():
         saved = {}
     info = project.project_info(str(folder))
     st.markdown(" · ".join(f"{label.removesuffix(' (full name)')}: **{info[k] or '—'}**" for k, label, _ in project.PROJECT_INFO))
-    st.page_link("pages/step1_project.py", label="Change them in step 1 · Project information", icon="✏️")
+    st.page_link("app_pages/step1_project.py", label="Change them in step 1 · Project information", icon="✏️")
     problems = project.info_problems(info)
     for p in problems:
         st.caption(f":red[{p}]")
@@ -429,7 +429,7 @@ def upload_panel():
     token = ecotaxa_api.read_token()
     if not token:
         st.info("Log in to EcoTaxa first, on the EcoTaxa statistics page (each person uses their own account).")
-        st.page_link("pages/ecotaxa_api.py", label="Go to EcoTaxa statistics to log in", icon="🌐")
+        st.page_link("app_pages/ecotaxa_api.py", label="Go to EcoTaxa statistics to log in", icon="🌐")
         return
     import upload_ecotaxa
     if st.session_state.get("etx_parts_error"):

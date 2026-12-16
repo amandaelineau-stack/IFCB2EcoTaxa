@@ -25,7 +25,7 @@ st.caption("Copies the annotations (validated and dubious) of EcoTaxa projects i
 token = api.read_token()
 if not token:
     st.info("Log in to EcoTaxa first, on the EcoTaxa statistics page (each person uses their own account).")
-    st.page_link("pages/ecotaxa_api.py", label="Go to EcoTaxa statistics to log in", icon="🌐")
+    st.page_link("app_pages/ecotaxa_api.py", label="Go to EcoTaxa statistics to log in", icon="🌐")
     st.stop()
 
 
