@@ -13,7 +13,7 @@ assert ecotaxa_api.split_title("ifcb_sn225_jc278_PAP2025_3/4")[0] == ecotaxa_api
 assert ecotaxa_api.import_request("/x.zip") == {"source_path": "/x.zip", "taxo_mappings": {}, "skip_loaded_files": True,
                                                  "skip_existing_objects": True, "update_mode": ""}
 r = ecotaxa_api.import_request("/x.zip", update=True)
-assert r["update_mode"] == "Yes" and not r["skip_existing_objects"] and not r["skip_loaded_files"]
+assert r["update_mode"] == "Yes" and r["skip_existing_objects"] and not r["skip_loaded_files"]
 parts = [{"projid": 11, "title": "X 1/2", "bins": ["D20250601T000000_IFCB225"]},
          {"projid": 12, "title": "X 2/2", "bins": ["D20250603T000000_IFCB225"]}]
 assert upload_ecotaxa.part_of("D20250601T000000_IFCB225", parts) == 11

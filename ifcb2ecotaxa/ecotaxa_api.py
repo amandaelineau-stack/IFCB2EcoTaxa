@@ -173,8 +173,10 @@ def import_request(source_path, update=False):
     """The body of /file_import: new objects only, or (update) new values for objects already in the project; update
     "Cla" also updates their annotation (category, status, annotator, date). EcoTaxa never replaces the images of
     existing objects, even in update mode."""
+    # skip_existing_objects stays True in update mode: otherwise EcoTaxa refuses every object whose image is already
+    # there ("already in EcoTaxa or being imported"); the update itself does not look at it (ecotaxa_back TSVFile).
     return {"source_path": source_path, "taxo_mappings": {}, "skip_loaded_files": not update,
-            "skip_existing_objects": not update, "update_mode": "Cla" if update == "Cla" else "Yes" if update else ""}
+            "skip_existing_objects": True, "update_mode": "Cla" if update == "Cla" else "Yes" if update else ""}
 
 
 def start_import(token, projid, source_path, update=False):
