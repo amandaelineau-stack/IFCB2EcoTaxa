@@ -13,7 +13,7 @@ from ui import project_id_input
 import make_ecotaxa
 import project
 
-st.header("5 · EcoTaxa TSV and images")
+st.header("5 · EcoTaxa tables and images (zips)")
 folder = common.current_project()
 
 
@@ -43,11 +43,11 @@ def start_ecotaxa(root, settings, n, names=None, include_bad=False):
     st.session_state["ecotaxa_started"] = True
 
 
-ui.protocol_link("step-5--ecotaxa-tsv-and-images")
+ui.protocol_link("step-5--ecotaxa-tables-and-images-zips")
 ecotaxa_status = common.extraction_status(folder, "ecotaxa")
 upload_status = common.extraction_status(folder, "ecotaxa_upload")
 # Two actions, two tabs (Amanda, 2026-12-16: the page was too long); the upload tab first while an upload runs
-tab_make, tab_upload = st.tabs(["1 · Make the zips", "2 · Upload to EcoTaxa"],
+tab_make, tab_upload = st.tabs(["1 · Package for EcoTaxa", "2 · Upload to EcoTaxa"],
                                default="2 · Upload to EcoTaxa" if upload_status and upload_status["running"] else None)
 
 with tab_make:
@@ -415,7 +415,7 @@ def upload_panel():
         corrupt = sorted({m.group() for e in status["errors"] if "corrupt zip" in e and (m := project.BIN_RE.search(e))})
         if corrupt:
             st.error(f"**{len(corrupt)} zip{'s are' if len(corrupt) > 1 else ' is'} corrupt** (cannot be read whole, so "
-                     "not sent to EcoTaxa): make them again in the tab *1 · Make the zips*, with *Bins: Chosen days or bins* = the bins below and "
+                     "not sent to EcoTaxa): make them again in the tab *1 · Package for EcoTaxa*, with *Bins: Chosen days or bins* = the bins below and "
                      "*Bins already done: Replace them*, then click **Upload to EcoTaxa** again (only the bins not yet "
                      "in EcoTaxa are sent).")
             st.code(" ".join(corrupt), language=None)
@@ -430,7 +430,7 @@ def upload_panel():
 
     zips = [f for f in os.listdir(folder / make_ecotaxa.ZIP_DIR) if f.endswith(".zip")] if (folder / make_ecotaxa.ZIP_DIR).is_dir() else []
     if not zips:
-        st.info("No zip yet: make them in the tab *1 · Make the zips* first.")
+        st.info("No zip yet: make them in the tab *1 · Package for EcoTaxa* first.")
         return
     token = ecotaxa_api.read_token()
     if not token:

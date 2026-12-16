@@ -30,7 +30,7 @@ flowchart LR
     SHEET --> S4["3 · Sampling metadata and QC<br/>same EcoTaxa columns<br/>for every cruise, checks,<br/>map and figures"]
     IFCB --> S4
     S4 --> META["metadata_for_ecotaxa_YYYYMMDD-HHMMSS.csv<br/>one row per bin"]
-    FEAT --> S5["5 · EcoTaxa TSV and images<br/>SeaSTAR"]
+    FEAT --> S5["5 · EcoTaxa tables and images (zips)<br/>SeaSTAR"]
     META --> S5
     IFCB --> S5
     S5 --> ZIP["One zip per bin<br/>images + blobs + table"]
@@ -43,7 +43,7 @@ flowchart LR
 | 2 · Raw data QC | From the `.adc` and `.hdr` only: ROIs and volume of each bin, failed bins, gaps, the instrument (ROIs and triggers of the `.hdr`, humidity), the position of the ROIs of a bin | ✅ | `make_figures.py`, `show_positions.py` |
 | 3 · Sampling metadata and QC | Turns the sample spreadsheet into `metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv`, with the shared EcoTaxa column names, lists the errors; map and environmental values against time and depth | ✅ | `make_metadata.py`, then `make_figures.py` |
 | 4 · Blobs and features extraction | Measures 30 morphological features of every image and saves its blob (WHOI MATLAB-compatible); images above their blobs | ✅ | `extract_features.py`, `show_blobs.py` |
-| 5 · EcoTaxa TSV and images | What is still to check, then one zip per bin with images, blobs, features, metadata and versions | ✅ | `make_ecotaxa.py` |
+| 5 · EcoTaxa tables and images (zips) | What is still to check, then one zip per bin with images, blobs, features, metadata and versions | ✅ | `make_ecotaxa.py` |
 | 6 · BODC export | Reference file per bin (UUID, SHA-256 of its raw files) and the iFDO spreadsheet for the British Oceanographic Data Centre | ✅ | `make_bodc.py` |
 
 ### What each step writes and which step reads it
@@ -61,7 +61,7 @@ flowchart LR
     RAW --> S4["4 · Blobs and features extraction"]
     QC -->|"bad bins left out"| S4
     S4 --> FEAT[("05_blobs_features/<br/>features, blobs, WHOI version")]
-    FEAT --> S5["5 · EcoTaxa TSV and images"]
+    FEAT --> S5["5 · EcoTaxa tables and images (zips)"]
     META -->|"sample_ and object_ columns"| S5
     QC -->|"sample_qc_ columns,<br/>bad bins left out"| S5
     RAW -->|"images"| S5
@@ -331,7 +331,7 @@ The figures of steps 2 and 3 are saved automatically in `02_raw_qc/figures/` and
   run can simply be started again.
 - Then look at **Images and their blobs**: the blob should cover the particle, not the background or a bubble.
 
-### Step 5 · EcoTaxa TSV and images
+### Step 5 · EcoTaxa tables and images (zips)
 
 - **ROIs without blob are not taken into account**: after SeaSTAR, the objects where WHOI found no blob
   (`object_numblobs` 0, every feature 0, often a faint particle or noise: about 1 % of the ROIs for PAP2025) are removed from the
