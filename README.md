@@ -37,7 +37,7 @@ Additional modules, through the EcoTaxa API (each person logs in with their own 
 | Module | What it does |
 |---|---|
 | EcoTaxa statistics | Classification progress of the IFCB projects, validated objects per taxon, and a summary table per bin (read only) |
-| Annotation propagation | Copies the validated and dubious annotations of EcoTaxa projects into others (for example from old projects into new ones of the same bins), matched by `object_id`, after a preview; the source projects are never changed |
+| Annotation propagation | Copies the validated and dubious annotations of EcoTaxa projects into others (for example from old projects into new ones of the same bins), matched by `object_id` (bin name + ROI number), after a preview; the source projects are never changed |
 | Annotation backup | A dated copy of the annotation tables of EcoTaxa projects in a folder of your choice, now, every week or every month |
 
 ## Install
