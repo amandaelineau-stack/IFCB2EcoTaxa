@@ -55,30 +55,31 @@ with tab_make:
     st.subheader("Bins to look at first")
     # The bad bins and the two QC reports are summed up in one line (Amanda: 11 + 2 + 16 read as more bins than 13)
     warnings = [w for w in project.warnings(str(folder), "ecotaxa")
-                if not w.startswith("Last ") and " bad bin(s) (flag 4 " not in w]
+                if not w.startswith("Last ") and " bad bin(s) (flag 4 " not in w
+                and "with missing or doubtful metadata" not in w]  # said once below, with its table
     flagged = common.flagged_bins(folder)
     bad = set(project.bad_bins(str(folder)))
     stats = common.known_stats(folder)
     gaps = sum(p["check"] == "Gap in the sampling" for p in project.check_bins(
         stats, metadata.bin_time, project.is_discrete(str(folder)))) if stats else 0
-    n_bad, n_meta = sum(b in bad for b in flagged), sum(b not in bad for b in flagged)
-    summary = [text for n, text in ((n_bad, f"**{n_bad}** bad bin(s) left out (flag 4, step 2)"),
-                                    (n_meta, f"**{n_meta}** bin(s) with metadata to check (step 3)"),
-                                    (gaps, f"{gaps} gap(s) in the sampling (information only)")) if n]
+    # The bad bins were already left out in step 4 (Amanda: not a point to look at here, only a reminder)
+    meta = {b: r for b, r in flagged.items() if b not in bad}
     for w in warnings:
         st.warning(w)
-    if n_bad or n_meta:
-        st.warning(" · ".join(summary))
-        with st.expander(f"The {len(flagged)} bin(s)"):
-            st.dataframe(pd.DataFrame([{"bin": b, "what to do": "left out, unless Include the bad bins is ticked"
-                                        if b in bad else "correct the spreadsheet, then Save in step 3",
-                                        "why": " | ".join(r)} for b, r in sorted(flagged.items())]),
+    if meta:
+        st.warning(f"**{len(meta)}** bin(s) with metadata to check (step 3): correct the spreadsheet, then Save in step 3. "
+                   "They get their table anyway, with `sample_metadata_flag` 3 or 9.")
+        with st.expander(f"The {len(meta)} bin(s)"):
+            st.dataframe(pd.DataFrame([{"bin": b, "why": " | ".join(r)} for b, r in sorted(meta.items())]),
                          width="stretch", hide_index=True)
     elif not warnings:
-        st.success("Nothing left to check." + (f" {summary[0]}." if summary else ""))
+        st.success("Nothing left to check.")
+    reminder = [text for n, text in ((len(bad), f"{len(bad)} bad bin(s) of step 2 left out, as in step 4 (box *Include "
+                                                "the bad bins* below)"),
+                                     (gaps, f"{gaps} gap(s) in the sampling")) if n]
     reports = [r[0] for r in (project.last_report(str(folder), n) for n in ("bins_qc_report", "sampling_metadata_qc_report")) if r]
-    if reports:
-        st.caption("Reports: " + " · ".join(f"`{r}`" for r in reports))
+    if reminder or reports:
+        st.caption(" · ".join(reminder) + (". " if reminder else "") + ("Reports: " + " · ".join(f"`{r}`" for r in reports) if reports else ""))
 
     st.subheader("Package tables and images",
                  help=f"One zip per bin, in `{make_ecotaxa.ZIP_DIR}/`, made by SeaSTAR with the images, the features of "
