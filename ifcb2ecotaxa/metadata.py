@@ -467,8 +467,7 @@ def check_track(out, problem):
         nm = distance_nm(la1, lo1, la2, lo2)
         hours = max((t2 - t1).total_seconds() / 3600, 1 / 60)
         if nm > 1 and nm / hours > MAX_SHIP_KNOTS:
-            problem("Position jump", b2, f"{nm:.0f} nautical miles from {b1} in {hours:.1f} h ({nm / hours:.0f} knots): "
-                    "a typo in lat/lon, or Niskin samples without their Niskin date and time")
+            problem("Position jump", b2, f"{nm:.0f} nautical miles from {b1} in {hours:.1f} h ({nm / hours:.0f} knots)")
 
 
 def distance_nm(lat1, lon1, lat2, lon2):

@@ -362,6 +362,9 @@ if ok:
             st.dataframe(pd.DataFrame(problems), width="stretch", hide_index=True,
                          column_config={"check": st.column_config.TextColumn("Check", width="medium"),
                                         "detail": st.column_config.TextColumn("Detail", width="large")})
+            if "Position jump" in summary:
+                st.caption("Position jump: faster than a ship (> 20 knots) since the bin before. Often a typo in lat/lon, "
+                           "a position copied from the next row, or Niskin samples without their Niskin date and time.")
         else:
             st.success("No problem found in the spreadsheet.")
 
