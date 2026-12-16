@@ -51,7 +51,7 @@ tab_make, tab_upload = st.tabs(["1 · Package for EcoTaxa", "2 · Upload to EcoT
                                default="2 · Upload to EcoTaxa" if upload_status and upload_status["running"] else None)
 
 with tab_make:
-    st.subheader("Before the tables")
+    st.subheader("Bins to look at first")
     warnings = project.warnings(str(folder), "ecotaxa")
     flagged = common.flagged_bins(folder)
     if not warnings and not flagged:

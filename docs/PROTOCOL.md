@@ -156,7 +156,7 @@ flowchart TD
     E --> F{"Points to check?<br/>a point far from the others?"}
     F -->|yes| F1["Correct the spreadsheet<br/>(typos in bin names, values…)"] --> E
     F -->|no| D["4 · Run the feature extraction<br/>(background, ~2 min per bin per core),<br/>look at the images and their blobs"]
-    D --> I["5 · Before the tables: nothing left?<br/>Project information of step 1,<br/>blobs box → Package images and data for EcoTaxa upload"]
+    D --> I["5 · Bins to look at first: nothing left?<br/>Project information of step 1,<br/>blobs box → Package images and data for EcoTaxa upload"]
     I --> K([Import the zips into EcoTaxa])
     I --> L["6 · BODC export: header of the project,<br/>reference files and iFDO spreadsheet"]
 ```
@@ -337,7 +337,7 @@ The figures of steps 2 and 3 are saved automatically in `02_raw_qc/figures/` and
   (`object_numblobs` 0, every feature 0, often a faint particle or noise: about 1 % of the ROIs for PAP2025) are removed from the
   table and the zip; their number per bin goes to `sample_rois_without_blob` (just after `sample_roi_count`, which
   still counts them) and to the log ("N ROIs without blob left out").
-- **Before the tables** lists the warnings (bins left out, no metadata, runs that failed) and every bin still
+- **Bins to look at first** lists the warnings (bins left out, no metadata, runs that failed) and every bin still
   flagged in steps 2 and 3, with its reasons. Correct what can be corrected first.
 - The **project information** of step 1 (operator, checker, processor, project, ship, cruise) is shown, with a link to
   change it; the button stays disabled while the operator is missing.
