@@ -6,9 +6,11 @@ import streamlit as st
 
 import common
 import project
+import ui
 from ui import DEFAULT_PARENT, folder_input
 
 st.title("Current status")
+ui.protocol_link("4-protocol-with-the-app")
 st.caption("For each project chosen: the bins, the raw data QC, the metadata, the features and the EcoTaxa tables, "
            "with their dates, and what was done out of order (e.g. EcoTaxa tables made before the last metadata). "
            "Reads the folder listings only; nothing is written.")

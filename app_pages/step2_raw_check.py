@@ -6,11 +6,13 @@ import pandas as pd
 import streamlit as st
 
 import common
+import ui
 import metadata
 import project
 import qc
 
 st.header("2 · Raw data QC")
+ui.protocol_link("step-2--raw-data-qc")
 folder = common.current_project()
 st.caption("Before extracting the features, look for the bins that failed: they can be moved out of `01_raw/` (e.g. to "
            "`Failed_acquisitions_rawdata`) so that no time is spent on them. Everything here comes from the `.adc` and "

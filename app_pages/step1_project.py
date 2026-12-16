@@ -7,6 +7,7 @@ import streamlit as st
 import common
 import metadata
 import project
+import ui
 from ui import DEFAULT_PARENT, folder_input
 
 OPEN, CREATE = "Open an existing project", "Create a new project"
@@ -52,6 +53,7 @@ for k, v in (("mode", OPEN), ("project", ""), ("parent", DEFAULT_PARENT), ("seri
     st.session_state.setdefault(k, v)
 
 st.header("1 · Choose the IFCB project")
+ui.protocol_link("step-1--project")
 st.radio("Project", (OPEN, CREATE), key="mode", horizontal=True, label_visibility="collapsed")
 
 if st.session_state["mode"] == CREATE:
@@ -155,9 +157,11 @@ if len(days):
     if len(todo):
         st.info(f"{len(todo)} day{'s' if len(todo) > 1 else ''} with incomplete bins, or good bins without a "
                 "feature file or EcoTaxa zip (highlighted). Bad bins (flag 4) have none on purpose.")
-    st.dataframe(days.style.apply(lambda r: ["background-color: rgba(230,160,40,.18)" if r.name in todo.index else ""] * len(r),
-                                  axis=1), width="stretch")
+    # folded when every day is complete: open by itself when a day needs a look (Amanda, 2026-12-16: shorter page)
+    with st.expander("Table of the days" + (f" ({len(todo)} to look at)" if len(todo) else ": every day complete"),
+                     expanded=bool(len(todo))):
+        st.dataframe(days.style.apply(lambda r: ["background-color: rgba(230,160,40,.18)" if r.name in todo.index else ""] * len(r),
+                                      axis=1), width="stretch")
 else:
     st.info("No IFCB bin found in 01_raw/ yet. Copy the day folders (DYYYYMMDD) of the IFCB into 01_raw/.")
 
-st.markdown("**Metadata files:** " + (", ".join(f"`{m}`" for m in s["metadata"]) or "none yet"))

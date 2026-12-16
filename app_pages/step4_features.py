@@ -7,9 +7,11 @@ import sys
 import streamlit as st
 
 import common
+import ui
 import project
 
 st.header("4 · Blobs and features extraction")
+ui.protocol_link("step-4--blobs-and-features-extraction")
 folder = common.current_project()
 st.caption("An image where WHOI finds no blob (`object_numblobs` 0) gets features of 0: it is not taken into account "
            "after this step, left out of the EcoTaxa tables of step 5 (counted in `sample_rois_without_blob`).")
@@ -61,7 +63,7 @@ def features_panel():
         common.preparing(status)
         if status["errors"]:
             st.warning(f"{len(status['errors'])} bin(s) failed so far, see the list when it ends.")
-        st.caption("You can close this tab: the extraction goes on as long as this computer stays on and awake.")
+        st.caption("You can close this tab: the run goes on while this computer is on.")
         st.button("Stop the extraction", on_click=common.stop_extraction, args=(status["pid"],))
         return
     if st.session_state.pop("extraction_started", False):

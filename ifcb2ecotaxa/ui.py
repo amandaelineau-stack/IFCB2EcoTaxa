@@ -6,6 +6,14 @@ import streamlit as st
 
 import ecotaxa_api as api
 
+PROTOCOL_URL = "https://github.com/amandaelineau-stack/IFCB2EcoTaxa/blob/main/docs/PROTOCOL.md"
+
+
+def protocol_link(anchor):
+    """One line under the title of a page: the explanations are in the protocol, not on the page (Amanda, 2026-12-16)."""
+    st.caption(f"[📖 Protocol of this page]({PROTOCOL_URL}#{anchor})")
+
+
 DEFAULT_PARENT = "Y:\\" if Path("Y:/").is_dir() else str(Path.home())
 
 

@@ -7,10 +7,12 @@ import pandas as pd
 import streamlit as st
 
 import common
+import ui
 import make_bodc
 import project
 
 st.header("6 · BODC export")
+ui.protocol_link("step-6--bodc-export")
 folder = common.current_project()
 root = str(folder)
 st.caption(f"For the British Oceanographic Data Centre, in `{make_bodc.BODC_DIR}/`: the iFDO spreadsheet (FAIR digital "
@@ -69,7 +71,7 @@ def bodc_panel():
                     text=f"Reading the raw files: {done} / {total} bins · {project.time_left(done, total, elapsed)} · "
                          f"started {status['started'].replace('T', ' ')}")
         common.preparing(status)
-        st.caption("You can close this tab: it goes on as long as this computer stays on and awake.")
+        st.caption("You can close this tab: the run goes on while this computer is on.")
         st.button("Stop", key="stop_bodc", on_click=common.stop_extraction, args=(status["pid"],))
         return
     if st.session_state.pop("bodc_started", False):

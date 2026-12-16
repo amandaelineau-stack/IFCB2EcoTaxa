@@ -7,6 +7,7 @@ EcoTaxa table as `process_ifcb_ecotaxa_pipeline_release`.
 
 - Repository organised in folders: `scripts/` (command line, now `python scripts/<script>.py`), `ifcb2ecotaxa/`
   (shared code), `app_pages/` (pages of the app), `data/`, `tests/`; README split into `docs/`.
+- Lighter pages: explanations in the ? icons and a link to the protocol under each title; step 5 in two tabs (make the zips, upload).
 - Python package (`pip install -e .`) with the `ifcb2ecotaxa` command; tests run on GitHub at each push.
 - Six steps: 6 · BODC export is a step; Current status and the EcoTaxa API pages are additional modules.
 - Step 1: project information (operator, metadata checked by, data processed by, research project, ship, cruise)
