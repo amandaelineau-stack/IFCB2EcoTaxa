@@ -16,11 +16,6 @@ Amanda Elineau ([ORCID 0000-0001-6724-9095](https://orcid.org/0000-0001-6724-909
 ([0000-0001-7473-4873](https://orcid.org/0000-0001-7473-4873)), National Oceanography Centre, Southampton, United
 Kingdom. Contact: Sophie Clayton.
 
-Contributions (CRediT): AE: conceptualization, software, validation, visualization, writing – original draft.
-HB: software (SeaSTAR), writing – review and editing. EH: methodology (quality control, table structure), data
-curation (AR7E), writing – review and editing. SC: conceptualization, resources, supervision, funding acquisition,
-writing – review and editing.
-
 ## The six steps
 
 | Step | What it does |
