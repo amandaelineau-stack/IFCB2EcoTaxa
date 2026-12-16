@@ -25,7 +25,7 @@ Contact: Sophie Clayton.
 | 2 · Raw data QC | Volume analysed, particle concentration, run QC flags (SeaDataNet L20), from the `.adc` and `.hdr` files only |
 | 3 · Sampling metadata and QC | Matches your sample spreadsheet to a shared list of EcoTaxa columns; checks, maps and figures |
 | 4 · Blobs and features extraction | WHOI ifcb-features v1.3.1, in the background on several cores |
-| 5 · EcoTaxa TSV and images | One zip per bin made by SeaSTAR, then uploaded to EcoTaxa (split into projects of at most 1,000,000 images) |
+| 5 · EcoTaxa TSV and images | One zip per bin made by SeaSTAR, then uploaded to EcoTaxa (split into projects of at most 1,000,000 images). **The upload requires an EcoTaxa account** |
 | 6 · BODC export | iFDO spreadsheet and one reference file per bin for the British Oceanographic Data Centre |
 
 Additional modules, through the EcoTaxa API. **They require an EcoTaxa account** ([ecotaxa.obs-vlfr.fr](https://ecotaxa.obs-vlfr.fr)): each person logs in with their own.
