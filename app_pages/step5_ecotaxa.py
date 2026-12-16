@@ -74,12 +74,15 @@ with tab_make:
                          width="stretch", hide_index=True)
     elif not warnings:
         st.success("Nothing left to check.")
-    reminder = [text for n, text in ((len(bad), f"{len(bad)} bad bin(s) of step 2 left out, as in step 4 (box *Include "
-                                                "the bad bins* below)"),
-                                     (gaps, f"{gaps} gap(s) in the sampling")) if n]
+    # One line each: on one line the interruptions read as more bad bins (Amanda)
+    if bad:
+        st.caption(f"{len(bad)} bad bin(s) of step 2 left out, as in step 4 (box *Include the bad bins* below).")
+    if gaps:
+        st.caption(f"{gaps} interruption(s) of the sampling (more than 1 h without a bin): the IFCB was not sampling, not a problem of a bin; "
+                   "the time is in `sample_qc_gap_before_h` of the bin after.")
     reports = [r[0] for r in (project.last_report(str(folder), n) for n in ("bins_qc_report", "sampling_metadata_qc_report")) if r]
-    if reminder or reports:
-        st.caption(" · ".join(reminder) + (". " if reminder else "") + ("Reports: " + " · ".join(f"`{r}`" for r in reports) if reports else ""))
+    if reports:
+        st.caption("Reports: " + " · ".join(f"`{r}`" for r in reports))
 
     st.subheader("Package tables and images",
                  help=f"One zip per bin, in `{make_ecotaxa.ZIP_DIR}/`, made by SeaSTAR with the images, the features of "
