@@ -13,6 +13,7 @@ import ecotaxa_api as api
 import ui
 
 st.header("Annotation backup")
+ui.protocol_link("annotation-backup-additional-module")
 st.caption("Saves the annotation table of EcoTaxa projects (one project, or the parts of a split project) in a folder "
            "of your choice: for every validated or dubious object, its object_id (bin name + ROI number, e.g. "
            "D20250529T092035_IFCB225_00182: the original id of the import tables), category, status, annotator, date and taxonomic hierarchy. One dated file per project and per "
@@ -26,7 +27,7 @@ st.info("**When the backup runs.** A weekly or monthly backup is a Windows sched
 
 token = api.read_token()
 if not token:
-    st.info("Log in to EcoTaxa first, on the EcoTaxa statistics page (each person uses their own account).")
+    st.info("Log in to EcoTaxa first (EcoTaxa statistics page).")
     st.page_link("app_pages/ecotaxa_api.py", label="Go to EcoTaxa statistics to log in", icon="🌐")
     st.stop()
 

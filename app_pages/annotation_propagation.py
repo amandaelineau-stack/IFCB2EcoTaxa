@@ -16,6 +16,7 @@ import propagate_annotations as prop
 import ui
 
 st.header("Annotation propagation")
+ui.protocol_link("annotation-propagation-additional-module")
 st.caption("Copies the annotations (validated and dubious) of EcoTaxa projects into other EcoTaxa projects, object "
            "by object, matched by object_id (bin name + ROI number, which never changes): for example from the old EcoTaxa projects of a cruise into the projects "
            "of its new zips. Several projects on each side (a project split in parts): each object goes to the target "
@@ -24,7 +25,7 @@ st.caption("Copies the annotations (validated and dubious) of EcoTaxa projects i
 
 token = api.read_token()
 if not token:
-    st.info("Log in to EcoTaxa first, on the EcoTaxa statistics page (each person uses their own account).")
+    st.info("Log in to EcoTaxa first (EcoTaxa statistics page).")
     st.page_link("app_pages/ecotaxa_api.py", label="Go to EcoTaxa statistics to log in", icon="🌐")
     st.stop()
 

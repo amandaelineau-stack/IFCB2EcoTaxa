@@ -8,6 +8,7 @@ import pandas as pd
 import streamlit as st
 
 import common
+import ui
 from ui import project_id_input
 import make_ecotaxa
 import project
@@ -42,35 +43,39 @@ def start_ecotaxa(root, settings, n, names=None, include_bad=False):
     st.session_state["ecotaxa_started"] = True
 
 
-st.caption(f"One zip per bin, in `{make_ecotaxa.ZIP_DIR}/`, made by SeaSTAR with the images, the features of step 4, "
-           "the metadata of step 3 and the feature extractor version. Each feature file is checked first (one row "
-           "per image). Bins that already have their zip are skipped, unless chosen below.")
-st.info("**ROIs without blob are not taken into account.** When WHOI finds no blob in an image (`object_numblobs` 0, "
-        "every feature 0: often a faint particle or noise, about 1 % of the ROIs for PAP2025), the image is left out of the EcoTaxa "
-        "table and zip. Their number per bin is in the column `sample_rois_without_blob` and in the log of each run; "
-        "`sample_roi_count` (roiCount of the .hdr) still counts them.", icon="ℹ️")
-
-st.subheader("Before the tables")
-warnings = project.warnings(str(folder), "ecotaxa")
-flagged = common.flagged_bins(folder)
-if not warnings and not flagged:
-    st.success("Nothing left to check: no warning and no bin with a point to check.")
-for w in warnings:
-    st.warning(w)
-if flagged:
-    with st.expander(f"{len(flagged)} bin(s) with a point to check in steps 2 and 3: correct them first if you can"):
-        st.dataframe(pd.DataFrame([{"bin": b, "to check": " | ".join(r)} for b, r in sorted(flagged.items())]),
-                     width="stretch", hide_index=True)
-
-st.subheader("Package images and data for EcoTaxa upload")
-try:
-    from importlib.metadata import version as package_version
-    st.markdown(f"SeaSTAR: **seastartool {package_version('seastartool')}**")
-except Exception:
-    st.error("SeaSTAR is not installed. Close the app, then start it again with start_ifcb_app.bat: it installs it.")
-    st.stop()
-
+ui.protocol_link("step-5--ecotaxa-tsv-and-images")
 ecotaxa_status = common.extraction_status(folder, "ecotaxa")
+upload_status = common.extraction_status(folder, "ecotaxa_upload")
+# Two actions, two tabs (Amanda, 2026-12-16: the page was too long); the upload tab first while an upload runs
+tab_make, tab_upload = st.tabs(["1 · Make the zips", "2 · Upload to EcoTaxa"],
+                               default="2 · Upload to EcoTaxa" if upload_status and upload_status["running"] else None)
+
+with tab_make:
+    st.subheader("Before the tables")
+    warnings = project.warnings(str(folder), "ecotaxa")
+    flagged = common.flagged_bins(folder)
+    if not warnings and not flagged:
+        st.success("Nothing left to check: no warning and no bin with a point to check.")
+    for w in warnings:
+        st.warning(w)
+    if flagged:
+        with st.expander(f"{len(flagged)} bin(s) with a point to check in steps 2 and 3: correct them first if you can"):
+            st.dataframe(pd.DataFrame([{"bin": b, "to check": " | ".join(r)} for b, r in sorted(flagged.items())]),
+                         width="stretch", hide_index=True)
+
+    st.subheader("Package images and data for EcoTaxa upload",
+                 help=f"One zip per bin, in `{make_ecotaxa.ZIP_DIR}/`, made by SeaSTAR with the images, the features of "
+                      "step 4, the metadata of step 3 and the feature extractor version. Each feature file is checked first "
+                      "(one row per image). **ROIs without blob are not taken into account**: when WHOI finds no blob in an "
+                      "image (`object_numblobs` 0, every feature 0: often a faint particle or noise, about 1 % of the ROIs "
+                      "for PAP2025), the image is left out of the table and zip; their number per bin is in "
+                      "`sample_rois_without_blob` and in the log of each run.")
+    try:
+        from importlib.metadata import version as package_version
+        st.caption(f"SeaSTAR: seastartool {package_version('seastartool')}")
+    except Exception:
+        st.error("SeaSTAR is not installed. Close the app, then start it again with start_ifcb_app.bat: it installs it.")
+        st.stop()
 
 
 @st.fragment(run_every=5 if ecotaxa_status and ecotaxa_status["running"] else None)
@@ -94,7 +99,7 @@ def ecotaxa_panel():
         common.preparing(status)
         if status["errors"]:
             st.warning(f"{len(status['errors'])} bin(s) failed so far, see the list when it ends.")
-        st.caption("You can close this tab: it goes on as long as this computer stays on and awake.")
+        st.caption("You can close this tab: the run goes on while this computer is on.")
         st.button("Stop", key="stop_ecotaxa", on_click=common.stop_extraction, args=(status["pid"],))
         return
     if st.session_state.pop("ecotaxa_started", False):
@@ -169,7 +174,7 @@ def ecotaxa_panel():
                     n, names, include_bad))
 
 
-with st.container(key="job_panel_ecotaxa"):  # app.py: not greyed out at each 5-s refresh
+with tab_make, st.container(key="job_panel_ecotaxa"):  # app.py: not greyed out at each 5-s refresh
     ecotaxa_panel()
 
 
@@ -373,11 +378,12 @@ def parts_table(root, token, parts):
                                     "fields were copied; 'not recorded' for projects created before 15 December 2026")})
 
 
-st.subheader("Upload to EcoTaxa")
-st.caption("Imports the zips into an EcoTaxa project, one bin after the other, with your EcoTaxa account (it must be "
-           "allowed to annotate or manage that project). Bins already in the EcoTaxa project, or in another part of it "
-           "(a project split in parts, \"… 1/4\", \"… 2/4\", is checked as a whole), are left out.")
-upload_status = common.extraction_status(folder, "ecotaxa_upload")
+with tab_upload:
+    st.subheader("Upload to EcoTaxa",
+                 help="Imports the zips into an EcoTaxa project, one bin after the other, with your EcoTaxa account (it "
+                      "must be allowed to annotate or manage that project). Bins already in the EcoTaxa project, or in "
+                      "another part of it (a project split in parts, \"… 1/4\", \"… 2/4\", is checked as a whole), are "
+                      "left out.")
 
 
 @st.fragment(run_every=5 if upload_status and upload_status["running"] else None)
@@ -395,7 +401,7 @@ def upload_panel():
                          f"{project.time_left(done, total, elapsed) if done else 'starting (listing the samples already in EcoTaxa)'}")
         if status["errors"]:
             st.warning(f"{len(status['errors'])} bin(s) failed so far, see the list when it ends.")
-        st.caption("You can close this tab: it goes on as long as this computer stays on and awake.")
+        st.caption("You can close this tab: the run goes on while this computer is on.")
         st.button("Stop", key="stop_upload", on_click=common.stop_extraction, args=(status["pid"],))
         import upload_ecotaxa
         parts, token = upload_ecotaxa.read_parts(folder), ecotaxa_api.read_token()
@@ -409,7 +415,7 @@ def upload_panel():
         corrupt = sorted({m.group() for e in status["errors"] if "corrupt zip" in e and (m := project.BIN_RE.search(e))})
         if corrupt:
             st.error(f"**{len(corrupt)} zip{'s are' if len(corrupt) > 1 else ' is'} corrupt** (cannot be read whole, so "
-                     "not sent to EcoTaxa): make them again above, with *Bins: Chosen days or bins* = the bins below and "
+                     "not sent to EcoTaxa): make them again in the tab *1 · Make the zips*, with *Bins: Chosen days or bins* = the bins below and "
                      "*Bins already done: Replace them*, then click **Upload to EcoTaxa** again (only the bins not yet "
                      "in EcoTaxa are sent).")
             st.code(" ".join(corrupt), language=None)
@@ -424,11 +430,11 @@ def upload_panel():
 
     zips = [f for f in os.listdir(folder / make_ecotaxa.ZIP_DIR) if f.endswith(".zip")] if (folder / make_ecotaxa.ZIP_DIR).is_dir() else []
     if not zips:
-        st.info("No zip yet: package the images and data above first.")
+        st.info("No zip yet: make them in the tab *1 · Make the zips* first.")
         return
     token = ecotaxa_api.read_token()
     if not token:
-        st.info("Log in to EcoTaxa first, on the EcoTaxa statistics page (each person uses their own account).")
+        st.info("Log in to EcoTaxa first (EcoTaxa statistics page).")
         st.page_link("app_pages/ecotaxa_api.py", label="Go to EcoTaxa statistics to log in", icon="🌐")
         return
     import upload_ecotaxa
@@ -502,6 +508,6 @@ def upload_panel():
         st.rerun()  # the whole page, so the panel refreshes itself every 5 s
 
 
-with st.container(key="job_panel_upload"):
+with tab_upload, st.container(key="job_panel_upload"):
     upload_panel()
 st.page_link(common.STEP_PAGES[6], label="Next: 6 · BODC export", icon="➡️")

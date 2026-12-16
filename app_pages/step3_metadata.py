@@ -44,11 +44,7 @@ def sheet_names(path, mtime):
     return pd.ExcelFile(path).sheet_names
 
 
-st.caption("Four blocks, in order: **A** your spreadsheet (the latest version, the one to correct), **B** which of its columns "
-           "fills each EcoTaxa column (the EcoTaxa names come from one list shared by all the projects, so every cruise "
-           "gets the same columns), **C** the checks, **D** the preview of the metadata of the final EcoTaxa table: look at it, then "
-           "save. `sample_date` / `sample_time` (and `object_date` / `object_time`, written by SeaSTAR) are the time the "
-           "IFCB analysed the sample, from the bin name.")
+ui.protocol_link("step-3--sampling-metadata-and-qc")
 
 TYPES = {"f": "number [f]", "t": "text [t]"}
 YELLOW = "background-color: #fff3b0"
@@ -153,11 +149,11 @@ def table_metadata(root):
 def compare_tables(out_columns):
     """Block D: the metadata columns of the preview against one EcoTaxa table of this project and of other projects."""
     with st.expander("🔎 Compare with other EcoTaxa tables: same column names and types?"):
-        st.caption("The metadata columns of this preview (names and [f]/[t]) against ONE EcoTaxa table of each project: "
-                   "this one (tables already made in step 5) and the projects of the folder below (or that project "
-                   "itself). Only the first two rows of a table are read. A column missing or of another type makes the "
-                   "projects harder to compare or merge in EcoTaxa: use the same spreadsheet column names in block B, or "
-                   "rename the column in the shared list.")
+        st.caption("Names and [f]/[t] of the metadata columns of this preview against one EcoTaxa table of each project.",
+                   help="This project (tables already made in step 5) and the projects of the folder below (or that "
+                        "project itself). Only the first two rows of a table are read. A column missing or of another type "
+                        "makes the projects harder to compare or merge in EcoTaxa: use the same spreadsheet column names "
+                        "in block B, or rename the column in the shared list.")
         st.session_state.setdefault("compare_dir", str(folder.parent))
         other_dir = ui.folder_input("Other projects: a folder of projects, or one project", "compare_dir",
                                     "Each sub-folder named ifcb_… is read as a project (e.g. Y:\\); a folder named "
@@ -244,9 +240,10 @@ if ok:
 
     # ======================================== B · spreadsheet columns -> EcoTaxa columns (settings)
     with st.container(border=True):
-        st.subheader("B · Match the columns: spreadsheet → EcoTaxa")
-        st.caption("Settings, not data: which EcoTaxa columns each column of your spreadsheet fills. One tab at a time, "
-                   "each with its button; nothing is written before **Save** in block E.")
+        st.subheader("B · Match the columns: spreadsheet → EcoTaxa",
+                     help="Settings, not data: which EcoTaxa columns each column of your spreadsheet fills. The EcoTaxa "
+                          "names come from one list shared by all the projects, so every cruise gets the same columns. One "
+                          "tab at a time, each with its button; nothing is written before **Save** in block E.")
         competing = metadata.competing_columns(new, rows, fields, sources)
         if competing:
             by = {g["field"]: g["ecotaxa_columns"] for g in fields}
@@ -259,12 +256,12 @@ if ok:
                                                   f"∅ Not in the spreadsheet ({len(missing)})"])
 
         with tab_new:  # columns of the spreadsheet not used yet: map them, then validate
-            st.markdown("**Columns of your spreadsheet not used yet**")
+            st.markdown("**Columns of your spreadsheet not used yet**: tick **Use**, then **Use the ticked columns**",
+                        help="Not in the EcoTaxa tables for now. For each column the closest field of the list is proposed "
+                             "first (e.g. `sal_corrected` → `sample_salinity_pss`, in place of the column it uses now); "
+                             "otherwise a new EcoTaxa column (`sample_…`): correct its name, type and unit if needed. "
+                             "Unticked columns stay out of the EcoTaxa tables.")
             if new:
-                st.caption("Not in the EcoTaxa tables for now. For each column the closest field of the list is proposed "
-                           "first (e.g. `sal_corrected` → `sample_salinity_pss`, in place of the column it uses now); "
-                           "otherwise a new EcoTaxa column (`sample_…`): correct its name, type and unit if needed. Tick "
-                           "**Use**, then **Use the ticked columns**. Unticked columns stay out of the EcoTaxa tables.")
                 proposals = [metadata.propose_field(c, rows, fields) for c in new]
                 unused = pd.DataFrame([{
                     "Spreadsheet column": c,
@@ -306,9 +303,9 @@ if ok:
                 st.caption("Every column of the spreadsheet is used (or holds the bin names).")
 
         with tab_used:  # columns used: check them, then validate
-            st.markdown("**Columns of your spreadsheet used**: check them")
-            st.caption("Each column fills these EcoTaxa columns. Choose another column if it is not the right one, untick "
-                       "**Use** to leave it out (it goes back to *To add*), then **Apply the changes**.")
+            st.markdown("**Columns of your spreadsheet used**: check them",
+                        help="Each column fills these EcoTaxa columns. Choose another column if it is not the right one, "
+                             "untick **Use** to leave it out (it goes back to *To add*), then **Apply the changes**.")
             used_table = pd.DataFrame([{
                 "Spreadsheet column": sources[f["field"]], "EcoTaxa columns": shown(f["ecotaxa_columns"]),
                 "Type": TYPES[f["type"]], "Unit": f["unit"], "If empty": defaults[f["field"]], "Use": True} for f in used],
@@ -325,10 +322,11 @@ if ok:
                     st.rerun()
 
         with tab_missing:  # fields of the list without a column in this spreadsheet: for information
-            st.markdown("**EcoTaxa columns of the shared list that your spreadsheet does not have**: for information")
-            st.caption("A column with a value **If empty** goes into the EcoTaxa tables with that value for every bin (e.g. "
-                       "5 m for the depth of the underway intake): ✅ in *In the EcoTaxa tables*. Without a value it is left out "
-                       "of the tables. To add or remove EcoTaxa columns: **Shared list of EcoTaxa columns**, at the bottom.")
+            st.markdown("**EcoTaxa columns of the shared list that your spreadsheet does not have**: for information",
+                        help="A column with a value **If empty** goes into the EcoTaxa tables with that value for every bin "
+                             "(e.g. 5 m for the depth of the underway intake): ✅ in *In the EcoTaxa tables*. Without a value "
+                             "it is left out of the tables. To add or remove EcoTaxa columns: **Shared list of EcoTaxa "
+                             "columns**, at the bottom.")
             missing_table = pd.DataFrame([{
                 "In the EcoTaxa tables": "✅" if defaults[f["field"]] or (mode == "continuous" and f.get("sampling")) else "—",
                 "EcoTaxa columns": shown(f["ecotaxa_columns"]), "Type": TYPES[f["type"]], "Unit": f["unit"],
@@ -370,10 +368,8 @@ if ok:
     # ======================================== D · preview of what will be written, then save
     with st.container(border=True):
         st.subheader("D · Preview of the metadata of the final EcoTaxa table")
-        st.info(f"**Look at it before saving**: this is what goes into the EcoTaxa tables of step 5, "
-                    f"**{len(out)} bins × {len(out_columns) - 1} columns**"
-                    + (f" (the first {PREVIEW} rows shown)" if len(out) > PREVIEW else "")
-                    + ". Check the column names, the units and a few values against your spreadsheet.")
+        st.info(f"**Look at it before saving**: {len(out)} bins × {len(out_columns) - 1} columns"
+                + (f" (first {PREVIEW} rows shown)" if len(out) > PREVIEW else "") + ".")
         preview = pd.DataFrame(out[:PREVIEW], columns=list(out_columns)).fillna("").astype(str)
         def cell_colours(r):
             na = metadata.not_applicable_columns(r.to_dict(), mode)
@@ -383,9 +379,8 @@ if ok:
         styled = preview.style.apply(cell_colours, axis=1)
         st.dataframe(styled, width="stretch", hide_index=True, height=min(420, 38 + 35 * len(preview)),
                      column_config={c: st.column_config.Column(f"{c} [{t}]") for c, t in out_columns.items() if c != "bin"})
-        st.caption("[f] number, [t] text. Pink: empty · grey: 'not applicable' (not asked in this "
-                   "sampling mode, or volumes of a sample not concentrated; number columns stay empty) · "
-                   "orange bin: metadata missing or out of range (`sample_metadata_flag` 9 or 3).")
+        st.caption("[f] number, [t] text · pink: empty · grey: not applicable · orange bin: metadata missing or out of "
+                   "range (`sample_metadata_flag` 9 or 3)")
         compare_tables(out_columns)
 
     # ======================================== E · save: nothing is used by step 5 before it
@@ -436,9 +431,6 @@ if ok:
 
 # ---------------------------------------------------------------- figures of the metadata
 st.subheader("Sampling metadata: maps and figures")
-st.caption("These values become the `sample_…` and `object_lat` / `object_lon` (also `sample_lat` / `sample_lon`) / `object_depth_…` columns of the EcoTaxa "
-           "tables (step 5); the checks of this step are summed up in `sample_metadata_flag` and "
-           "`sample_metadata_missing`.")
 stats = common.known_stats(folder)
 if not meta_rows:
     st.info("The map and the figures appear once a spreadsheet is chosen above.")
@@ -475,10 +467,11 @@ with tabs[0]:
     placed = df.dropna(subset=["object_lon", "object_lat"]) if {"object_lon", "object_lat"} <= set(df.columns) else df.iloc[0:0]
     if len(placed):
         globe_col.altair_chart(draw_globe(placed["object_lon"], placed["object_lat"]), width="content")
-    text_col.caption("The globe shows where the cruise is (red frame). On the maps, each point is a bin at its position, "
-                     "coloured by its value (violet low, yellow high). Dark grey: the coast (Natural Earth 1:50m); blue: "
-                     "the isobaths 200, 1000, 2000 and 4000 m, with their depth (NOAA ETOPO1; not drawn offline). "
-                     "Shift + mouse wheel to zoom, drag to move, double-click to reset; hover a point for its values.")
+    text_col.caption("Each point is a bin, coloured by its value (violet low, yellow high).",
+                     help="The globe shows where the cruise is (red frame). Dark grey: the coast (Natural Earth 1:50m); "
+                          "blue: the isobaths 200, 1000, 2000 and 4000 m, with their depth (NOAA ETOPO1; not drawn "
+                          "offline). Shift + mouse wheel to zoom, drag to move, double-click to reset; hover a point for "
+                          "its values.")
     # One map per row: at their fixed size (true proportions) two side by side overflowed a laptop screen
     for c, title in TOP_MAPS:
         st.markdown(f"**{title}**")
