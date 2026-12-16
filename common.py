@@ -313,8 +313,11 @@ def _progress(folder):
         n = len({p["bin"] for p in saved_metadata_problems(folder) if p["bin"]})
         out[3] = ("check", f"{plural_bins(n)} with a point to check") if n else ("done", "metadata saved, no point to check")
     eco = extraction_status(folder, "ecotaxa")
+    upload = extraction_status(folder, "ecotaxa_upload")
     if eco and eco.get("running"):
         out[5] = ("running", f"running: {eco['done']} / {plural_bins(eco['total'])}")
+    elif upload and upload.get("running"):  # the upload to EcoTaxa is part of step 5 too (Amanda)
+        out[5] = ("running", f"uploading to EcoTaxa: {upload['done']} / {plural_bins(upload['total'])}")
     elif n_zip < n_bins - len(bad):  # done when every bin but the bad ones has its zip
         # shortcut: counts, not which bins have a zip; a bad bin made into a zip hides a good bin without one
         out[5] = ("todo", f"{plural_bins(n_bins - len(bad) - n_zip)} without a zip"
