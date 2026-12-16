@@ -11,6 +11,7 @@ import common
 import ui
 from ui import project_id_input
 import make_ecotaxa
+import metadata
 import project
 
 st.header("5 · EcoTaxa tables and images")
@@ -52,16 +53,32 @@ tab_make, tab_upload = st.tabs(["1 · Package for EcoTaxa", "2 · Upload to EcoT
 
 with tab_make:
     st.subheader("Bins to look at first")
-    warnings = project.warnings(str(folder), "ecotaxa")
+    # The bad bins and the two QC reports are summed up in one line (Amanda: 11 + 2 + 16 read as more bins than 13)
+    warnings = [w for w in project.warnings(str(folder), "ecotaxa")
+                if not w.startswith("Last ") and " bad bin(s) (flag 4 " not in w]
     flagged = common.flagged_bins(folder)
-    if not warnings and not flagged:
-        st.success("Nothing left to check: no warning and no bin with a point to check.")
+    bad = set(project.bad_bins(str(folder)))
+    stats = common.known_stats(folder)
+    gaps = sum(p["check"] == "Gap in the sampling" for p in project.check_bins(
+        stats, metadata.bin_time, project.is_discrete(str(folder)))) if stats else 0
+    n_bad, n_meta = sum(b in bad for b in flagged), sum(b not in bad for b in flagged)
+    summary = [text for n, text in ((n_bad, f"**{n_bad}** bad bin(s) left out (flag 4, step 2)"),
+                                    (n_meta, f"**{n_meta}** bin(s) with metadata to check (step 3)"),
+                                    (gaps, f"{gaps} gap(s) in the sampling (information only)")) if n]
     for w in warnings:
         st.warning(w)
-    if flagged:
-        with st.expander(f"{len(flagged)} bin(s) with a point to check in steps 2 and 3: correct them first if you can"):
-            st.dataframe(pd.DataFrame([{"bin": b, "to check": " | ".join(r)} for b, r in sorted(flagged.items())]),
+    if n_bad or n_meta:
+        st.warning(" · ".join(summary))
+        with st.expander(f"The {len(flagged)} bin(s)"):
+            st.dataframe(pd.DataFrame([{"bin": b, "what to do": "left out, unless Include the bad bins is ticked"
+                                        if b in bad else "correct the spreadsheet, then Save in step 3",
+                                        "why": " | ".join(r)} for b, r in sorted(flagged.items())]),
                          width="stretch", hide_index=True)
+    elif not warnings:
+        st.success("Nothing left to check." + (f" {summary[0]}." if summary else ""))
+    reports = [r[0] for r in (project.last_report(str(folder), n) for n in ("bins_qc_report", "sampling_metadata_qc_report")) if r]
+    if reports:
+        st.caption("Reports: " + " · ".join(f"`{r}`" for r in reports))
 
     st.subheader("Package tables and images",
                  help=f"One zip per bin, in `{make_ecotaxa.ZIP_DIR}/`, made by SeaSTAR with the images, the features of "
