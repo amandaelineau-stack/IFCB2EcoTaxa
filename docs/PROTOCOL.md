@@ -156,7 +156,7 @@ flowchart TD
     E --> F{"Points to check?<br/>a point far from the others?"}
     F -->|yes| F1["Correct the spreadsheet<br/>(typos in bin names, values…)"] --> E
     F -->|no| D["4 · Run the feature extraction<br/>(background, ~2 min per bin per core),<br/>look at the images and their blobs"]
-    D --> I["5 · Bins to look at first: nothing left?<br/>Project information of step 1,<br/>blobs box → Package images and data for EcoTaxa upload"]
+    D --> I["5 · Bins to look at first: nothing left?<br/>Project information of step 1,<br/>blobs box → Package tables and images"]
     I --> K([Import the zips into EcoTaxa])
     I --> L["6 · BODC export: header of the project,<br/>reference files and iFDO spreadsheet"]
 ```
@@ -346,7 +346,7 @@ The figures of steps 2 and 3 are saved automatically in `02_raw_qc/figures/` and
 - **Bins**: *All bins* or *Chosen days or bins*; then the bins already done: *Skip them* (the default) or *Replace them (overwrite)*, for example the bins
   whose row of the spreadsheet was corrected (save the metadata of step 3 again first). The new zip replaces the old one only once
   it is complete.
-- **Package images and data for EcoTaxa upload.** It runs in the background like step 4. Zips already made are skipped, unless chosen.
+- **Package tables and images.** It runs in the background like step 4. Zips already made are skipped, unless chosen.
 - Before SeaSTAR, each feature file is checked: a `roi_number` column and one row per image. A bin that fails gets
   no zip and is listed with the reason: extract its features again. (SeaSTAR itself would make a zip without any
   feature: [issue #19](https://github.com/NOC-OI/seastar/issues/19).)
