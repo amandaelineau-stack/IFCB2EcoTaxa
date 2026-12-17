@@ -5,6 +5,7 @@ type: software
 version: "20261217_v1.0"
 date-released: "2026-12-17"
 license: GPL-3.0-only
+doi: "10.5281/zenodo.25333868"
 repository-code: "https://github.com/amandaelineau-stack/IFCB2EcoTaxa"
 authors:
   - family-names: Elineau

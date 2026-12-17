@@ -1,5 +1,7 @@
 # IFCB2EcoTaxa
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25333868.svg)](https://doi.org/10.5281/zenodo.25333868)
+
 A reproducible, quality-controlled pipeline to process data obtained from the McLane Imaging FlowCytobot (IFCB) and package it for import into the [EcoTaxa](https://ecotaxa.obs-vlfr.fr) web platform.
 
 Takes a dataset from an IFCB deployment from the raw files to the EcoTaxa import files and an iFDO-compliant export (in our case to BODC), in six steps. Every step runs **on the command line** (Python scripts) or **in a desktop app** (a [Streamlit](https://streamlit.io) page): both use the same code and write the same files, so processing the deployment can be started in one and finished in the other. Everything runs locally on your own computer, so no data leaves it, and the EcoTaxa tables are compiled using the SeaSTAR package. SeaSTAR ([NOC-OI/seastar](https://github.com/NOC-OI/seastar)) is installed as a package.
@@ -86,7 +88,7 @@ On the command line, one script per step, e.g. `python scripts/make_ecotaxa.py <
 
 ## How to cite
 
-See [CITATION.cff](CITATION.cff) (GitHub: *Cite this repository*).
+Elineau A., Houliez E., Baldwin H., Clayton S. IFCB2EcoTaxa: a reproducible, quality-controlled pipeline from Imaging FlowCytobot raw data to EcoTaxa. Zenodo. https://doi.org/10.5281/zenodo.25333868 (all versions; each release has its own DOI on Zenodo). See also [CITATION.cff](CITATION.cff) (GitHub: *Cite this repository*).
 
 ## Licence
 
