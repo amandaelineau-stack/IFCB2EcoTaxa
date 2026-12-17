@@ -88,6 +88,6 @@ See [CITATION.cff](CITATION.cff) (GitHub: *Cite this repository*).
 
 ## Licence
 
-GPL-3.0 (see `LICENSE`), as SeaSTAR. `ifcb2ecotaxa/whoi/extract_slim_features.py` is copied unchanged from
+GPL-3.0 only (see `LICENSE`), as SeaSTAR. `ifcb2ecotaxa/whoi/extract_slim_features.py` is copied unchanged from
 [WHOI ifcb-features](https://github.com/WHOIGit/ifcb-features) v1.3.1 (MIT licence, `ifcb2ecotaxa/whoi/LICENSE`). The BODC page
 follows `bodc_submission_generator.py` by H. Baldwin (NOC).

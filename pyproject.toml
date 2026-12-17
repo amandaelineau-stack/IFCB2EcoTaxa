@@ -7,7 +7,7 @@ name = "ifcb2ecotaxa"
 version = "20261207.1.0"  # PIPELINE_VERSION 20261207_v1.0 written the way pip accepts
 description = "A reproducible, quality-controlled pipeline from Imaging FlowCytobot (IFCB) raw data to EcoTaxa"
 readme = "README.md"
-license = "GPL-3.0-or-later"
+license = "GPL-3.0-only"
 requires-python = ">=3.11"
 authors = [
   {name = "Amanda Elineau"}, {name = "Emilie Houliez"}, {name = "Hannah Baldwin"}, {name = "Sophie Clayton"},
