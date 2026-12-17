@@ -1,17 +1,17 @@
-"""BODC submission of an IFCB project: the iFDO metadata spreadsheet (FAIR digital objects for images) and one
+"""iFDO compliant export of an IFCB project: the iFDO metadata spreadsheet (FAIR digital objects for images) and one
 reference file per bin, after bodc_submission_generator.py (H. Baldwin, NOC, 2026-02-05, v1.0).
 
-    python scripts/make_bodc.py <project folder> [--include-bad] [--bins BIN_OR_DAY ...]
+    python scripts/make_ifdo.py <project folder> [--include-bad] [--bins BIN_OR_DAY ...]
 
-Writes in <project>/bodc/:
+Writes in <project>/07_ifdo/ (07_bodc/ in a project made before 2026-12-17):
 - refs/<bin>.json: a UUID for the bin (kept when the file is made again) and the SHA-256 of its .adc, .hdr and .roi,
   with their paths relative to the json;
-- bodc_ifdo_metadata_<project folder>.xlsx: bodc_ifdo_template.xlsx with the header of 07_bodc/bodc_header.json
-  (edited on the BODC page of the app) and one row per bin: date and time (from the bin name), json, latitude and
+- ifdo_metadata_<project folder>.xlsx: ifdo_template.xlsx with the header of ifdo_header.json
+  (edited on the page of step 6 of the app) and one row per bin: date and time (from the bin name), json, latitude and
   longitude of step 3, altitude = minus the depth of step 3, UUID and SHA-256 of the json.
 Reading every .roi to hash it is the slow part: a bin whose json is newer than its three raw files is not read again,
 unless chosen with --bins. The bad bins of the raw data QC (sample_qc_flag 4) are left out, unless --include-bad.
-Progress: log/bodc_status.json (read by the app) and log/bodc_<date>.log.
+Progress: log/ifdo_status.json (read by the app) and log/ifdo_<date>.log.
 """
 import argparse
 import csv
@@ -28,10 +28,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import metadata
 import project
 
-BODC_DIR = project.BODC
 REFS = "refs"
-HEADER_JSON = "bodc_header.json"
-TEMPLATE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "bodc_ifdo_template.xlsx")
+HEADER_JSON = "ifdo_header.json"
+OLD_HEADER_JSON = "bodc_header.json"  # its name before 2026-12-17: still read
+TEMPLATE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "ifdo_template.xlsx")
 ITEM_FIELDS = ["image-datetime", "image-handle", "image-latitude", "image-longitude", "image-altitude-meters",
                "image-uuid", "image-hash-sha256"]  # columns B to H of the Event items sheet
 FIRST_ITEM_ROW = 4  # rows 1-3: field, allowed values, explanation
@@ -40,12 +40,16 @@ BOUNDS = ("image-set-min-latitude-degrees", "image-set-max-latitude-degrees",
           "image-set-min-longitude-degrees", "image-set-max-longitude-degrees")
 
 
-def xlsx_path(root):
-    return os.path.join(root, BODC_DIR, f"bodc_ifdo_metadata_{os.path.basename(os.path.normpath(root))}.xlsx")
+def ifdo_dir(root):
+    return os.path.join(root, project.ifdo_dir(root))
+
+
+def xlsx_path(root, prefix=""):
+    return os.path.join(ifdo_dir(root), f"{prefix}ifdo_metadata_{os.path.basename(os.path.normpath(root))}.xlsx")
 
 
 def ref_path(root, bin_name):
-    return os.path.join(root, BODC_DIR, REFS, bin_name + ".json")
+    return os.path.join(ifdo_dir(root), REFS, bin_name + ".json")
 
 
 def template_header():
@@ -57,13 +61,14 @@ def template_header():
 
 
 def read_header(root):
-    """{field: value} of 07_bodc/bodc_header.json, or the template's with this project's name, a new set UUID and the
-    year of its first bin."""
-    try:
-        with open(os.path.join(root, BODC_DIR, HEADER_JSON), encoding="utf-8") as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        pass
+    """{field: value} of ifdo_header.json (or bodc_header.json, its older name), or the template's with this project's
+    name, a new set UUID and the year of its first bin."""
+    for name in (HEADER_JSON, OLD_HEADER_JSON):
+        try:
+            with open(os.path.join(ifdo_dir(root), name), encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            pass
     header = {field: str(value) for field, value, _, _ in template_header()}
     bins = project.complete_bins(root)
     header["image-set-name"] = os.path.basename(os.path.normpath(root))
@@ -74,8 +79,8 @@ def read_header(root):
 
 
 def save_header(root, header):
-    os.makedirs(os.path.join(root, BODC_DIR), exist_ok=True)
-    with open(os.path.join(root, BODC_DIR, HEADER_JSON), "w", encoding="utf-8") as f:
+    os.makedirs(ifdo_dir(root), exist_ok=True)
+    with open(os.path.join(ifdo_dir(root), HEADER_JSON), "w", encoding="utf-8") as f:
         json.dump(header, f, indent=1)
 
 
@@ -94,14 +99,14 @@ def plan(root):
     for ext in (".adc", ".hdr", ".roi"):
         for b, t in project._mtimes(raw, ext).items():
             newest[b] = max(t, newest.get(b, 0))
-    refs = project._mtimes(os.path.join(root, BODC_DIR, REFS), ".json")
+    refs = project._mtimes(os.path.join(ifdo_dir(root), REFS), ".json")
     bins = project.complete_bins(root)
     done = [b for b in bins if b in refs and refs[b] >= newest.get(b, 0)]
     return [b for b in bins if b not in set(done)], done
 
 
 def write_ref(root, bin_name, raw_path):
-    """07_bodc/refs/<bin>.json with the SHA-256 of the three files; keeps the UUID of an older json of the bin."""
+    """07_ifdo/refs/<bin>.json with the SHA-256 of the three files; keeps the UUID of an older json of the bin."""
     path = ref_path(root, bin_name)
     try:
         with open(path, encoding="utf-8") as f:
@@ -166,6 +171,9 @@ def write_xlsx(root, header, rows):
     tmp = path + ".tmp.xlsx"  # the old file stays until the new one is complete (and if it is open in Excel)
     wb.save(tmp)
     os.replace(tmp, path)
+    old = xlsx_path(root, "bodc_")  # its name before 2026-12-17: replaced by this one
+    if os.path.isfile(old):
+        os.remove(old)
     return path
 
 
@@ -193,8 +201,8 @@ def main():
     raw = project.raw_bin_paths(root, todo)
     status = {"pid": os.getpid(), "started": datetime.now().isoformat(timespec="seconds"), "total": len(todo),
               "done": 0, "errors": [], "finished": None}
-    status_path = os.path.join(log_dir, "bodc_status.json")
-    log = open(os.path.join(log_dir, f"bodc_{project.stamp()}.log"), "a", encoding="utf-8")
+    status_path = os.path.join(log_dir, "ifdo_status.json")
+    log = open(os.path.join(log_dir, f"ifdo_{project.stamp()}.log"), "a", encoding="utf-8")
 
     def save():
         project.write_status(status_path, status)
@@ -206,7 +214,7 @@ def main():
     save()
     if bad:
         say(f"{len(bad)} bad bin(s) (flag 4) left out (--include-bad to keep them): {', '.join(bad)}\n")
-    say(f"BODC reference files: {len(todo)} bin(s) to hash, {len(every) - len(todo)} up to date\n")
+    say(f"iFDO reference files: {len(todo)} bin(s) to hash, {len(every) - len(todo)} up to date\n")
     t0 = time.time()
     with ThreadPoolExecutor(max_workers=args.workers) as pool:  # threads: the time goes in reading the drive
         futures = {pool.submit(write_ref, root, b, raw[b]): b for b in todo}

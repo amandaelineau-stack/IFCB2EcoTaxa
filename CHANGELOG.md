@@ -9,7 +9,7 @@ EcoTaxa table as `process_ifcb_ecotaxa_pipeline_release`.
   (shared code), `app_pages/` (pages of the app), `data/`, `tests/`; README split into `docs/`.
 - Lighter pages: explanations in the ? icons and a link to the protocol under each title; step 5 in two tabs (make the zips, upload).
 - Python package (`pip install -e .`) with the `ifcb2ecotaxa` command; tests run on GitHub at each push.
-- Six steps: 6 · BODC export is a step; Current status and the EcoTaxa API pages are additional modules.
+- Six steps: 6 · iFDO compliant export is a step (folder `07_ifdo/`, script `make_ifdo.py`; called BODC export and `07_bodc/` until 17 December 2026, still read in older projects); Current status and the EcoTaxa API pages are additional modules.
 - Step 1: project information (operator, metadata checked by, data processed by, research project, ship, cruise)
   typed once and written to every table.
 - Step 3: spreadsheet moved once to `archives/<name>_original_<stamp>`; `metadata_for_ecotaxa_<stamp>.csv` is the

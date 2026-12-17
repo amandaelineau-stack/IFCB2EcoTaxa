@@ -16,7 +16,7 @@ docs/                  PROTOCOL.md, icon of the README
 
 | File | Role |
 |---|---|
-| `scripts/create_project.py`, `project_status.py`, `make_figures.py`, `show_positions.py`, `extract_features.py`, `show_blobs.py`, `make_metadata.py`, `make_ecotaxa.py`, `upload_ecotaxa.py`, `make_bodc.py` | The command line, one script per step (see [command_line.md](command_line.md)). The app starts `extract_features.py`, `make_ecotaxa.py`, `upload_ecotaxa.py` and `make_bodc.py` itself |
+| `scripts/create_project.py`, `project_status.py`, `make_figures.py`, `show_positions.py`, `extract_features.py`, `show_blobs.py`, `make_metadata.py`, `make_ecotaxa.py`, `upload_ecotaxa.py`, `make_ifdo.py` | The command line, one script per step (see [command_line.md](command_line.md)). The app starts `extract_features.py`, `make_ecotaxa.py`, `upload_ecotaxa.py` and `make_ifdo.py` itself |
 | `scripts/summary_classification_per_bin.py`, `propagate_annotations.py`, `backup_annotations.py` | Additional modules through the EcoTaxa API; the token is kept in `Documents/.R/ecotaxa/token`, as the R package ecotaxarapi does (the password is never saved) |
 | `scripts/make_icon.py` | Draws `data/ifcb_app.ico` and `docs/ifcb_app_icon.png` |
 | `ifcb2ecotaxa/project.py` | Naming, creating and scanning a project folder |
@@ -27,12 +27,12 @@ docs/                  PROTOCOL.md, icon of the README
 | `ifcb2ecotaxa/common.py`, `ui.py` | Pieces shared by the pages: the project chosen, the background runs, where each step stands; the folder field with **Browse…** and the EcoTaxa project ID fields |
 | `ifcb2ecotaxa/whoi/extract_slim_features.py` | Copied unchanged from WHOI ifcb-features v1.3.1 (MIT licence, `whoi/LICENSE`): this script is not part of the pip package |
 | `app_pages/status.py` | The Current status page (`project.timeline`, also printed by `project_status.py`) |
-| `app_pages/step1_project.py` … `app_pages/step6_bodc.py` | The pages of steps 1 to 6 |
+| `app_pages/step1_project.py` … `app_pages/step6_ifdo.py` | The pages of steps 1 to 6 |
 | `app_pages/ecotaxa_api.py`, `annotation_propagation.py`, `annotation_backup.py` | The pages of the additional modules |
 | `data/metadata_columns.csv` | The shared list of metadata fields: EcoTaxa column(s), type `f`/`t`, unit, value if empty, expected range. Columns added from the page are written here |
 | `data/land-50m.json` | Land outline of the maps (Natural Earth 1:50m, public domain, from world-atlas, ISC licence), kept with the app so the maps work offline; the isobaths come from NOAA ETOPO1 (public domain), asked once per area and kept in `%LOCALAPPDATA%\ifcb_app\bathymetry` |
-| `data/bodc_ifdo_template.xlsx` | The empty iFDO template of step 6 (from the JC282 submission) |
-| `tests/test_project.py`, `test_metadata.py`, `test_ecotaxa.py`, `test_bodc.py`, `test_upload_ecotaxa.py` | Tests, each run alone: `python tests/test_project.py` … (no network drive and no EcoTaxa account needed) |
+| `data/ifdo_template.xlsx` | The empty iFDO template of step 6 (from the JC282 submission) |
+| `tests/test_project.py`, `test_metadata.py`, `test_ecotaxa.py`, `test_ifdo.py`, `test_upload_ecotaxa.py` | Tests, each run alone: `python tests/test_project.py` … (no network drive and no EcoTaxa account needed) |
 
 ## Package
 
@@ -52,7 +52,7 @@ Each test runs alone, without a network drive or an EcoTaxa account:
 python tests/test_project.py
 python tests/test_metadata.py
 python tests/test_ecotaxa.py
-python tests/test_bodc.py
+python tests/test_ifdo.py
 python tests/test_upload_ecotaxa.py
 ```
 
@@ -61,4 +61,4 @@ python tests/test_upload_ecotaxa.py
 The scripts and the app share the same code in `ifcb2ecotaxa/`: a step gives the same files whether it was run from
 the app or from the command line. Imports are plain (`import project`): `app.py`, each script and each test put
 `ifcb2ecotaxa/` (and `scripts/`) on the Python path. The pages of the app start the long runs (features, EcoTaxa zips,
-upload, BODC) as their own process with the scripts of `scripts/`.
+upload, iFDO compliant export) as their own process with the scripts of `scripts/`.

@@ -44,7 +44,7 @@ flowchart LR
 | 3 · Sampling metadata and QC | Turns the sample spreadsheet into `metadata_for_ecotaxa_<YYYYMMDD-HHMMSS>.csv`, with the shared EcoTaxa column names, lists the errors; map and environmental values against time and depth | ✅ | `make_metadata.py`, then `make_figures.py` |
 | 4 · Blobs and features extraction | Measures 30 morphological features of every image and saves its blob (WHOI MATLAB-compatible); images above their blobs | ✅ | `extract_features.py`, `show_blobs.py` |
 | 5 · EcoTaxa tables and images | What is still to check, then one zip per bin with images, blobs, features, metadata and versions | ✅ | `make_ecotaxa.py` |
-| 6 · BODC export | Reference file per bin (UUID, SHA-256 of its raw files) and the iFDO spreadsheet for the British Oceanographic Data Centre | ✅ | `make_bodc.py` |
+| 6 · iFDO compliant export | Reference file per bin (UUID, SHA-256 of its raw files) and the iFDO spreadsheet, for a data centre | ✅ | `make_ifdo.py` |
 
 ### What each step writes and which step reads it
 
@@ -109,7 +109,7 @@ ifcb_sn225_ce26008_ar7e/
 │   └── figures/blobs_<bin>_seed<n>.png       images above their blobs (show_blobs.py)
 ├── 06_ecotaxa_tsv_images/                               step 5
 │   └── zips/<name>_<bin>.zip                 the files to import into EcoTaxa
-├── 07_bodc/                                  step 6: BODC export (iFDO)
+├── 07_ifdo/                                  step 6: iFDO compliant export (07_bodc/ in older projects)
 └── log/                                      what each run did (see section 7)
 ```
 
@@ -168,7 +168,7 @@ flowchart TD
     F -->|no| D["4 · Run the feature extraction<br/>(background, ~2 min per bin per core),<br/>look at the images and their blobs"]
     D --> I["5 · Bins to look at first: nothing left?<br/>Project information of step 1,<br/>blobs box → Package tables and images"]
     I --> K([Import the zips into EcoTaxa])
-    I --> L["6 · BODC export: header of the project,<br/>reference files and iFDO spreadsheet"]
+    I --> L["6 · iFDO compliant export: header of the project,<br/>reference files and iFDO spreadsheet"]
 ```
 
 One page per step, in the menu on the left (group **Process pipeline**). The project chosen in step 1 stays chosen on the
@@ -405,9 +405,9 @@ sequenceDiagram
 Each object of the EcoTaxa table has two rows when blobs are added: the image (`img_rank` 0) and its blob
 (`img_rank` 1), with the same `object_id` and the same values.
 
-### Step 6 · BODC export
+### Step 6 · iFDO compliant export
 
-For the British Oceanographic Data Centre, in `07_bodc/`. Fill in and **Save the header** of the project (at least image-project, image-context and image-event; check the abstract), then **Write the BODC files**: a reference file `refs/<bin>.json` per bin (a UUID, kept when made again, and the SHA-256 of its `.adc`, `.hdr` and `.roi`) and `bodc_ifdo_metadata_<project>.xlsx`, one row per bin with the positions and depths of step 3. It runs in the background; every raw file is read in full, so count about the time of the raw data QC on a network drive.
+For an iFDO compliant export to a data centre, in `07_ifdo/` (`07_bodc/` in a project made before 17 December 2026: still used, nothing is moved). Fill in and **Save the header** of the project (at least image-project, image-context and image-event; check the abstract), then **Write the iFDO files**: a reference file `refs/<bin>.json` per bin (a UUID, kept when made again, and the SHA-256 of its `.adc`, `.hdr` and `.roi`) and `ifdo_metadata_<project>.xlsx`, one row per bin with the positions and depths of step 3. It runs in the background; every raw file is read in full, so count about the time of the raw data QC on a network drive.
 
 ### Annotation propagation (additional module)
 
@@ -670,13 +670,13 @@ not needed for its zips. For each image, the script takes its WHOI blob (the mas
 values, `img_file_name` `<id>_blob.png`, `img_rank` 1. In EcoTaxa the blob is then shown next to the image, to check
 the segmentation. A zip that already has its blobs is left as it is.
 
-### BODC export (step 6)
+### iFDO compliant export (step 6)
 
 ```bash
-python scripts/make_bodc.py <project folder>
+python scripts/make_ifdo.py <project folder>
 ```
 
-Reads the header saved on the page of step 6 (`07_bodc/bodc_header.json`). `--bins BIN_OR_DAY …` hashes them again, `--include-bad` adds the bins flagged 4.
+Reads the header saved on the page of step 6 (`07_ifdo/ifdo_header.json`). `--bins BIN_OR_DAY …` hashes them again, `--include-bad` adds the bins flagged 4.
 
 ## 6. Checks and what they mean
 

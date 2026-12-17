@@ -16,7 +16,8 @@ FEATURES_DIR = "05_blobs_features"            # step 4: features/, blobs/, featu
 ECOTAXA = "06_ecotaxa_tsv_images"                  # step 5: zips/, tables/
 ZIP_DIR = os.path.join(ECOTAXA, "zips")
 TABLE_DIR = os.path.join(ECOTAXA, "tables")
-BODC = "07_bodc"
+BODC = "07_ifdo"  # step 6: iFDO compliant export
+OLD_BODC = "07_bodc"  # its name before 2026-12-17: still read in older projects, never moved
 LOG = "log"
 ANNOTATIONS_BUP = "annotations_bup"  # annotation backups (page Annotation backup); not a step, so not in STANDARD_DIRS
 STANDARD_DIRS = [RAW, RAW_CHECK, METADATA, METADATA_CHECK, FEATURES_DIR, ZIP_DIR, BODC, LOG]  # 06_ecotaxa_tsv_images/zips makes 06_ecotaxa_tsv_images
@@ -151,8 +152,19 @@ def create_project(parent_dir, name, mode="continuous"):
     return root
 
 
+def ifdo_dir(root):
+    """Folder of step 6: 07_ifdo/, or 07_bodc/ in a project made before 2026-12-17 (nothing is moved)."""
+    old = os.path.join(root, OLD_BODC)
+    return OLD_BODC if os.path.isdir(old) and not os.path.isdir(os.path.join(root, BODC)) else BODC
+
+
+def standard_dirs(root):
+    """STANDARD_DIRS with the step 6 folder this project uses."""
+    return [ifdo_dir(root) if d == BODC else d for d in STANDARD_DIRS]
+
+
 def create_missing_dirs(root):
-    created = [d for d in STANDARD_DIRS if not os.path.isdir(os.path.join(root, d))]
+    created = [d for d in standard_dirs(root) if not os.path.isdir(os.path.join(root, d))]
     for d in created:
         os.makedirs(os.path.join(root, d))
     return created
@@ -727,7 +739,7 @@ def scan_name(root):
 def scan_project(root):
     """Summarise an existing project: which standard folders exist, and per day how many
     bins, bad bins (flag 4, no features or zip on purpose), feature files, EcoTaxa zips there are."""
-    present = {d: os.path.isdir(os.path.join(root, d)) for d in STANDARD_DIRS}
+    present = {d: os.path.isdir(os.path.join(root, d)) for d in standard_dirs(root)}
     days = {}
     bad = set(bad_bins(root))
 

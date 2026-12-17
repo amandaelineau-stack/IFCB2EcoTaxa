@@ -16,8 +16,8 @@ SCRIPTS = REPO / "scripts"  # the command line, started by the pages
 MINUTES_PER_BIN = 2  # measured: ~2 min for a bin of ~5000 ROIs on one core
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
 STEP_PAGES = {1: "app_pages/step1_project.py", 2: "app_pages/step2_raw_check.py", 3: "app_pages/step3_metadata.py",
-              4: "app_pages/step4_features.py", 5: "app_pages/step5_ecotaxa.py", 6: "app_pages/step6_bodc.py"}
-STEP_TITLES = {1: "1 · Project", 2: "2 · Raw data QC", 3: "3 · Sampling metadata and QC", 4: "4 · Blobs and features extraction", 5: "5 · EcoTaxa tables and images", 6: "6 · BODC export"}
+              4: "app_pages/step4_features.py", 5: "app_pages/step5_ecotaxa.py", 6: "app_pages/step6_ifdo.py"}
+STEP_TITLES = {1: "1 · Project", 2: "2 · Raw data QC", 3: "3 · Sampling metadata and QC", 4: "4 · Blobs and features extraction", 5: "5 · EcoTaxa tables and images", 6: "6 · iFDO compliant export"}
 ICONS = {"done": "✅", "check": "⚠️", "todo": ":material/check_box_outline_blank:", "running": ":material/hourglass_top:"}
 
 
@@ -68,7 +68,7 @@ def project_status(folder):
         return False, "not chosen yet"
     if not folder.is_dir():
         return False, "folder not found"
-    missing = [d for d in project.STANDARD_DIRS if not (folder / d).is_dir()]
+    missing = [d for d in project.standard_dirs(str(folder)) if not (folder / d).is_dir()]
     if missing:
         return False, f"missing folder{'s' if len(missing) > 1 else ''}: {', '.join(missing)}"
     return True, ""  # the green tick says it: no text (Amanda, 2026-12-16)
@@ -327,18 +327,18 @@ def _progress(folder):
         out[5] = ("check", f"{plural_bins(len(eco['errors']))} failed in the last run")
     else:
         out[5] = ("done", f"{n_zip} zip{'s' if n_zip != 1 else ''}")
-    # 6 · BODC export (last step of the pipeline since 2026-12-14, Amanda): a reference file per good bin, then the iFDO sheet
-    bodc_dir = Path(folder) / project.BODC
-    refs = {p.stem for p in (bodc_dir / "refs").glob("*.json")}
+    # 6 · iFDO compliant export (last step of the pipeline since 2026-12-14, Amanda): a reference file per good bin, then the iFDO sheet
+    ifdo_dir = Path(folder) / project.ifdo_dir(str(folder))
+    refs = {p.stem for p in (ifdo_dir / "refs").glob("*.json")}
     left = sum(1 for b in complete_bins(str(folder)) if b not in bad and b not in refs)
-    run = extraction_status(folder, "bodc")
+    run = extraction_status(folder, "ifdo")
     if run and run.get("running"):
         out[6] = ("running", f"running: {run['done']} / {plural_bins(run['total'])}")
     elif left:
-        out[6] = ("todo", f"{plural_bins(left)} without a BODC reference file")
+        out[6] = ("todo", f"{plural_bins(left)} without an iFDO reference file")
     elif run and run.get("errors"):
         out[6] = ("check", f"{plural_bins(len(run['errors']))} failed in the last run")
-    elif not any(bodc_dir.glob("bodc_ifdo_metadata_*.xlsx")):
+    elif not any(ifdo_dir.glob("*ifdo_metadata_*.xlsx")):  # bodc_ifdo_metadata_ before 2026-12-17
         out[6] = ("todo", "iFDO spreadsheet not written yet")
     else:
         out[6] = ("done", "reference files and iFDO spreadsheet written")
@@ -354,7 +354,7 @@ def states(folder):
     not the menu)."""
     out = dict(progress(folder))
     for job, step, flag in (("features", 4, "extraction_started"), ("ecotaxa", 5, "ecotaxa_started"),
-                            ("bodc", 6, "bodc_started")):
+                            ("ifdo", 6, "ifdo_started")):
         if st.session_state.get(flag):
             run = extraction_status(folder, job)
             if run is None or not run.get("finished"):

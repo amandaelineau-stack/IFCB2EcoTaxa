@@ -15,7 +15,7 @@ ifcb_sn<serial>_<cruise ID>_<name>_<samplingmode>/   e.g. ifcb_sn225_ce26008_ar7
     04_sampling_metadata_qc/                    step 3: report, figures/
     05_blobs_features/                          step 4: features/, blobs/, feature_extractor_versions.csv
     06_ecotaxa_tsv_images/                      step 5: zips/
-    07_bodc/                                    step 6: BODC export (iFDO)
+    07_ifdo/                                    step 6: iFDO compliant export (07_bodc/ in older projects)
     log/                                        progress and logs of the runs
     annotations_bup/                            annotation backups of the EcoTaxa projects (page Annotation backup)
 ```
