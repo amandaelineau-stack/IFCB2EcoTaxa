@@ -55,7 +55,7 @@ with tab_make:
     st.subheader("Bins to look at first")
     # The bad bins and the two QC reports are summed up in one line (Amanda: 11 + 2 + 16 read as more bins than 13)
     warnings = [w for w in project.warnings(str(folder), "ecotaxa")
-                if not w.startswith("Last ") and " bad bin(s) (flag 4 " not in w
+                if not w.startswith("Last ") and " flag 4 (bad value) in " not in w
                 and "with missing or doubtful metadata" not in w  # said once below, with its table
                 and not w.startswith("The last EcoTaxa run")]  # the run panel below says it (running, stopped, errors)
     flagged = common.flagged_bins(folder)
@@ -68,18 +68,19 @@ with tab_make:
     for w in warnings:
         st.warning(w)
     if meta:
-        st.warning(f"**{len(meta)}** bin(s) with metadata to check (step 3): correct the spreadsheet, then Save in step 3. "
-                   "They get their table anyway, with `sample_metadata_flag` 3 or 9.")
-        with st.expander(f"The {len(meta)} bin(s)"):
+        lines = project.metadata_flags([r for r in common.metadata_rows(folder) or [] if r.get("bin") in meta])
+        st.warning("".join("**{}**{}{}  \n".format(*x.partition(":")) for x in lines or [f"{common.plural_bins(len(meta))} with a point to check"])
+                   + "In step 3: correct the spreadsheet, then Save. They get their table anyway, with their `sample_metadata_flag`.")
+        with st.expander(f"The {common.plural_bins(len(meta))}"):
             st.dataframe(pd.DataFrame([{"bin": b, "why": " | ".join(r)} for b, r in sorted(meta.items())]),
                          width="stretch", hide_index=True)
     elif not warnings:
         st.success("Nothing left to check.")
     # One line each: on one line the interruptions read as more bad bins (Amanda)
     if bad:
-        st.caption(f"{len(bad)} bad bin(s) of step 2 left out, as in step 4 (box *Include the bad bins* below).")
+        st.caption(f"{common.plural_bins(len(bad))} flag 4 (bad value) in step 2 left out, as in step 4 (box *Include the bad bins* below).")
     if gaps:
-        st.caption(f"{gaps} interruption(s) of the sampling (more than 1 h without a bin): the IFCB was not sampling, not a problem of a bin; "
+        st.caption(f"{gaps} interruption{'s' if gaps != 1 else ''} of the sampling (more than 1 h without a bin): the IFCB was not sampling, not a problem of a bin; "
                    "the time is in `sample_qc_gap_before_h` of the bin after.")
     reports = [r[0] for r in (project.last_report(str(folder), n) for n in ("bins_qc_report", "sampling_metadata_qc_report")) if r]
     if reports:
@@ -120,7 +121,7 @@ def ecotaxa_panel():
             + f" · {status['workers']} at a time"))
         common.preparing(status)
         if status["errors"]:
-            st.warning(f"{len(status['errors'])} bin(s) failed so far, see the list when it ends.")
+            st.warning(f"{project.plural_bins(len(status['errors']))} failed so far, see the list when it ends.")
         st.caption("You can close this tab: the run goes on while this computer is on.")
         st.button("Stop", key="stop_ecotaxa", on_click=common.stop_extraction, args=(status["pid"],))
         return
@@ -424,7 +425,7 @@ def upload_panel():
                     text=f"Importing into EcoTaxa project {status['ecotaxa_id']}: {done} / {total} bins · "
                          f"{project.time_left(done, total, elapsed) if done else 'starting (listing the samples already in EcoTaxa)'}")
         if status["errors"]:
-            st.warning(f"{len(status['errors'])} bin(s) failed so far, see the list when it ends.")
+            st.warning(f"{project.plural_bins(len(status['errors']))} failed so far, see the list when it ends.")
         st.caption("You can close this tab: the run goes on while this computer is on.")
         st.button("Stop", key="stop_upload", on_click=common.stop_extraction, args=(status["pid"],))
         import upload_ecotaxa
@@ -433,7 +434,7 @@ def upload_panel():
             parts_table(folder, token, parts)
         return
     if status and status["finished"]:
-        msg = (f"Last upload to EcoTaxa project {status['ecotaxa_id']}: {status['done'] - len(status['errors'])} bin(s) "
+        msg = (f"Last upload to EcoTaxa project {status['ecotaxa_id']}: {project.plural_bins(status['done'] - len(status['errors']))} "
                f"{'imported or updated' if status.get('update') else 'imported'}, {status.get('skipped', 0)} already there, "
                f"finished {status['finished'].replace('T', ' ')}")
         corrupt = sorted({m.group() for e in status["errors"] if "corrupt zip" in e and (m := project.BIN_RE.search(e))})
@@ -501,7 +502,7 @@ def upload_panel():
         copy_block(folder, token, parts, next(iter(copied)) if len(copied) == 1 else None)
         update = st.checkbox("Overwrite the metadata (**the annotations are not overwritten**)", key=f"etx_upd_{folder}",
                              help=update_help)
-        st.markdown(f"**{len(zips)} zip(s)** in `{make_ecotaxa.ZIP_DIR}/`, each into its project: "
+        st.markdown(f"**{len(zips)} zip{'s' if len(zips) != 1 else ''}** in `{make_ecotaxa.ZIP_DIR}/`, each into its project: "
                     + ("all are sent; for those already in EcoTaxa, the metadata are overwritten, **not the annotations**." if update
                        else "only the bins not yet in EcoTaxa are imported."))
         if st.button("Upload to EcoTaxa", type="primary"):
@@ -524,7 +525,7 @@ def upload_panel():
     st.markdown(f"EcoTaxa project **{ecotaxa_id} · {info['title']}** · {int(info.get('objcount') or 0):,} objects now")
     update = st.checkbox("Overwrite the metadata (**the annotations are not overwritten**)", key=f"etx_upd_{folder}",
                          help=update_help)
-    st.markdown(f"**{len(zips)} zip(s)** in `{make_ecotaxa.ZIP_DIR}/`: "
+    st.markdown(f"**{len(zips)} zip{'s' if len(zips) != 1 else ''}** in `{make_ecotaxa.ZIP_DIR}/`: "
                 + ("all are sent; for those already in EcoTaxa, the metadata are overwritten, **not the annotations**." if update else
                    "only the bins not yet in the EcoTaxa project are imported."))
     if st.button("Upload to EcoTaxa", type="primary"):

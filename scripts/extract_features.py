@@ -81,7 +81,7 @@ def main():
         say("NOTE: no metadata saved yet (step 3, make_metadata.py). Checking them first is advised, so that this "
             "long run is made on a clean project, but it is not required.\n")
     if bad:
-        say(f"{len(bad)} bad bin(s) (flag 4) not processed (--include-bad to process them): {', '.join(bad)}\n")
+        say(f"{project.plural_bins(len(bad))} flag 4 (bad value) not processed (--include-bad to process them): {', '.join(bad)}\n")
     say(f"WHOI ifcb-features {version}, {len(todo)} bins to process with {args.workers} workers\n")
     t0 = time.time()
     with ProcessPoolExecutor(max_workers=args.workers) as pool:

@@ -148,7 +148,8 @@ def main():
     counts = {}
     for p in problems:
         counts[p["check"]] = counts.get(p["check"], 0) + 1
-    print(f"\n{len(out)} bins, {len(problems)} point(s) to check" + (":" if problems else "."))
+    print("".join(f"\n{x}" for x in project.metadata_flags(out)))
+    print(f"\n{len(out)} bins, {len(problems)} point{'s' if len(problems) != 1 else ''} to check" + (":" if problems else "."))
     for check, n in counts.items():
         print(f"  {n:5d}  {check}")
     for p in problems[:50]:

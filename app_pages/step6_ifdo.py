@@ -77,14 +77,14 @@ def ifdo_panel():
     if st.session_state.pop("ifdo_started", False):
         st.rerun()
     if status and status["finished"]:
-        msg = f"Last run: {status['done']} bin(s) hashed, finished {status['finished'].replace('T', ' ')}"
+        msg = f"Last run: {project.plural_bins(status['done'])} hashed, finished {status['finished'].replace('T', ' ')}"
         if status["errors"]:
             st.warning(msg + f", {len(status['errors'])} error(s):")
             st.code("\n".join(status["errors"]), language=None)
         else:
             st.success(msg + ", no error. The log is in `log/ifdo_<date>.log`.")
         if status.get("no_position"):
-            with st.expander(f"{len(status['no_position'])} bin(s) without latitude/longitude in step 3"):
+            with st.expander(f"{project.plural_bins(len(status['no_position']))} without latitude/longitude in step 3"):
                 st.code("\n".join(status["no_position"]), language=None)
     elif status:
         st.warning(f"The last run stopped before the end ({status['done']} / {status['total']} bins). Run it again: "

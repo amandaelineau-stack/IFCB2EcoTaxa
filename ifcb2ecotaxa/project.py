@@ -1,4 +1,5 @@
 """IFCB project folders: naming, creation and scanning (no UI code here)."""
+import collections
 import csv
 import io
 import json
@@ -603,6 +604,49 @@ def qc_flag(row):
     return row.get("sample_qc_flag") or row.get("acq_qc_flag") or row.get("sample_acq_qc_flag")
 
 
+def qc_causes(row):
+    """The causes of the worst flag of a row of bins_flags.csv, also in older files (same names as qc_flag)."""
+    return row.get("sample_qc_flag_causes") or row.get("acq_qc_flag_causes") or row.get("sample_acq_qc_flag_causes") or ""
+
+
+def plural_bins(n):
+    return f"{n} bin{'s' if n != 1 else ''}"
+
+
+def report_clean(line):
+    """True when the first line of a QC report ('1351 bins, 0 points to check') has no point; also older reports."""
+    return line.endswith((", 0 points to check", ", 0 point(s) to check"))
+
+
+# SeaDataNet L20 names of the flags the pipeline writes
+FLAG_NAMES = {"1": "good value", "3": "probably bad value", "4": "bad value", "9": "missing value"}
+
+
+def flag_summary(rows):
+    """One text per flag from [(flag, causes)] of the flagged bins, e.g. '11 bins flag 4 (bad value): few ROIs per
+    trigger 7, incomplete run 4'. Bins are counted once; a bin with several causes counts in each of them."""
+    out = []
+    for flag in sorted({f for f, _ in rows}):
+        n = sum(1 for f, _ in rows if f == flag)
+        causes = collections.Counter(c.strip() for f, cs in rows if f == flag for c in (cs or "").split(";")
+                                     if c.strip() and c.strip() != "ok")
+        out.append(f"{plural_bins(n)} flag {flag} ({FLAG_NAMES.get(flag, 'unknown flag')})"
+                   + (": " + ", ".join(f"{c[0].lower()}{c[1:]} {k}" for c, k in causes.most_common()) if causes else ""))
+    return out
+
+
+def raw_flags(rows):
+    """flag_summary of rows of bins_flags.csv or of qc_rows: the bins whose run is not flagged 1 (good)."""
+    rows = [(str(qc_flag(r) or ""), qc_causes(r)) for r in rows]
+    return flag_summary([(f, c) for f, c in rows if f not in ("", "1")])
+
+
+def metadata_flags(rows):
+    """flag_summary of rows of the metadata of step 3: the bins whose sample_metadata_flag is not 1 (good)."""
+    rows = [(str(r.get("sample_metadata_flag", "1")), r.get("sample_metadata_flag_causes", "")) for r in rows]
+    return flag_summary([(f, c) for f, c in rows if f not in ("", "1")])
+
+
 def qc_flags(root):
     """{bin: worst flag as text} of 02_raw_qc/bins_flags.csv; {} before the raw data QC."""
     path = os.path.join(root, RAW_CHECK, QC_CSV)
@@ -810,7 +854,7 @@ def warnings(root, step):
     if not bins:
         return [f"No IFCB bin in {os.path.join(root, RAW)}: copy the day folders (DYYYYMMDD) of the IFCB into 01_raw/."]
     if incomplete:
-        out.append(f"{len(incomplete)} bin(s) miss a file (.hdr, .adc or .roi) and are left out: " + _some(
+        out.append(f"{plural_bins(len(incomplete))} miss a file (.hdr, .adc or .roi) and are left out: " + _some(
             [f"{b} (no {', '.join(e for e in ('.hdr', '.adc', '.roi') if e not in bins[b])})" for b in incomplete]))
     if step in ("features", "all"):
         installed, last = whoi_version(), last_run(root, "features")
@@ -829,15 +873,15 @@ def warnings(root, step):
                 out.append(f"The last {what} did not finish ({last['done']} / {last['total']} bins), "
                            "or is still running.")
             elif last.get("errors"):
-                out.append(f"The last {what} had {len(last['errors'])} failed bin(s): " + _some(last["errors"], 3))
+                out.append(f"The last {what} had {len(last['errors'])} failed bin{'s' if len(last['errors']) != 1 else ''}: " + _some(last["errors"], 3))
     bad = set(bad_bins(root))
     if bad:
-        out.append(f"{len(bad)} bad bin(s) (flag 4 in {RAW_CHECK}/{QC_CSV}) are not processed in steps 4 and 5, unless "
+        out.append(f"{plural_bins(len(bad))} flag 4 (bad value) in {RAW_CHECK}/{QC_CSV} are not processed in steps 4 to 6, unless "
                    "asked (--include-bad, or the box of the app): " + _some(sorted(bad)))
     if step in ("ecotaxa", "all"):
         without = [b for b in bins_without_features(root) if b not in bad]
         if without:
-            out.append(f"{len(without)} bin(s) without features are left out of the EcoTaxa tables: run "
+            out.append(f"{plural_bins(len(without))} without features are left out of the EcoTaxa tables: run "
                        "extract_features.py first. " + _some(without))
         meta_csv = metadata_csv(root)
         if not meta_csv:
@@ -865,8 +909,10 @@ def warnings(root, step):
             gaps = [r["bin"] for r in rows if r.get("sample_metadata_flag", "1") != "1"]
             added = sorted(set(complete_bins(root)) - {r["bin"] for r in rows})
             if gaps or added:
-                out.append(f"{len(gaps) + len(added)} bin(s) with missing or doubtful metadata get their EcoTaxa table "
-                           "anyway, flagged (sample_metadata_flag 3 or 9, sample_metadata_missing): "
+                out.append(f"{plural_bins(len(gaps) + len(added))} with missing or doubtful metadata get their EcoTaxa table "
+                           "anyway, flagged (" + "; ".join(metadata_flags([r for r in rows if r["bin"] in set(gaps)])
+                                                          + ([f"{plural_bins(len(added))} not in the metadata yet"] if added else []))
+                           + "): "
                            + _some(gaps + added) + ". Correct the spreadsheet, save step 3 again, then make these "
                            "bins again.")
         if not os.path.isfile(os.path.join(root, RAW_CHECK, QC_CSV)):
@@ -889,7 +935,7 @@ def warnings(root, step):
             report = last_report(root, name)
             if report is None:
                 out.append(f"No {name.replace('_', ' ').replace('qc', 'QC')} yet: {script}.")
-            elif not report[1].endswith(", 0 point(s) to check"):
+            elif not report_clean(report[1]):
                 out.append(f"Last {name.replace('_', ' ').replace('qc', 'QC')}: {report[1]}, see {report[0]}. Correct them first if you can.")
     return out
 
@@ -946,7 +992,7 @@ def timeline(root):
                           (meta_t, meta, "the metadata were saved: save step 3 again")):
         added = [b for b in bins if b not in done]
         if t and added:
-            order.append(f"{len(added)} bin(s) added after {what}: " + _some(added))
+            order.append(f"{plural_bins(len(added))} added after {what}: " + _some(added))
     if sheet_t and meta_t and sheet_t > meta_t:
         order.append(f"The spreadsheet {os.path.basename(sheet)} was changed ({_when(sheet_t)}) after the metadata "
                      f"were saved ({_when(meta_t)}): save step 3 again, then make the EcoTaxa tables again.")
@@ -955,7 +1001,7 @@ def timeline(root):
                        ("the raw data QC", lambda b: qc_t)):
         old = [b for b in made if t_of(b) and zips[b] < t_of(b)]
         if old:
-            order.append(f"{len(old)} EcoTaxa zip(s) older than {what}: make them again (step 5, chosen bins): "
+            order.append(f"{len(old)} EcoTaxa zip{'s' if len(old) != 1 else ''} older than {what}: make them again (step 5, chosen bins): "
                          + _some(old))
 
     def span(times):
@@ -964,14 +1010,16 @@ def timeline(root):
     flagged = [b for b in bins if b not in meta or meta[b].get("sample_metadata_flag", "1") != "1"] if meta_t else []
     bad = {b for b in bins if qc_flag(qc.get(b, {})) == "4"}
     good = [b for b in bins if b not in bad]
-    report = last_report(root, "sampling_metadata_qc_report")
     return {"project": os.path.basename(os.path.normpath(root)), "bins": len(bins),
             "days": f"{bins[0][1:9]} → {bins[-1][1:9]}" if bins else "",
             "raw_check": _when(qc_t), "bad_bins": sum(1 for b in bins if qc_flag(qc.get(b, {})) == "4"),
             "good_bins": len(good), "features": sum(1 for b in good if b in feats),
             "bad_features": sum(1 for b in bad if b in feats), "features_made": span(feats.get(b) for b in bins),
             "metadata": _when(meta_t), "metadata_flagged": len(flagged),
-            "sampling_metadata_qc_report": report[1] if report else "", "zips": sum(1 for b in good if b in zips),
+            "raw_flags": raw_flags(qc[b] for b in bins if b in qc),
+            "metadata_flags": metadata_flags(meta.get(b) or {"sample_metadata_flag": "9", "sample_metadata_flag_causes":
+                                                              "not in the spreadsheet"} for b in flagged),
+            "zips": sum(1 for b in good if b in zips),
             "bad_zips": sum(1 for b in bad if b in zips), "zips_made": span(zips[b] for b in made),
             "order": order}
 

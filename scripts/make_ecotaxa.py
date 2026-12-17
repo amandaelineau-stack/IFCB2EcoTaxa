@@ -267,7 +267,7 @@ def main():
     for w in warnings:
         say(f"WARNING: {w}\n")
     if bad:
-        say(f"{len(bad)} bad bin(s) (flag 4) not processed (--include-bad to process them): {', '.join(bad)}\n")
+        say(f"{project.plural_bins(len(bad))} flag 4 (bad value) not processed (--include-bad to process them): {', '.join(bad)}\n")
     say(f"SeaSTAR EcoTaxa {'tables inside the zips (images kept)' if args.tables_only else 'zips'}, {len(todo)} bins, "
         f"{args.workers} at a time, blobs: {args.blobs and not args.tables_only}, "
               f"metadata columns: {len(bindcols)}\n")

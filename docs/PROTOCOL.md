@@ -159,7 +159,7 @@ flowchart TD
     A([Start the app from the desktop shortcut]) --> B["1 · Project<br/>Browse… or Create a new project"]
     B --> C{"Every day: bins = complete bins?"}
     C -->|no| C1["Copy the missing .hdr/.adc/.roi,<br/>or move the bin out of 01_raw/"] --> B
-    C -->|yes| R["2 · Raw data QC<br/>Read the raw data, look at the bins to look at,<br/>the figures and the image positions"]
+    C -->|yes| R["2 · Raw data QC<br/>Read the raw data, look at the flagged bins,<br/>the figures and the image positions"]
     R --> R1{"Failed bins?"}
     R1 -->|yes| R2["Move them out of 01_raw/<br/>(e.g. Failed_acquisitions_rawdata), Rescan"] --> R
     R1 -->|no| E["3 · Choose the spreadsheet, map its columns,<br/>Save the metadata for the EcoTaxa tables"]
@@ -198,7 +198,8 @@ other pages; each page shows it at the top, with a **Rescan** button.
   left. It is saved every 20 bins: if the page is left, the next run goes on from there.
 - The page then writes `02_raw_qc/bins_flags.csv` (put in the EcoTaxa tables by step 5) and the report
   `02_raw_qc/bins_qc_report_<YYYYMMDD-HHMMSS>.txt`, again each time the results change: nothing to click.
-- Read the list of the bins to look at (the checks are in section 6 below; *What each check means* on the page).
+- Read the bins flagged 4 (bad value) and their causes, e.g. *11 bins flag 4 (bad value): few ROIs per trigger 7,
+  incomplete run 4* (the checks are in section 6 below; *What each check means* on the page).
   **Move the failed acquisitions out of `01_raw/`** (e.g. to `Failed_acquisitions_rawdata/`) and click **Rescan**, so
   that step 4 does not spend time on them.
 - Look at the figures against time: concentration in ROIs mL⁻¹, ROIs recorded (`roiCount` of the `.hdr`), triggers
@@ -503,7 +504,9 @@ python scripts/project_status.py Y:\ifcb_sn225_jc278_pap2025new
 python scripts/project_status.py Y:\ifcb_sn225_jc278_pap2025new Y:\ifcb_sn225_ce26008_ar7e
 ```
 
-- Then the date of each step (raw data QC, features, metadata, EcoTaxa tables) and the steps done out of order: EcoTaxa zips older than their feature file, the metadata or the raw data QC, a spreadsheet changed after the metadata were saved, bins added after a step (the Current status page of the app).
+- Then the date of each step (raw data QC, features, metadata, EcoTaxa tables), the bins of each flag with their causes
+  (e.g. *4 bins flag 3 (probably bad value): position jump 2, repeated coordinate 2*; a bin with several causes counts
+  once in the bins and once in each cause), and the steps done out of order: EcoTaxa zips older than their feature file, the metadata or the raw data QC, a spreadsheet changed after the metadata were saved, bins added after a step (the Current status page of the app).
 
 - Writes nothing. Prints, per day, the bins in `01_raw/`, the complete bins (`.hdr` + `.adc` + `.roi`), the feature
   files and the EcoTaxa zips; days where they differ are marked with `<` (the table of step 1 in the app).

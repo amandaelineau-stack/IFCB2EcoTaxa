@@ -21,8 +21,7 @@ STEP_TITLES = {1: "1 · Project", 2: "2 · Raw data QC", 3: "3 · Sampling metad
 ICONS = {"done": "✅", "check": "⚠️", "todo": ":material/check_box_outline_blank:", "running": ":material/hourglass_top:"}
 
 
-def plural_bins(n):
-    return f"{n} bin{'s' if n != 1 else ''}"
+plural_bins = project.plural_bins
 
 # Reading a project on the network drive can take a minute: kept in memory, read again by rescan() or after 10 min
 scan_project = st.cache_data(ttl=600, show_spinner="Reading the project folder (up to a minute on a network drive, this is normal)…")(project.scan_project)
@@ -232,7 +231,7 @@ def saved_metadata_problems(root):
 
 def flag_map(df):
     """The map of steps 2 and 3 on a real background map (zoom with the mouse wheel), one point per bin coloured by
-    qc.map_status (red bad run, orange metadata to check, blue nothing to report), the reasons on hover; then a line
+    qc.map_status (red run flag 4, orange metadata flag 3 or 9, blue no flag), the reasons on hover; then a line
     with the numbers of bins. The PNG of 04_sampling_metadata_qc/figures/ is qc.position_map (a fixed map).
     The map is the JSON of st.map (a pydeck layer of our own drew huge discs, 2026-11-26), made pickable and given the
     bin, status and reasons, inside a pydeck Deck that carries the tooltip: st.pydeck_chart only calls its to_json()."""
@@ -249,7 +248,7 @@ def flag_map(df):
     rgb = {s: [int(c[i:i + 2], 16) for i in (1, 3, 5)] + [255] for s, c in qc.STATUSES}
     pos = pos.assign(lat=pos["object_lat"].round(4), lon=pos["object_lon"].round(4), color=pos["status"].map(rgb),
                      reasons=pos["to check"].fillna("") if "to check" in pos.columns else "",
-                     top=(pos["status"] != "nothing to report").astype(int)).sort_values("top")  # flagged on top
+                     top=(pos["status"] != "no flag").astype(int)).sort_values("top")  # flagged on top
     span_km = 111 * max(pos["lon"].max() - pos["lon"].min(), pos["lat"].max() - pos["lat"].min(), 0.01)
     # metres: a point is about 1/250 of the cruise wide (st.map keeps at least 3 pixels)
     spec = json.loads(st_map.to_deckgl_json(pos[["lat", "lon"]].assign(color="#000000"), "lat", "lon",
@@ -260,9 +259,9 @@ def flag_map(df):
     deck = pdk.Deck(tooltip={"html": "<b>{bin}</b><br/>{status}<br/>lat {lat}, lon {lon}<br/>{reasons}"})
     deck.to_json = lambda: json.dumps(spec)
     st.pydeck_chart(deck)
-    st.caption(" · ".join(f"{s}: {n}" for s, n in counts.items()) + ". 🔴 bad run of the raw data QC (flag 4) · "
-               "🟠 metadata missing or out of range (`sample_metadata_flag` 9 or 3), or a position to check · 🔵 nothing "
-               "to report. Mouse wheel to zoom, drag to move, hover a point for its reasons. The positions come from "
+    st.caption(" · ".join(f"{s}: {n}" for s, n in counts.items()) + ". 🔴 run flag 4 (bad value) in the raw data QC · "
+               "🟠 metadata flag 3 (probably bad value) or 9 (missing value) in `sample_metadata_flag` · 🔵 no "
+               "flag. Mouse wheel to zoom, drag to move, hover a point for its reasons. The positions come from "
                "the metadata of step 3 (the columns chosen there, e.g. lat_corrected): the IFCB records none.")
 
 
@@ -295,8 +294,9 @@ def _progress(folder):
     if counted < n_bins:
         out[2] = ("todo", f"{plural_bins(n_bins - counted)} not checked yet")
     else:
-        n = len({p["bin"] for p in project.check_bins(stats, metadata.bin_time, project.is_discrete(str(folder))) if p["check"] != "Gap in the sampling"})
-        out[2] = ("check", f"{plural_bins(n)} to look at") if n else ("done", "no bin to look at")
+        discrete = project.is_discrete(str(folder))
+        flags = project.raw_flags(project.qc_rows(stats, project.check_bins(stats, metadata.bin_time, discrete), discrete))
+        out[2] = ("check", "; ".join(flags)) if flags else ("done", "no bin flagged")
     feat = extraction_status(folder)
     bad = set(project.bad_bins(str(folder)))  # not processed by default: they do not keep a step from being done
     left = sum(1 for b in bins_without_features(str(folder)) if b not in bad)
@@ -308,11 +308,12 @@ def _progress(folder):
         out[4] = ("check", f"{plural_bins(len(feat['errors']))} failed in the last run")
     else:
         out[4] = ("done", "every bin has its features")
-    if metadata_rows(folder) is None:
+    rows = metadata_rows(folder)
+    if rows is None:
         out[3] = ("todo", "no metadata saved yet")
     else:
-        n = len({p["bin"] for p in saved_metadata_problems(folder) if p["bin"]})
-        out[3] = ("check", f"{plural_bins(n)} with a point to check") if n else ("done", "metadata saved, no point to check")
+        flags = project.metadata_flags(rows)
+        out[3] = ("check", "; ".join(flags)) if flags else ("done", "metadata saved, no bin flagged")
     eco = extraction_status(folder, "ecotaxa")
     upload = extraction_status(folder, "ecotaxa_upload")
     if eco and eco.get("running"):

@@ -363,9 +363,9 @@ if ok:
         st.subheader("C · Points to check and correct")
         if problems:
             summary = pd.Series([p["check"] for p in problems]).value_counts()
-            st.warning(f"**{len(problems)} point(s) to check** before the EcoTaxa tables: "
-                       + " · ".join(f"{check} ({n})" for check, n in summary.items())
-                       + ". Correct the spreadsheet, then choose it again.")
+            st.warning("".join("**{}**{}{}  \n".format(*x.partition(":")) for x in project.metadata_flags(out))
+                       + f"{len(problems)} point{'s' if len(problems) != 1 else ''} to check before the EcoTaxa tables, "
+                       "one per line below: correct the spreadsheet, then choose it again.")
             st.dataframe(pd.DataFrame(problems), width="stretch", hide_index=True,
                          column_config={"check": st.column_config.TextColumn("Check", width="medium"),
                                         "detail": st.column_config.TextColumn("Detail", width="large")})
@@ -502,8 +502,8 @@ with tabs[1]:
     if flags is not None:
         st.altair_chart(flags, width="content")
     st.markdown(" · ".join(f"**{s}**: {n} bin{'s' if n > 1 else ''}" for s, n in counts.items()))
-    st.caption('🔴 bad run (flag 4) · 🟠 metadata to check · 🔵 nothing to report. Hover a point for its reasons.', help="🔴 bad run of the raw data QC (step 2, flag 4) · 🟠 metadata missing or out of range "
-               "(`sample_metadata_flag` 9 or 3), or a position to check · 🔵 nothing to report. Hover a point for its "
+    st.caption('🔴 run flag 4 (bad value) · 🟠 metadata flag 3 or 9 · 🔵 no flag. Hover a point for its reasons.', help="🔴 run flag 4 (bad value) in the raw data QC (step 2) · 🟠 metadata flag 3 (probably bad value) or 9 "
+               "(missing value) in `sample_metadata_flag` · 🔵 no flag. Hover a point for its "
                "reasons. Bin-name typos and bins without metadata are in block C only. The positions are the "
                "columns chosen above (e.g. lat_corrected): the IFCB records none.")
 for tab, (c, title) in zip(tabs[2:], shown_vars):

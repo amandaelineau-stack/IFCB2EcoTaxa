@@ -121,7 +121,7 @@ def main():
         print(text, flush=True)
 
     project.write_status(status_path, status)
-    say(f"EcoTaxa project {status['ecotaxa_id']} ({title}; parts checked: {', '.join(map(str, sorted(parts)))}): {len(new)} new bin(s), {len(updates)} to update, "
+    say(f"EcoTaxa project {status['ecotaxa_id']} ({title}; parts checked: {', '.join(map(str, sorted(parts)))}): {len(new)} new bin{'s' if len(new) != 1 else ''}, {len(updates)} to update, "
         f"{len(skipped)} already in EcoTaxa and left out")
     ok = 0
     for z, projid, update in todo:
@@ -148,7 +148,7 @@ def main():
         project.write_status(status_path, status)
     status["finished"] = datetime.now().isoformat(timespec="seconds")
     project.write_status(status_path, status)
-    say(f"Finished: {ok} / {len(todo)} bin(s) without error")
+    say(f"Finished: {ok} / {project.plural_bins(len(todo))} without error")
 
 
 if __name__ == "__main__":

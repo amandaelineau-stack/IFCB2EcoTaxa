@@ -171,7 +171,7 @@ def test_checks():
     tmp = tempfile.mkdtemp()
     path = metadata.write_report(tmp, problems, len(out), "test.xlsx")
     text = open(path, encoding="utf-8").read()
-    assert "Bin name typo?" in text and "4 point(s)" in text, text
+    assert "Bin name typo?" in text and "4 points to check" in text, text
     shutil.rmtree(tmp)
 
 

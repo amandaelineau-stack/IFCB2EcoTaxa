@@ -62,7 +62,7 @@ def features_panel():
                          f"{status['workers']} cores · started {status['started'].replace('T', ' ')}")
         common.preparing(status)
         if status["errors"]:
-            st.warning(f"{len(status['errors'])} bin(s) failed so far, see the list when it ends.")
+            st.warning(f"{project.plural_bins(len(status['errors']))} failed so far, see the list when it ends.")
         st.caption("You can close this tab: the run goes on while this computer is on.")
         st.button("Stop the extraction", on_click=common.stop_extraction, args=(status["pid"],))
         return

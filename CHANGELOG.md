@@ -5,6 +5,9 @@ EcoTaxa table as `process_ifcb_ecotaxa_pipeline_release`.
 
 ## Not released yet
 
+- Flagged bins said the same way everywhere (menu, steps 1 to 5, Current status, scripts): the bins of each flag with
+  the SeaDataNet L20 name and their causes, e.g. *11 bins flag 4 (bad value): few ROIs per trigger 7, incomplete run 4*;
+  map legend *run flag 4 (bad value)*, *metadata flag 3 or 9*, *no flag*; plurals written out (no more *bin(s)*).
 - Repository organised in folders: `scripts/` (command line, now `python scripts/<script>.py`), `ifcb2ecotaxa/`
   (shared code), `app_pages/` (pages of the app), `data/`, `tests/`; README split into `docs/`.
 - Lighter pages: explanations in the ? icons and a link to the protocol under each title; step 5 in two tabs (make the zips, upload).

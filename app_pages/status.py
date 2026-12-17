@@ -45,14 +45,12 @@ for i, name in enumerate(chosen):
     bar.progress(i / len(chosen), text=f"Reading {name} ({i + 1} / {len(chosen)}; about a minute per project on a "
                                        f"network drive, this is normal) · {project.time_left(i, len(chosen), time.time() - t0)}")
     t = timeline(str(parent / name))
-    checked = t["sampling_metadata_qc_report"].endswith(", 0 point(s) to check")
     meta = ("☐ not saved" if not t["metadata"] else
-            f"{'✅' if checked and not t['metadata_flagged'] else '⚠️'} {t['metadata']}"
-            + (f" · {t['metadata_flagged']} bin(s) flagged" if t["metadata_flagged"] else ""))
+            " · ".join([f"{'⚠️' if t['metadata_flags'] else '✅'} {t['metadata']}", *t["metadata_flags"]]))
     rows.append({"Project": name, "Bins": t["bins"], "Days": t["days"],
-                 "Raw data QC": (f"{'⚠️' if t['bad_bins'] else '✅'} {t['raw_check']}"
-                                    + (f" · {t['bad_bins']} bad" if t["bad_bins"] else "")) if t["raw_check"] else "☐",
-                 "Metadata": meta, "Last sampling metadata QC": t["sampling_metadata_qc_report"],
+                 "Raw data QC": " · ".join([f"{'⚠️' if t['raw_flags'] else '✅'} {t['raw_check']}", *t["raw_flags"]])
+                                if t["raw_check"] else "☐",
+                 "Metadata": meta,
                  "Features": done(t["features"], t["good_bins"], t["bad_features"], t["bad_bins"]),
                  "Features made": t["features_made"],
                  "EcoTaxa tables and images": done(t["zips"], t["good_bins"], t["bad_zips"], t["bad_bins"]),
@@ -66,14 +64,15 @@ st.dataframe(table.drop(columns="_order"), width="stretch", hide_index=True,
              column_config={"Project": st.column_config.TextColumn(pinned=True)})
 st.caption('✅ done · ⚠️ to look at · ☐ not done', help="✅ done · ⚠️ to look at · ☐ not done. *Features* and *EcoTaxa tables and images*: bins done / complete bins, without "
            "the bad bins of the raw data QC (flag 4, not processed unless asked), counted apart. Dates: "
-           "when the files were written (oldest → newest). *Metadata flagged*: bins not in the spreadsheet or with an "
-           "empty or doubtful value (`sample_metadata_flag` 3 or 9 in the EcoTaxa tables).")
+           "when the files were written (oldest → newest). *Raw data QC* and *Metadata*: the bins of each flag "
+           "(`sample_qc_flag`, `sample_metadata_flag`; 3 probably bad value, 4 bad value, 9 missing value) and their "
+           "causes; a bin with several causes counts once in the bins and once in each of its causes.")
 
 late = [r for r in rows if r["_order"]]
 if late:
     st.subheader("Order of the steps")
     for r in late:
-        with st.expander(f"⚠️ {r['Project']}: {len(r['_order'])} point(s)", expanded=len(late) == 1):
+        with st.expander(f"⚠️ {r['Project']}: {len(r['_order'])} point{'s' if len(r['_order']) != 1 else ''}", expanded=len(late) == 1):
             st.markdown("\n".join(f"- {line}" for line in r["_order"]))
 else:
     st.success("The steps were done in order for every project chosen.")

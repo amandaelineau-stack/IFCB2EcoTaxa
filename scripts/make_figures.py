@@ -33,7 +33,7 @@ def main():
     known = project.load_stats(root)
     missing = sum(1 for b in bins if not project.stats_complete(known.get(b)))
     if missing:
-        print(f"Reading the .adc and .hdr of {missing} bin(s): about 25 s per bin on a slow network drive, this is "
+        print(f"Reading the .adc and .hdr of {project.plural_bins(missing)}: about 25 s per bin on a slow network drive, this is "
               "normal. Saved every 20 bins: a stopped run goes on from there.", flush=True)
     stats = project.bin_stats(root, bins, progress=project.printer("Reading the raw data"))
 
@@ -53,7 +53,9 @@ def main():
     report = metadata.write_report(os.path.join(root, project.RAW_CHECK), problems, len(bins), "02_raw_qc/bins_values.csv", "bins_qc_report")
     qc_file = project.write_qc(root, stats, problems)
 
-    print(f"{len(bins)} bins, {len(problems)} to look at:")
+    for line in project.raw_flags(project.qc_rows(stats, problems, project.is_discrete(root))):
+        print(line)
+    print(f"{len(bins)} bins, {len(problems)} point{'s' if len(problems) != 1 else ''} to check" + (":" if problems else "."))
     for p in problems:
         print(f"  {p['check']}: {p['bin']} {p['detail']}")
     print(f"\n{len(saved['files'])} figures in {project.RAW_CHECK}/figures/ and {project.METADATA_CHECK}/figures/: {', '.join(saved['files'])}")

@@ -165,7 +165,7 @@ def test_warnings():
         assert any("not the one of the last extraction" in x for x in w) and any("v1.4.0" in x for x in w)
         assert any("did not finish (3 / 9 bins)" in x for x in w)
         w = project.warnings(root, "ecotaxa")
-        assert any("1 bin(s) without features" in x for x in w) and any("No metadata file" in x for x in w)
+        assert any("1 bin without features" in x for x in w) and any("No metadata file" in x for x in w)
         assert any("No sampling metadata QC report yet" in x for x in w), w
         with open(os.path.join(root, project.RAW_CHECK, "bins_qc_report_20261119_100000.txt"), "w") as f:
             f.write("Bins check\nFrom: x\n9 bins, 0 point(s) to check\n")
@@ -191,10 +191,20 @@ def test_timeline():
         os.utime(os.path.join(root, project.METADATA, "metadata_ecotaxa.csv"), (2e9, 2e9))
         t = project.timeline(root)  # metadata saved after the zips, and without the second bin
         assert (t["bins"], t["features"], t["zips"], t["metadata_flagged"]) == (2, 2, 2, 2), t
+        assert t["metadata_flags"] == ["2 bins flag 9 (missing value): not in the spreadsheet 1"], t["metadata_flags"]
         assert len(t["order"]) == 2 and "older than the metadata" in t["order"][1], t["order"]
         os.utime(feat, (3e9, 3e9))  # second bin re-extracted after its zip
         assert any("older than its feature file: make them again (step 5, chosen bins): " + bins[1] in x
                    for x in project.timeline(root)["order"])
+
+
+def test_flag_summary():
+    rows = [("4", "Incomplete run"), ("4", "Few ROIs per trigger"), ("4", "Few ROIs per trigger; Incomplete run"),
+            ("3", "Position jump"), ("9", "")]
+    assert project.flag_summary(rows) == ["1 bin flag 3 (probably bad value): position jump 1",
+                                          "3 bins flag 4 (bad value): incomplete run 2, few ROIs per trigger 2",
+                                          "1 bin flag 9 (missing value)"], project.flag_summary(rows)
+    assert project.flag_summary([]) == []
 
 
 def test_sampling_mode():

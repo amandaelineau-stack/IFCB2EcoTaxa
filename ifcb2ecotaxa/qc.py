@@ -112,19 +112,19 @@ def colour(values):
 
 
 BAD = "#c62828"  # red: a bad bin of the raw data QC (flag 4)
-STATUSES = [("bad run (flag 4)", BAD), ("metadata to check", TO_CHECK), ("nothing to report", SERIES)]
+STATUSES = [("run flag 4 (bad value)", BAD), ("metadata flag 3 or 9", TO_CHECK), ("no flag", SERIES)]
 BAD_RUN = ("Incomplete run", "Few ROIs per trigger", "Few images per trigger")  # the checks of step 2 that flag a bin 4 (old name: files written before 2026-12-17)
 WORLD = Path(__file__).resolve().parent.parent / "data" / "land-50m.json"  # Natural Earth 1:50m land (public domain), via world-atlas (ISC)
 
 
 def map_status(df):
-    """The worst problem of each bin, for the map: bad run (red), metadata to check (orange: sample_metadata_flag 3 or
-    9, position jump, lat/lon out of range), nothing to report (blue)."""
+    """The worst problem of each bin, for the map: run flag 4 (red), metadata flag 3 or 9 (orange:
+    sample_metadata_flag, or a position out of range), no flag (blue)."""
     to_check = df.get("to check", pd.Series("", index=df.index)).fillna("")
     meta_flag = df.get("sample_metadata_flag", pd.Series("", index=df.index)).fillna("").astype(str)
     position = why(df, MAP) != "ok"
-    return pd.Series(["bad run (flag 4)" if any(c in t for c in BAD_RUN) else
-                      "metadata to check" if f in ("3", "9") or p else "nothing to report"
+    return pd.Series(["run flag 4 (bad value)" if any(c in t for c in BAD_RUN) else
+                      "metadata flag 3 or 9" if f in ("3", "9") or p else "no flag"
                       for t, f, p in zip(to_check, meta_flag, position)], index=df.index)
 
 
@@ -198,7 +198,7 @@ def position_map(df, width=900, height=460):
                   longitude="lon:Q", latitude="lat:Q", text="label:N").project(**projection)]
     present = [(s, c) for s, c in STATUSES if s in counts]
     cols = [c for c in ("bin", "time", "object_lat", "object_lon", "status", "to check") if c in pos.columns]
-    points = alt.Chart(pos[cols].assign(top=(pos["status"] != "nothing to report").astype(int))).mark_circle(
+    points = alt.Chart(pos[cols].assign(top=(pos["status"] != "no flag").astype(int))).mark_circle(
         size=45, opacity=0.85).encode(
         longitude="object_lon:Q", latitude="object_lat:Q",
         color=alt.Color("status:N", title=None, scale=alt.Scale(domain=[s for s, _ in present], range=[c for _, c in present]),
@@ -381,8 +381,8 @@ def clip_lines(lines, line_id, box, most):
 
 
 def flag_chart(df, height=MAP_HEIGHT):
-    """The bins by longitude and latitude, coloured by map_status (red bad run, orange metadata to check, blue nothing
-    to report), the reasons on hover; zoomable. None without positions."""
+    """The bins by longitude and latitude, coloured by map_status (red run flag 4, orange metadata flag 3 or 9, blue no
+    flag), the reasons on hover; zoomable. None without positions."""
     import altair as alt
     if not {"object_lat", "object_lon"} <= set(df.columns):
         return None
@@ -391,7 +391,7 @@ def flag_chart(df, height=MAP_HEIGHT):
         return None
     present = [(s, c) for s, c in STATUSES if (d["status"] == s).any()]
     cols = [c for c in ("bin", "time", "object_lat", "object_lon", "status", "to check") if c in d.columns]
-    d = d[cols].assign(lon=d["object_lon"], lat=d["object_lat"], top=(d["status"] != "nothing to report").astype(int))
+    d = d[cols].assign(lon=d["object_lon"], lat=d["object_lat"], top=(d["status"] != "no flag").astype(int))
     x, y, background = track_axes(d["lon"], d["lat"])
     points = alt.Chart(d).mark_circle(size=40, opacity=0.85, clip=True).encode(
         x=x, y=y,

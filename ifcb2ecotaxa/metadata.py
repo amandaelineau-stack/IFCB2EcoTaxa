@@ -538,7 +538,7 @@ def write_report(log_dir, problems, n_bins, source_file, name="sampling_metadata
         counts[p["check"]] = counts.get(p["check"], 0) + 1
     with open(path, "w", encoding="utf-8") as f:
         f.write(f"{name.replace('_', ' ').capitalize()}, {datetime.datetime.now(datetime.timezone.utc):%Y-%m-%d %H:%M} UTC\nFrom: {source_file}\n"
-                f"{n_bins} bins, {len(problems)} point(s) to check\n\n")
+                f"{n_bins} bins, {len(problems)} point{'s' if len(problems) != 1 else ''} to check\n\n")
         for check, n in counts.items():
             f.write(f"{n:6d}  {check}\n")
         f.write("\n")

@@ -213,8 +213,8 @@ def main():
 
     save()
     if bad:
-        say(f"{len(bad)} bad bin(s) (flag 4) left out (--include-bad to keep them): {', '.join(bad)}\n")
-    say(f"iFDO reference files: {len(todo)} bin(s) to hash, {len(every) - len(todo)} up to date\n")
+        say(f"{project.plural_bins(len(bad))} flag 4 (bad value) left out (--include-bad to keep them): {', '.join(bad)}\n")
+    say(f"iFDO reference files: {project.plural_bins(len(todo))} to hash, {len(every) - len(todo)} up to date\n")
     t0 = time.time()
     with ThreadPoolExecutor(max_workers=args.workers) as pool:  # threads: the time goes in reading the drive
         futures = {pool.submit(write_ref, root, b, raw[b]): b for b in todo}
@@ -236,10 +236,10 @@ def main():
         header = read_header(root)
         save_header(root, header)  # the set UUID is drawn once, then kept
         path = write_xlsx(root, header, rows)
-        say(f"{path}: {len(rows)} bin(s)\n")
+        say(f"{path}: {project.plural_bins(len(rows))}\n")
         if no_position:
             status["no_position"] = no_position
-            say(f"WARNING: {len(no_position)} bin(s) without latitude/longitude in the metadata of step 3: "
+            say(f"WARNING: {project.plural_bins(len(no_position))} without latitude/longitude in the metadata of step 3: "
                 f"{', '.join(no_position)}\n")
     except Exception as e:
         status["errors"].append(f"spreadsheet: {e}")

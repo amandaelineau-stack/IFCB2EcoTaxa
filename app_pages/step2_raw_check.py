@@ -26,7 +26,7 @@ if not bins:
 known = common.known_stats(folder)
 todo = [b for b in bins if b not in known]
 if todo and not st.session_state.get(f"count_{folder}"):
-    st.info(f"{len(todo)} bin(s) are not read yet, or were read before the instrument values were added. This reads "
+    st.info(f"{project.plural_bins(len(todo))} are not read yet, or were read before the instrument values were added. This reads "
             "their `.adc` and `.hdr` files once (about 25 s per bin on a slow network drive), then the values are kept "
             "in `02_raw_qc/bins_values.csv`. The feature extraction also reads them.")
     if st.button("Read the raw data", type="primary"):
@@ -35,7 +35,7 @@ if todo and not st.session_state.get(f"count_{folder}"):
     st.stop()
 if todo:
     import time
-    bar, t0 = st.progress(0.0, text=f"Reading the raw data of {len(todo)} bin(s)…"), time.time()
+    bar, t0 = st.progress(0.0, text=f"Reading the raw data of {project.plural_bins(len(todo))}…"), time.time()
 
     def show(done, total):
         elapsed = time.time() - t0
@@ -64,10 +64,11 @@ FLAG_COLOURS = {3: "background-color: rgba(235,104,52,.30)", 4: "background-colo
 bad = [r for r in rows if r["sample_qc_flag"] in (3, 4)]
 gaps = [p for p in bin_problems if p["check"] == "Gap in the sampling"]
 if bad:
-    st.warning(f"**{len(bad)} bad bin(s)** (flag 4) out of {len(rows)}. "
-               "Failed acquisitions can be moved out of `01_raw/` before the features; then **Rescan**.")
+    st.warning("  \n".join("**{}**{}{}".format(*x.partition(":")) for x in project.raw_flags(rows))
+               + f"  \nout of {common.plural_bins(len(rows))}. Failed acquisitions can be moved out of `01_raw/` before the "
+               "features; then **Rescan**.")
 else:
-    st.success(f"No bin to look at among the {len(rows)} bins.")
+    st.success(f"No bin flagged among the {common.plural_bins(len(rows))}.")
 show_all = st.toggle("Show every bin", value=not bad, key=f"qc_all_{folder}")
 shown = rows if show_all else bad
 if shown:
@@ -79,15 +80,16 @@ if shown:
                                if col.name in flags.columns else [""] * len(col), axis=0)
     st.dataframe(styled, width="stretch", hide_index=True,
                  column_config={"Reasons": st.column_config.TextColumn(width="large")})
-st.caption("**Red**: bad (flag 4) · grey: not checked (flag 9) · *Flag*: the worst of the bin (1 good). "
+st.caption("**Red**: flag 4 (bad value) · grey: flag 9 (missing value, not checked) · *Flag*: the worst of the bin (1 good value). "
            f"[What each check means]({ui.PROTOCOL_URL}#6-checks-and-what-they-mean)",
            help="Only the run time and roiCount / triggerCount are checked; the other values have no flag and are shown "
                 "here only. Flags of the SeaDataNet L20 list (managed by BODC). The checks with a flag are saved in "
                 f"`{project.RAW_CHECK}/{project.QC_CSV}` and go into the EcoTaxa tables (step 5) as `sample_qc_…` columns, "
                 "so that doubtful bins can be filtered in EcoTaxa.")
 if bin_problems:
-    with st.expander(f"Why each bin is flagged ({len(bin_problems)} points, with the values of the cruise)"
-                     + (f", and {len(gaps)} gap(s) in the sampling" if gaps else "")):
+    flagged = len({p["bin"] for p in bin_problems if p["check"] != "Gap in the sampling"})
+    with st.expander(f"Why each bin is flagged ({common.plural_bins(flagged)}, with the values of the cruise)"
+                     + (f", and {len(gaps)} gap{'s' if len(gaps) != 1 else ''} in the sampling" if gaps else "")):
         st.dataframe(pd.DataFrame(bin_problems).drop(columns=["spreadsheet row", "hours"], errors="ignore"), width="stretch", hide_index=True,
                      column_config={"check": st.column_config.TextColumn("Check"), "bin": st.column_config.TextColumn("Bin"),
                                     "detail": st.column_config.TextColumn("Detail", width="large")})
