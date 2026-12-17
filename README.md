@@ -1,10 +1,10 @@
 # IFCB2EcoTaxa
 
-A reproducible, quality-controlled pipeline from Imaging FlowCytobot (IFCB) raw data to EcoTaxa.
+A reproducible, quality-controlled pipeline to process data obtained the McLane Imaging FlowCytobot (IFCB) and package it for import into the EcoTaxa web platform.
 
-Takes an IFCB cruise from the raw files to the EcoTaxa import files and the BODC export, in six steps. Every step runs **on the command line** (Python scripts) or **in a desktop app** (a [Streamlit](https://streamlit.io) page): both use the same code and write the same files, so a cruise can be started in one and finished in the other. Everything runs on your own computer, so no data leaves it, and the EcoTaxa tables are made by SeaSTAR. SeaSTAR ([NOC-OI/seastar](https://github.com/NOC-OI/seastar)) is installed as a package.
+Takes an IFCB deployment dataset from the raw files to the EcoTaxa import files and the BODC export, in six steps. Every step runs **on the command line** (Python scripts) or **in a desktop app** (a [Streamlit](https://streamlit.io) page): both use the same code and write the same files, so processing the deployment can be started in one and finished in the other. Everything runs locally on your own computer, so no data leaves it, and the EcoTaxa tables are compiled using the SeaSTAR pacakage. SeaSTAR ([NOC-OI/seastar](https://github.com/NOC-OI/seastar)) is installed as a package.
 
-This app was first developed in a fork of SeaSTAR and published in its `devel` branch ([NOC-OI/seastar#17](https://github.com/NOC-OI/seastar/pull/17)); it is maintained here since December 2026.
+This app was first developed in a fork of SeaSTAR and published in its `devel` branch ([NOC-OI/seastar#17](https://github.com/NOC-OI/seastar/pull/17)); it has been maintained here since December 2026.
 
 <img src="docs/images/workflow.png" alt="The six steps of IFCB2EcoTaxa, from the IFCB raw files to EcoTaxa and BODC" width="640">
 
@@ -15,7 +15,7 @@ This app was first developed in a fork of SeaSTAR and published in its `devel` b
 - Hannah Baldwin ([ORCID 0009-0000-4611-8758](https://orcid.org/0009-0000-4611-8758)): National Oceanography Centre, Southampton, United Kingdom
 - Sophie Clayton ([ORCID 0000-0001-7473-4873](https://orcid.org/0000-0001-7473-4873)): National Oceanography Centre, Southampton, United Kingdom
 
-**A technical manuscript describing IFCB2EcoTaxa is in preparation and will be submitted to a journal in January 2027.**
+**A technical manuscript describing IFCB2EcoTaxa is in preparation and will be submitted to a journal in January 2027.** We will share a preprint here once it has been submitted.
 
 ## The six steps
 
