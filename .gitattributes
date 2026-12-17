@@ -1,2 +1,4 @@
 # Windows launchers must keep CRLF line endings
 *.bat text eol=crlf
+# Mac launcher must keep LF line endings
+*.command text eol=lf

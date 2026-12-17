@@ -3,7 +3,7 @@
 How to take the data of one Imaging FlowCytobot (IFCB) cruise from the raw files to the files imported into
 EcoTaxa, at the National Oceanography Centre. It covers the two ways of working:
 
-- **the app** (Windows, in the web browser): every step, with the checks and the figures;
+- **the app** (Windows or Mac, in the web browser): every step, with the checks and the figures;
 - **the command line** (Python): every step too, with the same checks and figures, for scripts or for a remote machine.
 
 Tools: the IFCB → EcoTaxa app ([amandaelineau-stack/IFCB2EcoTaxa](https://github.com/amandaelineau-stack/IFCB2EcoTaxa)),
@@ -124,11 +124,21 @@ three files. Failed acquisitions and bead runs should be moved out of `01_raw/` 
 
 ### App (Windows)
 
-1. Install [git](https://git-scm.com) and Python 3.10 or newer (or Miniconda).
+1. Install [git](https://git-scm.com) and Python 3.11 or newer (or Miniconda).
 2. Get the code: `git clone https://github.com/amandaelineau-stack/IFCB2EcoTaxa.git`.
 3. Double-click `IFCB2EcoTaxa\create_shortcut.bat` once: an **IFCB2EcoTaxa** shortcut appears on the desktop.
 4. Start the app from the shortcut. On the first start, the launcher installs the requirements (a few minutes).
    Keep the black window open while you use the app; close it to stop the app.
+
+### App (Mac, not tested yet)
+
+1. Install [git](https://git-scm.com) and Python 3.11 or newer (python.org or `brew install python`), or Miniconda.
+2. Get the code: `git clone https://github.com/amandaelineau-stack/IFCB2EcoTaxa.git`.
+3. Double-click `IFCB2EcoTaxa/start_ifcb_app.command` in the Finder. It uses the conda environment `ifcb_app` when
+   there is one, otherwise it makes its own Python environment in `IFCB2EcoTaxa/.venv` and installs the requirements
+   there (first start only, a few minutes). Keep the Terminal window open while you use the app; close it to stop the app.
+   To start it from the Dock, drag the file there.
+4. Not on a Mac yet: the weekly or monthly annotation backups (they are Windows scheduled tasks); a backup now works.
 
 ### Command line (Windows, Linux or WSL)
 

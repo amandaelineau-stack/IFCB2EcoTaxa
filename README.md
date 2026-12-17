@@ -64,6 +64,8 @@ On Windows:
 
 The launcher (`start_ifcb_app.bat`) uses the conda environment `ifcb_app` when there is one, otherwise the Python of the computer. On the first start, it installs the requirements (Streamlit, pandas, Pillow, openpyxl, vl-convert, WHOI ifcb-features and SeaSTAR 0.20 from PyPI, the first release with one EcoTaxa acquisition per bin, [NOC-OI/seastar#27](https://github.com/NOC-OI/seastar/pull/27); another SeaSTAR version is replaced at start). Installing WHOI ifcb-features needs [git](https://git-scm.com).
 
+On a Mac (not tested yet): double-click `start_ifcb_app.command` in the Finder. It makes its own Python environment in `.venv` (or uses the conda environment `ifcb_app`) and installs the same requirements on the first start; keep the Terminal window open while you use the app. If the Finder refuses to open it, run `chmod +x start_ifcb_app.command` once in this folder. The weekly or monthly annotation backups are Windows scheduled tasks: not on a Mac yet.
+
 On any system, after the install above: `python -m streamlit run app.py` in this folder.
 
 The feature extraction and the EcoTaxa tables started from the app run as their own process. They go on if the browser tab is closed, as long as the computer stays on and awake. On one core, a bin of about 5,000 ROIs takes about 2 minutes to extract.

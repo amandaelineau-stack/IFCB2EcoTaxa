@@ -4,6 +4,7 @@
 app.py                 starts the app (menu in three groups, icon of each step)
 start_ifcb_app.bat     starts the app (installs what is missing)
 create_shortcut.bat    desktop shortcut "IFCB2EcoTaxa"
+start_ifcb_app.command starts the app on a Mac (double-click in the Finder; own .venv unless conda env ifcb_app)
 requirements.txt
 scripts/               the command line, one script per step (see [command_line.md](command_line.md)), and the API modules
 ifcb2ecotaxa/          the shared code, no interface (project, metadata, qc, ecotaxa, ecotaxa_api) + common, ui
