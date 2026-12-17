@@ -1,10 +1,10 @@
 # IFCB2EcoTaxa
 
-A reproducible, quality-controlled pipeline to process data obtained the McLane Imaging FlowCytobot (IFCB) and package it for import into the EcoTaxa web platform.
+A reproducible, quality-controlled pipeline to process data obtained from the McLane Imaging FlowCytobot (IFCB) and package it for import into the [EcoTaxa](https://ecotaxa.obs-vlfr.fr) web platform.
 
-Takes an IFCB deployment dataset from the raw files to the EcoTaxa import files and the BODC export, in six steps. Every step runs **on the command line** (Python scripts) or **in a desktop app** (a [Streamlit](https://streamlit.io) page): both use the same code and write the same files, so processing the deployment can be started in one and finished in the other. Everything runs locally on your own computer, so no data leaves it, and the EcoTaxa tables are compiled using the SeaSTAR pacakage. SeaSTAR ([NOC-OI/seastar](https://github.com/NOC-OI/seastar)) is installed as a package.
+Takes a dataset from an IFCB deployment through from raw files to the EcoTaxa import files and an iFDO compliant export (in our case to BODC), in six steps. Every step runs **on the command line** (Python scripts) or **in a desktop app** (a [Streamlit](https://streamlit.io) page): both use the same code and write the same files, so processing the deployment can be started in one and finished in the other. Everything runs locally on your own computer, so no data leaves it, and the EcoTaxa tables are compiled using the SeaSTAR pacakage. SeaSTAR ([NOC-OI/seastar](https://github.com/NOC-OI/seastar)) is installed as a package.
 
-This app was first developed in a fork of SeaSTAR and published in its `devel` branch ([NOC-OI/seastar#17](https://github.com/NOC-OI/seastar/pull/17)); it has been maintained here since December 2026.
+This app was first developed within a fork of the SeaSTAR repository and published in its `devel` branch ([NOC-OI/seastar#17](https://github.com/NOC-OI/seastar/pull/17)); it has been maintained separately in this repository since December 2026.
 
 <img src="docs/images/workflow.png" alt="The six steps of IFCB2EcoTaxa, from the IFCB raw files to EcoTaxa and BODC" width="640">
 
@@ -24,9 +24,9 @@ This app was first developed in a fork of SeaSTAR and published in its `devel` b
 | 1 · Project | Creates or opens a project folder; project information and sampling mode (continuous or discrete) |
 | 2 · Raw data QC | Volume analysed, particle concentration, run QC flags (SeaDataNet L20), from the `.adc` and `.hdr` files only |
 | 3 · Sampling metadata and QC | Matches your sample spreadsheet to a shared list of EcoTaxa columns; checks, maps and figures |
-| 4 · Blobs and features extraction | WHOI ifcb-features v1.3.1, in the background on several cores |
-| 5 · EcoTaxa tables and images | One zip per bin made by SeaSTAR, then uploaded to EcoTaxa (split into projects of at most 1,000,000 images). **The upload requires an EcoTaxa account** |
-| 6 · BODC export | iFDO spreadsheet and one reference file per bin for the British Oceanographic Data Centre |
+| 4 · Blobs and features extraction | WHOI ifcb-features v1.3.1, runs in the background on several cores |
+| 5 · EcoTaxa tables and images | One zip per bin made by SeaSTAR, then uploaded to EcoTaxa (split into projects capped at 1,000,000 images each). **The upload requires an EcoTaxa account** |
+| 6 · BODC export | iFDO metadata spreadsheet and one reference file per bin for the British Oceanographic Data Centre |
 
 Additional modules, through the EcoTaxa API. **They require an EcoTaxa account** ([ecotaxa.obs-vlfr.fr](https://ecotaxa.obs-vlfr.fr)): each person logs in with their own.
 
@@ -38,7 +38,7 @@ Additional modules, through the EcoTaxa API. **They require an EcoTaxa account**
 
 ## Install
 
-Needs Python (tested with 3.14 on Windows) and [git](https://git-scm.com). From this folder:
+Requires Python (tested with 3.14 on Windows) and [git](https://git-scm.com). From this folder:
 
 ```
 git clone https://github.com/amandaelineau-stack/IFCB2EcoTaxa
