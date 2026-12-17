@@ -66,7 +66,7 @@ The launcher (`start_ifcb_app.bat`) uses the conda environment `ifcb_app` when t
 
 On any system, after the install above: `python -m streamlit run app.py` in this folder.
 
-The feature extraction and the EcoTaxa tables started from the app run as their own process. They go on if the browser tab is closed, as long as the computer stays on and awake. On one core, a bin of about 5,000 ROIs takes about 2 minutes to extract.
+The feature extraction and the EcoTaxa table generation processes started from the app run as their own process. They will continue to run even if the browser tab is closed, as long as the computer stays on and awake. On one core, a bin of about 5,000 ROIs takes about 2 minutes to extract.
 
 On the command line, one script per step, e.g. `python scripts/make_ecotaxa.py <project> --blobs`: see [docs/command_line.md](docs/command_line.md).
 
@@ -74,7 +74,7 @@ On the command line, one script per step, e.g. `python scripts/make_ecotaxa.py <
 
 | Document | For |
 |---|---|
-| [docs/PROTOCOL.md](docs/PROTOCOL.md) | Step-by-step protocol, in the app and on the command line, and what each check means |
+| [docs/PROTOCOL.md](docs/PROTOCOL.md) | Step-by-step pipeline protocol, in the app and on the command line, and what each check means |
 | [docs/steps.md](docs/steps.md) | What each step does, in detail, and the EcoTaxa columns it writes |
 | [docs/project_layout.md](docs/project_layout.md) | The folders of a project and which step writes and reads each file |
 | [docs/command_line.md](docs/command_line.md) | Every script and its options, install problems |
