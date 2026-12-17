@@ -2,7 +2,7 @@
 
 A reproducible, quality-controlled pipeline to process data obtained from the McLane Imaging FlowCytobot (IFCB) and package it for import into the [EcoTaxa](https://ecotaxa.obs-vlfr.fr) web platform.
 
-Takes a dataset from an IFCB deployment through from raw files to the EcoTaxa import files and an iFDO compliant export (in our case to BODC), in six steps. Every step runs **on the command line** (Python scripts) or **in a desktop app** (a [Streamlit](https://streamlit.io) page): both use the same code and write the same files, so processing the deployment can be started in one and finished in the other. Everything runs locally on your own computer, so no data leaves it, and the EcoTaxa tables are compiled using the SeaSTAR pacakage. SeaSTAR ([NOC-OI/seastar](https://github.com/NOC-OI/seastar)) is installed as a package.
+Takes a dataset from an IFCB deployment from the raw files to the EcoTaxa import files and an iFDO-compliant export (in our case to BODC), in six steps. Every step runs **on the command line** (Python scripts) or **in a desktop app** (a [Streamlit](https://streamlit.io) page): both use the same code and write the same files, so processing the deployment can be started in one and finished in the other. Everything runs locally on your own computer, so no data leaves it, and the EcoTaxa tables are compiled using the SeaSTAR package. SeaSTAR ([NOC-OI/seastar](https://github.com/NOC-OI/seastar)) is installed as a package.
 
 This app was first developed within a fork of the SeaSTAR repository and published in its `devel` branch ([NOC-OI/seastar#17](https://github.com/NOC-OI/seastar/pull/17)); it has been maintained separately in this repository since December 2026.
 
@@ -68,7 +68,7 @@ On a Mac (not tested yet): double-click `start_ifcb_app.command` in the Finder. 
 
 On any system, after the install above: `python -m streamlit run app.py` in this folder.
 
-The feature extraction and the EcoTaxa table generation processes started from the app run as their own process. They will continue to run even if the browser tab is closed, as long as the computer stays on and awake. On one core, a bin of about 5,000 ROIs takes about 2 minutes to extract.
+The feature extraction and the EcoTaxa table generation processes started from the app run as their own processes. They will continue to run even if the browser tab is closed, as long as the computer stays on and awake. On one core, a bin of about 5,000 ROIs takes about 2 minutes to extract.
 
 On the command line, one script per step, e.g. `python scripts/make_ecotaxa.py <project> --blobs`: see [docs/command_line.md](docs/command_line.md).
 
@@ -76,7 +76,7 @@ On the command line, one script per step, e.g. `python scripts/make_ecotaxa.py <
 
 | Document | For |
 |---|---|
-| [docs/PROTOCOL.md](docs/PROTOCOL.md) | Step-by-step pipeline protocol, in the app and on the command line, and what each check means |
+| [docs/PROTOCOL.md](docs/PROTOCOL.md) | Protocol for the six steps and the additional modules, in the app and on the command line, and what each check means |
 | [docs/steps.md](docs/steps.md) | What each step does, in detail, and the EcoTaxa columns it writes |
 | [docs/project_layout.md](docs/project_layout.md) | The folders of a project and which step writes and reads each file |
 | [docs/command_line.md](docs/command_line.md) | Every script and its options, install problems |
