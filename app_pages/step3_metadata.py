@@ -2,6 +2,7 @@
 figures of the environmental values, before the EcoTaxa tables. The figures are saved as PNG in 04_sampling_metadata_qc/figures/."""
 import os
 import re
+import sys
 from pathlib import Path
 
 import pandas as pd
@@ -20,6 +21,12 @@ folder = common.current_project()
 
 def browse_file(key):
     """File dialog for the spreadsheet of the sample metadata."""
+    if sys.platform == "darwin":
+        path = ui.mac_choose("file", st.session_state.get(key) or folder / project.METADATA,
+                             "Choose the spreadsheet of the sample metadata")
+        if path:
+            st.session_state[key] = str(Path(path))
+        return
     import tkinter as tk
     from tkinter import filedialog
     root = tk.Tk()

@@ -1,5 +1,7 @@
 """Page pieces shared by the two pages of the app."""
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import streamlit as st
@@ -17,8 +19,27 @@ def protocol_link(anchor):
 DEFAULT_PARENT = "Y:\\" if Path("Y:/").is_dir() else str(Path.home())
 
 
+def mac_choose(what, start, prompt):
+    """Finder dialog on a Mac ("folder" or "file"); the chosen path, or None if cancelled. tkinter cannot be used there:
+    Streamlit runs the page outside the main thread and macOS then kills the app (NSException, Sophie, 2026-12-17)."""
+    start = str(start or "")
+    start = start if Path(start).is_dir() else str(Path(start).parent) if Path(start).parent.is_dir() else str(Path.home())
+    script = ["on run argv", "set here to POSIX file (item 2 of argv)",
+              f"POSIX path of (choose {what} with prompt (item 1 of argv) default location here)", "end run"]
+    r = subprocess.run(["osascript"] + sum((["-e", line] for line in script), []) + [prompt, start],
+                       capture_output=True, text=True)
+    if r.returncode and "-128" not in r.stderr:  # -128 = Cancel; anything else: say it, the path can be typed
+        st.warning(f"The Finder dialog did not open ({r.stderr.strip()}): type the path in the field.")
+    return r.stdout.strip() or None
+
+
 def browse(key):
     """Folder dialog of this computer (the app runs locally)."""
+    if sys.platform == "darwin":
+        path = mac_choose("folder", st.session_state.get(key) or DEFAULT_PARENT, "Choose the folder")
+        if path:
+            st.session_state[key] = str(Path(path))
+        return
     import tkinter as tk
     from tkinter import filedialog
     root = tk.Tk()
