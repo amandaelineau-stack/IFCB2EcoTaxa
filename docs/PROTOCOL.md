@@ -729,7 +729,7 @@ files.
 
 In EcoTaxa, `process_feature_extractor` (e.g. `whoi_v4_release131`) and `process_feature_extractor_release`
 (e.g. `v1.3.1 (commit 1d0687e)`) say which WHOI version measured the features; `process_ifcb_ecotaxa_pipeline_release` (e.g.
-`20261207_v1.0`) and `process_seastar_release` (e.g. `0.20`)
+`20261217_v1.0`) and `process_seastar_release` (e.g. `0.20`)
 which versions of this pipeline and of SeaSTAR made the table. The three versions are also shown on the Status page
 and printed by `project_status.py`.
 

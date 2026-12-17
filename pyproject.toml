@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ifcb2ecotaxa"
-version = "20261207.1.0"  # PIPELINE_VERSION 20261207_v1.0 written the way pip accepts
+version = "20261217.1.0"  # PIPELINE_VERSION 20261217_v1.0 written the way pip accepts
 description = "A reproducible, quality-controlled pipeline from Imaging FlowCytobot (IFCB) raw data to EcoTaxa"
 readme = "README.md"
 license = "GPL-3.0-only"

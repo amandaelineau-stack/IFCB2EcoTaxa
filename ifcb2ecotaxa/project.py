@@ -36,7 +36,7 @@ BIN_RE = re.compile(r"D\d{8}T\d{6}_IFCB\d+")
 
 # Version of this pipeline (IFCB2EcoTaxa), <date>_v<major>.<minor>: change it at each release. Shown on the
 # Status page and written to process_ifcb_ecotaxa_pipeline_release of the EcoTaxa tables.
-PIPELINE_VERSION = "20261207_v1.0"
+PIPELINE_VERSION = "20261217_v1.0"
 
 
 def seastar_version(readable=False):

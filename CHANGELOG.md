@@ -3,7 +3,7 @@
 Versions are named `<YYYYMMDD>_v<major>.<minor>` (`PIPELINE_VERSION` in `ifcb2ecotaxa/project.py`), written to every
 EcoTaxa table as `process_ifcb_ecotaxa_pipeline_release`.
 
-## Not released yet
+## 20261217_v1.0 (17 December 2026, first public release)
 
 - Flagged bins said the same way everywhere (menu, steps 1 to 5, Current status, scripts): the bins of each flag with
   the SeaDataNet L20 name and their causes, e.g. *11 bins flag 4 (bad value): few ROIs per trigger 7, incomplete run 4*;
