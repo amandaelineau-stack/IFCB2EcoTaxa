@@ -99,7 +99,7 @@ would look good). The NOC IFCB QC procedure, in development, will add more.
 - **Incomplete run** (bad, flag 4): the run time is less than half the expected one. A 5 mL sample takes about
   1200 s; the expected time is scaled to the `SyringeSampleVolume` of the `.hdr`, or to its
   `altSyringeSampleVolume` when `sampleType` is Alternative (600 s for 5 mL, 300 s for 2.5 mL).
-- **Few images per trigger** (bad, flag 4): `roiCount` / `triggerCount` of the `.hdr` under 0.85, i.e. more than
+- **Few ROIs per trigger** (bad, flag 4): `roiCount` / `triggerCount` of the `.hdr` under 0.85, i.e. more than
   15 % fewer ROIs than triggers, ROIs lost.
 - **Gap in the sampling**: no bin for a long time (instrument stopped, or bins missing from `01_raw/`); not a flag, and
   not applicable to discrete samples (e.g. Niskin bottles analysed in batches): not checked when step 3

@@ -84,7 +84,7 @@ def frame(stats, meta_rows, problems, discrete=True):
 
 # When a bin has several reasons in one figure, its colour is the first of this list (the tooltip gives them all):
 # one colour per reason keeps the legend short, combinations made it too long to read.
-PRIORITY = ["Incomplete run", "Few images per trigger", "Out of range", "Not a number", "Position jump",
+PRIORITY = ["Incomplete run", "Few ROIs per trigger", "Out of range", "Not a number", "Position jump",
             "Repeated coordinate", "Gap in the sampling"]
 
 
@@ -113,7 +113,7 @@ def colour(values):
 
 BAD = "#c62828"  # red: a bad bin of the raw data QC (flag 4)
 STATUSES = [("bad run (flag 4)", BAD), ("metadata to check", TO_CHECK), ("nothing to report", SERIES)]
-BAD_RUN = ("Incomplete run", "Few images per trigger")  # the checks of step 2 that flag a bin 4
+BAD_RUN = ("Incomplete run", "Few ROIs per trigger", "Few images per trigger")  # the checks of step 2 that flag a bin 4 (old name: files written before 2026-12-17)
 WORLD = Path(__file__).resolve().parent.parent / "data" / "land-50m.json"  # Natural Earth 1:50m land (public domain), via world-atlas (ISC)
 
 

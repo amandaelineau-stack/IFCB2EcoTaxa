@@ -80,7 +80,7 @@ def test_create_and_scan():
         assert all(r["sample_qc_gap_before_h"] == "" for r in project.qc_rows(cruise, [], discrete=True))
         assert [p["check"] for p in project.check_bins({"D20260802T010000_IFCB225": {  # one bin is enough
             "rois": 80, "triggers": 100, "images_per_trigger": 0.8, "run_time": 250, "syringe_ml": 2.5}}, t)] == ["Incomplete run",
-                                                                                     "Few images per trigger"]
+                                                                                     "Few ROIs per trigger"]
 
         ok = {"rois": 3000, "ml_analyzed": 4.5, "rois_per_ml": 666, "triggers": 2950, "images_per_trigger": 1.02,
               "run_time": 1200, "humidity": 22, "humidity_alarm": 90, "stream_y_median": 560, "stream_y_spread": 440,
@@ -127,7 +127,7 @@ def test_create_and_scan():
         os.utime(qc_file, (1, 1))  # the same content again: the file is not rewritten
         project.write_qc(root, cruise, project.check_bins(cruise, t))
         assert os.path.getmtime(qc_file) == 1
-        assert found == {("D20260802T010000_IFCB225", "Few images per trigger"),
+        assert found == {("D20260802T010000_IFCB225", "Few ROIs per trigger"),
                          ("D20260802T060000_IFCB225", "Incomplete run")}, found
 
         s = project.scan_project(root)

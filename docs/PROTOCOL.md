@@ -202,7 +202,7 @@ other pages; each page shows it at the top, with a **Rescan** button.
   **Move the failed acquisitions out of `01_raw/`** (e.g. to `Failed_acquisitions_rawdata/`) and click **Rescan**, so
   that step 4 does not spend time on them.
 - Look at the figures against time: concentration in ROIs mL⁻¹, ROIs recorded (`roiCount` of the `.hdr`), triggers
-  (`triggerCount`), humidity. ROIs well under the triggers: ROIs lost (*Few images per trigger*). **In each figure, only the bins flagged
+  (`triggerCount`), humidity. ROIs well under the triggers: ROIs lost (*Few ROIs per trigger*). **In each figure, only the bins flagged
   for a reason that figure shows are coloured, and the legend names the reason** (a bin with several reasons takes
   the colour of the main one). Hover a point: *to check* lists every reason of the bin. Drag to pan, Shift + mouse
   wheel to zoom, double-click to go back.
@@ -214,17 +214,17 @@ other pages; each page shows it at the top, with a **Rescan** button.
   cells not checked (flag 9). The flags are the SeaDataNet L20 flags (managed by BODC): 1 good value, 3 probably bad value, 4 bad value,
   9 missing value. Only the well-established checks, none compared with the rest of the cruise (a whole cruise with a
   problem would look good): *Incomplete run* (run time < half the expected, 1200 s per 5 mL of the `SyringeSampleVolume`
-  of the `.hdr`, or of `altSyringeSampleVolume` when `sampleType` is Alternative) and *Few images per trigger* (`roiCount` / `triggerCount` of the `.hdr` under 0.85), both bad (4). The other
+  of the `.hdr`, or of `altSyringeSampleVolume` when `sampleType` is Alternative) and *Few ROIs per trigger* (`roiCount` / `triggerCount` of the `.hdr` under 0.85), both bad (4). The other
   values (ROIs, volume, humidity) are given without a flag; the NOC IFCB QC
   procedure, in development, will add checks. *Gap in the sampling* is not a flag, and is not applicable to discrete
   samples (Niskin bottles analysed in batches): it is not checked once step 3 is saved in discrete mode. *Why each bin is flagged* gives each reason with its values.
 - The result of the checks is saved in `02_raw_qc/bins_flags.csv` and goes into the EcoTaxa tables. One bin = one EcoTaxa sample = one acquisition (SeaSTAR makes one acquisition per bin, `acq_id` = the bin). In EcoTaxa an acquisition is a subsample, and an IFCB sample is never split (one Niskin bottle, one net, one stretch of continuous sampling = one bin), so since 2026-12-14 (Amanda Elineau, after the EcoTaxa team) every value of the bin is a `sample_` column: the sampling (position, depth, continuous, Niskin or net, environment), how the instrument was set up for the run (the settings and counts of the `.hdr`, written `acq_` by SeaSTAR and renamed by step 5: `sample_sample_type`, `sample_camera_gain`, `sample_syringe_sample_volume_ml`, PMT voltages and thresholds (`sample_pmt_a_high_voltage_v`…) and their `alt_` versions, `sample_trigger_count`, `sample_roi_count`) and the checks of the run. Only `acq_id` (= the bin) stays `acq_`; the instrument and its serial number (SeaSTAR's `acq_instrument` and `acq_sn`, the instrument, not the sample) become `process_acq_instrument` (`IFCB`) and `process_acq_instrument_sn` (the number only, e.g. `225`). The `process_` columns are in this order: id, instrument, serial number, pixel size, feature extractor and versions (WHOI, SeaSTAR, this pipeline), QC procedure, date, time, operator. `object_` = each image with the values of its trigger (`object_peak_a_v`, `object_time_of_flight_us`…; every number column ends with its unit).
   The check columns: the volume analysed (`sample_volume_analyzed_ml`, for concentrations); the run time
-  (`sample_qc_run_time_s`) with its flag; the flag of the images per trigger (`sample_qc_images_per_trigger_flag`: the ratio
+  (`sample_qc_run_time_s`) with its flag; the flag of the ROIs per trigger (`sample_qc_images_per_trigger_flag`: the ratio
   is `sample_roi_count` / `sample_trigger_count` of the same table, so it is not repeated); the worst flag of the bin
   (`sample_qc_flag`), its causes (`sample_qc_flag_causes`, `ok` if none) and the procedure (`process_qc_procedure`, the same text for every bin); the hours
   without a bin before the bin (`sample_qc_gap_before_h`, a check of the deployment, 0 if no gap, no flag; empty for discrete samples). The checks
-  to come with the NOC IFCB QC procedure (cut images, core sample stream, images per trigger, saturated signal) are
+  to come with the NOC IFCB QC procedure (cut images, core sample stream, ROIs per trigger, saturated signal) are
   for version 2: no empty column is reserved for them. EcoTaxa accepts 60 free `sample_` columns: about 56 for
   PAP2025, 51 for AR7E (step 5 warns above 60). History: `acq_qc_` columns from 2026-12-07 to 12-14, `sample_acq_qc_`
   from 2026-11-25 to 12-07, `sample_qc_` before (SeaSTAR then made one acquisition per trigger). Doubtful bins are
@@ -689,7 +689,7 @@ Reads the header saved on the page of step 6 (`07_bodc/bodc_header.json`). `--bi
 | 4 | Repeated coordinate (continuous mode) | A latitude or longitude copied from the next or previous row |
 | 4 | Out of range | A typo (salinity 350 for 35.0), or a unit error |
 | 2 | Incomplete run (run time < half the expected: 1200 s per 5 mL of `SyringeSampleVolume`, so 600 s for 5 mL), flag 4 | A run stopped early |
-| 2 | Few images per trigger (`roiCount` / `triggerCount` of the `.hdr` under 0.85: more than 15 % fewer ROIs than triggers), flag 4 | Triggers without a ROI: ROIs lost |
+| 2 | Few ROIs per trigger (`roiCount` / `triggerCount` of the `.hdr` under 0.85: more than 15 % fewer ROIs than triggers), flag 4 | Triggers without a ROI: ROIs lost |
 | 2 | Gap in the sampling (not a flag; not checked for discrete samples) | Instrument stopped, or bins missing from `01_raw/` |
 | 2 | ROI x against ROI y of a bin (a plot, no flag) | Spread out or moved: bad flow (blocked needle, pump) |
 | 3 | Blob not on the particle | Segmentation problem: check focus and the image |

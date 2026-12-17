@@ -402,7 +402,7 @@ def save_stats(root, stats):
 # (against the cruise median; a low count is often real), high humidity (the IFCB stops above its alarm), stream
 # shifted or wide and many cut images (against the cruise median: to be developed by the NOC IFCB QC work; since
 # 2026-12-07 not shown at all, their calculation is not accurate yet). Humidity stays as a value without a flag.
-BIN_CHECKS = {"Incomplete run": "rois_per_ml", "Few images per trigger": "roi_count",
+BIN_CHECKS = {"Incomplete run": "rois_per_ml", "Few ROIs per trigger": "roi_count",
               "Gap in the sampling": "rois_per_ml"}
 RUN_TIME_PER_ML = 1200 / 5  # s: a 5 mL sample takes about 1200 s
 TRIGGER_LOSS = 0.15  # roiCount / triggerCount under 0.85: bad
@@ -505,7 +505,7 @@ def check_bins(stats, bin_time, discrete=False):
             add("Incomplete run", b, f"{v('run_time'):.0f} s, less than half the {expected:.0f} s expected for a "
                 f"{v('syringe_ml'):g} mL sample")
         if v("images_per_trigger") < 1 - TRIGGER_LOSS:
-            add("Few images per trigger", b, f"roiCount / triggerCount = {v('images_per_trigger'):.2f}, under "
+            add("Few ROIs per trigger", b, f"roiCount / triggerCount = {v('images_per_trigger'):.2f}, under "
                 f"{1 - TRIGGER_LOSS:.2f}: more than {100 * TRIGGER_LOSS:.0f} % fewer images than triggers")
     if len(stats) < 3 or discrete:
         return problems
@@ -529,7 +529,7 @@ QC_COLUMNS = [("rois", "sample_qc_images", None, None),  # value only, no flag (
               ("ml_analyzed", "sample_volume_analyzed_ml", None, None),
               ("syringe_ml", "sample_qc_syringe_volume_ml", None, None),
               ("run_time", "sample_qc_run_time_s", "Incomplete run", 4),
-              ("images_per_trigger", "sample_qc_images_per_trigger", "Few images per trigger", 4),
+              ("images_per_trigger", "sample_qc_images_per_trigger", "Few ROIs per trigger", 4),
               ("humidity", "sample_qc_humidity_pct", None, None),
               ]  # no stream position and width nor cut images: not accurate yet (Emilie Houliez, 2026-12-07)
 # Only the checks with a flag go to EcoTaxa (Amanda, 2026-11-24), and the volume analysed (a measure, needed for
@@ -550,7 +550,7 @@ QC_PROCEDURE = ("Run time >= 0.5 x expected (1200 s per 5 mL of SyringeSampleVol
                 "sampleType is Alternative); roiCount/triggerCount >= 0.85. Flags (SeaDataNet L20): 1 good value, 4 bad "
                 "value, 9 missing value.")
 assert len(QC_PROCEDURE) <= 250  # EcoTaxa stores a free text column in 250 characters at most: a longer one fails the import
-# The checks still to define with the NOC IFCB QC procedure (cut images, core sample stream, images per trigger,
+# The checks still to define with the NOC IFCB QC procedure (cut images, core sample stream, ROIs per trigger,
 # saturated signal) are for version 2: no empty column reserved for them in the tables (Amanda, 2026-12-14).
 SAMPLE_COLUMNS_MAX = 60  # EcoTaxa accepts at most 60 sample_ columns
 
