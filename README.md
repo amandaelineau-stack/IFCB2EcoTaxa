@@ -26,7 +26,7 @@ This app was first developed within a fork of the SeaSTAR repository and publish
 | 3 · Sampling metadata and QC | Matches your sample spreadsheet to a shared list of EcoTaxa columns; checks, maps and figures |
 | 4 · Blobs and features extraction | WHOI ifcb-features v1.3.1, runs in the background on several cores |
 | 5 · EcoTaxa tables and images | One zip per bin made by SeaSTAR, then uploaded to EcoTaxa (split into projects capped at 1,000,000 images each). **The upload requires an EcoTaxa account** |
-| 6 · BODC export | iFDO metadata spreadsheet and one reference file per bin for the British Oceanographic Data Centre |
+| 6 · iFDO compliant export | iFDO metadata spreadsheet and one reference file per bin, for a data centre (in our case BODC, the British Oceanographic Data Centre) |
 
 Additional modules, through the EcoTaxa API. **They require an EcoTaxa account** ([ecotaxa.obs-vlfr.fr](https://ecotaxa.obs-vlfr.fr)): each person logs in with their own.
 
