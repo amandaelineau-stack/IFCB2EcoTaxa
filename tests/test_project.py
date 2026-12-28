@@ -224,9 +224,26 @@ def test_sampling_mode():
             pass
 
 
+def test_create_project_script_skips_unrelated_old_folder():
+    import subprocess, sys
+    script = os.path.join(_REPO, "scripts", "create_project.py")
+    args = ["--serial", "138", "--cruise-id", "rb2301", "--name", "a16n", "--mode", "continuous"]
+    with tempfile.TemporaryDirectory() as tmp:
+        os.makedirs(os.path.join(tmp, "ifcb_sn138_rb2301_a16n", "raw"))  # a folder made by hand, not a pipeline project
+        subprocess.run([sys.executable, script, tmp, *args], check=True, capture_output=True)
+        assert os.listdir(os.path.join(tmp, "ifcb_sn138_rb2301_a16n")) == ["raw"]
+        assert os.path.isfile(os.path.join(tmp, "ifcb_sn138_rb2301_a16n_continuous", "project.json"))
+    with tempfile.TemporaryDirectory() as tmp:  # an older pipeline project (before the mode in the name) is still used
+        os.makedirs(os.path.join(tmp, "ifcb_sn138_rb2301_a16n", project.RAW))
+        subprocess.run([sys.executable, script, tmp, *args], check=True, capture_output=True)
+        assert not os.path.exists(os.path.join(tmp, "ifcb_sn138_rb2301_a16n_continuous"))
+        assert os.path.isfile(os.path.join(tmp, "ifcb_sn138_rb2301_a16n", "project.json"))
+
+
 if __name__ == "__main__":
     test_create_and_scan()
     test_sampling_mode()
     test_warnings()
     test_timeline()
+    test_create_project_script_skips_unrelated_old_folder()
     print("ok")

@@ -40,7 +40,9 @@ def main():
         sys.exit(str(e))
     parent = os.path.abspath(args.parent)
     root = os.path.join(parent, name)
-    if not os.path.isdir(root) and os.path.isdir(os.path.join(parent, older)):
+    # only a project of this pipeline (01_raw/): an older folder of the same name, made by hand (raw/, A16N vs a16n on
+    # Windows), is not changed
+    if not os.path.isdir(root) and os.path.isdir(os.path.join(parent, older, project.RAW)):
         root = os.path.join(parent, older)
     if os.path.isdir(root):
         created = project.create_missing_dirs(root)
