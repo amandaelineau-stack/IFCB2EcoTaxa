@@ -101,25 +101,24 @@ def project(token, projid):
 
 def create_project(token, title, clone_of=None, instrument="IFCB"):
     """A new private EcoTaxa project managed by this account (it must be allowed to create projects); with clone_of,
-    a copy of the settings, members, contact, taxonomy preset and sorting fields of that project (not its objects). Returns the number of the new project."""
-    body = {"title": title, "instrument": instrument, "visible": False, "access": "0"}
+    the members, contact, taxonomy preset, sorting fields and CNN network of that project (not its objects). Returns the number of the new project."""
+    # No EcoTaxa clone (clone_of_id): it keeps the column mapping of the old project, and a project of an older
+    # pipeline then refuses the new tables ("Too many custom fields", AR7E 24184 -> 24681); it copies classifsettings too
+    projid = _call("projects/create", token, body={"title": title, "instrument": instrument, "visible": False, "access": "0"})
     if clone_of:
-        body["clone_of_id"] = int(clone_of)
-    projid = _call("projects/create", token, body=body)
-    if clone_of:
-        # EcoTaxa's clone makes the creator the only manager and the contact: set them, and the preset and sorting fields
         copy_members(token, int(clone_of), projid)
     return projid
 
 
 def copy_members(token, source, projid):
-    """Give project projid the members, contact, taxonomy preset and sorting fields of project source."""
+    """Give project projid the members, contact, taxonomy preset, sorting fields and CNN network of project source."""
     _call(f"projects/{projid}", token, body=members_request(project(token, source), me(token)), method="PATCH")
 
 
 def members_request(source, user):
-    """The PATCH body giving a project the managers, annotators, viewers, contact, taxonomy preset and sorting fields
-    of source (a project as GET projects/<id> returns it); user, who creates it, stays a manager so as not to lose it."""
+    """The PATCH body giving a project the managers, annotators, viewers, contact, taxonomy preset, sorting fields and
+    CNN network of source (a project as GET projects/<id> returns it); user, who creates it, stays a manager so as not
+    to lose it. Never the prediction settings (classifsettings): Amanda sets them again in each project."""
     def person(m):
         return {"id": m.get("id"), "name": m.get("name"), "email": m.get("email"), "organisation": m.get("organisation") or ""}
     body = {role: [person(m) for m in source.get(role) or []] for role in ("managers", "annotators", "viewers")}
@@ -127,7 +126,8 @@ def members_request(source, user):
         body["managers"].append(person(user))
     if source.get("contact"):
         body["contact"] = person(source["contact"])
-    for field in ("initclassiflist", "classiffieldlist"):  # preset of taxa, sort and display fields of the annotation page
+    # preset of taxa, sort and display fields of the annotation page, CNN network and its image position
+    for field in ("initclassiflist", "classiffieldlist", "cnn_network_id", "cnn_image_position"):
         if source.get(field):
             body[field] = source[field]
     return body

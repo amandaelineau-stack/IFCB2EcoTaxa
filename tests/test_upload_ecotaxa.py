@@ -27,10 +27,13 @@ assert ecotaxa_api.split_bins({"a": 2_000_000, "b": 1}) == [["a"], ["b"]]  # one
 assert [ecotaxa_api.split_title(t) for t in ecotaxa_api.part_titles("IFCB PAP2025", 2)] == [("IFCB PAP2025", 1), ("IFCB PAP2025", 2)]
 src = {"managers": [{"id": 1, "name": "A", "email": "a@x", "organisation": "NOC"}],
        "annotators": [{"id": 2, "name": "B", "email": "b@x", "organisation": None}], "contact": {"id": 1, "name": "A"},
-       "initclassiflist": "45072,78418", "classiffieldlist": "area=area"}
+       "initclassiflist": "45072,78418", "classiffieldlist": "area=area", "cnn_network_id": "ifcb",
+       "cnn_image_position": 1, "classifsettings": "baseproject=18456"}
 body = ecotaxa_api.members_request(src, {"id": 9, "name": "Me", "email": "m@x", "organisation": "NOC"})
 assert [m["id"] for m in body["managers"]] == [1, 9] and body["contact"]["id"] == 1 and body["viewers"] == []
 assert body["initclassiflist"] == "45072,78418" and body["classiffieldlist"] == "area=area"
+assert body["cnn_network_id"] == "ifcb" and body["cnn_image_position"] == 1
+assert "classifsettings" not in body  # Amanda: never the prediction settings of the old project
 assert body["annotators"][0]["organisation"] == ""  # EcoTaxa wants a text
 assert [m["id"] for m in ecotaxa_api.members_request(src, {"id": 1})["managers"]] == [1]
 # annotation propagation: plan and the table sent

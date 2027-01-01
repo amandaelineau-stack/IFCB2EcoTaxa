@@ -12,6 +12,10 @@ EcoTaxa table as `process_ifcb_ecotaxa_pipeline_release`.
   empty table, `ecotaxa_.tsv`, that EcoTaxa refused: "No object to import"); an empty zip of an older run is removed.
 - `propagate_annotations.py`, `backup_annotations.py`: when EcoTaxa times out (504) on the validated or dubious
   objects of a project, every object is read and the status is kept on this side.
+- Step 5, new EcoTaxa projects copied from another project: no EcoTaxa clone any more. A clone kept the column mapping
+  of the old project, and a project of an older pipeline then refused the new tables ("Too many custom fields"). The
+  new projects get the members, contact, taxonomy preset, sorting fields and CNN network of that project, never its
+  prediction settings.
 
 ## 20261217_v1.0 (17 December 2026, first public release)
 
