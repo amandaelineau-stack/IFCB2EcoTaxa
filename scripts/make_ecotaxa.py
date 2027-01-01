@@ -11,6 +11,7 @@ feature extractor version; with --blobs, the blob of each image as a second imag
 Bins that already have their zip are skipped. With --bins, only those bins (or all the bins of a day, e.g.
 D20260729) are made, even if they have their zip: the new zip replaces the old one once complete. Zips: 06_ecotaxa_tsv_images/zips/<cruise name>_<bin>.zip (e.g. pap2025new_D20250810T164958_IFCB225.zip).
 The bad bins of the raw data QC (sample_qc_flag 4 in 02_raw_qc/bins_flags.csv) are left out, unless --include-bad.
+A bin with no object left once the ROIs without blob are out gets no zip: EcoTaxa refuses an empty table.
 With --tables-only, the table inside each zip already made is replaced by a new one (corrected metadata, new QC),
 without making the images again (much faster): same columns as the table of a zip, same object_id, img_file_name and
 img_rank as in the old table (blob rows kept); images of objects no longer in the table leave the zip. No table outside
@@ -139,7 +140,13 @@ def make_one(root, bin_name, raw_path, args, bindcols, stats=None):
         # acquisition is a subsample, an IFCB sample is never split (Amanda and the EcoTaxa team, 2026-12-14)
         # ROIs where WHOI found no blob are not taken into account (Amanda, 2026-12-14): out of the table and the zip,
         # their number in sample_rois_without_blob
-        no_blob = ecotaxa.drop_without_blob(new)
+        try:
+            no_blob = ecotaxa.drop_without_blob(new)
+        except ecotaxa.NoObject as e:  # an empty table: EcoTaxa refuses the zip ("No object to import")
+            if not args.tables_only and os.path.isfile(out):
+                os.remove(out)  # an empty zip of an older run
+            # shortcut: no marker file, so the bin is tried again at each run (one SeaSTAR call); add one if it gets slow
+            return f"{e}: no zip, nothing for EcoTaxa"
         values = versions | {ecotaxa.NO_BLOB_COLUMN: str(no_blob)}
         ecotaxa.add_columns(new, dict.fromkeys(versions, "t") | {ecotaxa.NO_BLOB_COLUMN: "f"}, values,
                             after={ecotaxa.NO_BLOB_COLUMN: "sample_roi_count"}, drop=("acq_operator",),

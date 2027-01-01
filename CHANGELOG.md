@@ -8,6 +8,10 @@ EcoTaxa table as `process_ifcb_ecotaxa_pipeline_release`.
 - `create_project.py`: a folder of the older name (without the sampling mode) is taken as the project only if it has
   `01_raw/`; a folder made by hand of the same name (e.g. `ifcb_sn138_rb2301_A16N`, the same as `…_a16n` on Windows)
   is no longer changed, the new project is made next to it.
+- `make_ecotaxa.py`: a bin with no object left once the ROIs without blob are out gets no zip (it made one with an
+  empty table, `ecotaxa_.tsv`, that EcoTaxa refused: "No object to import"); an empty zip of an older run is removed.
+- `propagate_annotations.py`, `backup_annotations.py`: when EcoTaxa times out (504) on the validated or dubious
+  objects of a project, every object is read and the status is kept on this side.
 
 ## 20261217_v1.0 (17 December 2026, first public release)
 

@@ -144,16 +144,22 @@ def table_into_zip(table_path, zip_path, new_zip, only_if_changed=False):
 NO_BLOB_COLUMN = "sample_rois_without_blob"
 
 
+class NoObject(ValueError):
+    """A table with no object left: EcoTaxa refuses it ("No object to import")."""
+
+
 def drop_without_blob(zip_path):
     """Remove the objects where WHOI found no blob (object_numblobs 0: every feature 0, the ratios empty; often a
     faint particle or noise) from an EcoTaxa zip (table and image) or one .tsv table, rewritten in place (Amanda,
-    2026-12-14). Returns how many were removed; their number goes to NO_BLOB_COLUMN."""
-    removed, gone = 0, set()
+    2026-12-14). Returns how many were removed; their number goes to NO_BLOB_COLUMN. NoObject, and nothing rewritten,
+    when no object is left (A16N D20230325T061303: one ROI, without blob)."""
+    removed, gone, left = 0, set(), 0
 
     def keep(data):
-        nonlocal removed
+        nonlocal removed, left
         rows = list(csv.reader(io.StringIO(data.decode("utf-8")), delimiter="\t"))
-        if "object_numblobs" not in rows[0]:
+        if not rows or "object_numblobs" not in rows[0]:
+            left += max(len(rows) - 2, 0)
             return data.decode("utf-8")
         i, f = rows[0].index("object_numblobs"), rows[0].index("img_file_name") if "img_file_name" in rows[0] else None
         out = rows[:2]
@@ -168,6 +174,7 @@ def drop_without_blob(zip_path):
                     gone.add(r[f])
             else:
                 out.append(r)
+        left += len(out) - 2
         text = io.StringIO()
         csv.writer(text, delimiter="\t", lineterminator="\n").writerows(out)
         return text.getvalue()
@@ -176,11 +183,15 @@ def drop_without_blob(zip_path):
     if zip_path.endswith(".tsv"):
         with open(zip_path, "rb") as f:
             text = keep(f.read())
+        if not left:
+            raise NoObject(f"no object left ({removed} without blob)")
         with open(tmp, "w", encoding="utf-8", newline="") as f:
             f.write(text)
     else:
         with zipfile.ZipFile(zip_path) as src:
             tables = {item.filename: keep(src.read(item)) for item in src.infolist() if item.filename.endswith(".tsv")}
+            if not left:
+                raise NoObject(f"no object left ({removed} without blob)")
             with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as dst:
                 for item in src.infolist():
                     if item.filename in tables:

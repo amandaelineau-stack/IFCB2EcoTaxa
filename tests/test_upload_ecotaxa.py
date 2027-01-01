@@ -127,3 +127,18 @@ assert _rows[3][1:6] == ["validated", "A B", "a@b", "20260420", "143611"] and _r
 assert _rows[2][1] == "dubious" and _rows[2][-1] == ""
 assert backup_annotations.when_text({"frequency": "monthly", "day": 15, "at": "18:30"}) == "every month, day 15, at 18:30"
 print("ok (annotation backup)")
+
+# objects(): a status filter EcoTaxa times out on (504) is done on this side, from every object
+import urllib.error
+_saved = ecotaxa_api._call
+def _fake_call(route, token, body=None, **kw):
+    if body:
+        raise urllib.error.HTTPError(route, 504, "Gateway Time-out", {}, None)
+    rows = [["a", "a.png", 1, 1, 5, "X", "V", 7, None], ["b", "b.png", 1, 1, 5, "X", "P", None, None]]
+    return {"details": rows, "object_ids": [1, 2], "total_ids": 2}
+ecotaxa_api._call = _fake_call
+try:
+    assert list(ecotaxa_api.objects("t", 1, "V")) == ["a"]
+finally:
+    ecotaxa_api._call = _saved
+print("ok (status filter timed out)")

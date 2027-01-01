@@ -105,6 +105,16 @@ def test_drop_without_blob():
         with zipfile.ZipFile(z) as f:
             assert sorted(f.namelist()) == ["a_1.png", "ecotaxa_a.tsv"]
             assert f.read("ecotaxa_a.tsv").decode().splitlines()[2:] == ["a_1\ta_1.png\t1"]
+        # every object without blob (A16N D20230325T061303): NoObject, zip left as it was
+        with zipfile.ZipFile(z, "w") as f:
+            f.writestr("ecotaxa_a.tsv", "object_id\timg_file_name\tobject_numblobs\n[t]\t[t]\t[f]\na_2\ta_2.png\t0\n")
+        try:
+            ecotaxa.drop_without_blob(z)
+            assert False, "NoObject expected"
+        except ecotaxa.NoObject:
+            pass
+        with zipfile.ZipFile(z) as f:
+            assert len(f.read("ecotaxa_a.tsv").decode().splitlines()) == 3
 
 
 

@@ -354,8 +354,15 @@ def objects(token, projid, statusfilter=None, page=50000, progress=None):
               "obj.classif_who,obj.classif_when")
     out, start = {}, 0
     while True:
-        r = _call(f"object_set/{projid}/query", token, body={"statusfilter": statusfilter} if statusfilter else {},
-                  fields=fields, order_field="obj.objid", window_start=start, window_size=page)
+        try:
+            r = _call(f"object_set/{projid}/query", token, body={"statusfilter": statusfilter} if statusfilter else {},
+                      fields=fields, order_field="obj.objid", window_start=start, window_size=page)
+        except urllib.error.HTTPError as e:
+            # EcoTaxa can time out on a status filter (project 24184, "V", even 5,000 objects) while reading all is fast
+            if e.code != 504 or not statusfilter:
+                raise
+            every = objects(token, projid, None, page, progress)
+            return {k: v for k, v in every.items() if v["status"] == statusfilter}
         for orig, file_name, w, h, cid, cname, qual, who, when in r["details"]:
             out[orig] = {"file_name": file_name, "width": w, "height": h, "category_id": cid, "category": cname,
                          "status": qual, "who": who, "when": when}
