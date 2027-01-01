@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use IFCB2EcoTaxa, please cite it as below."
 title: "IFCB2EcoTaxa: a reproducible, quality-controlled pipeline from Imaging FlowCytobot raw data to EcoTaxa"
 type: software
-version: "20261217_v1.0"
-date-released: "2026-12-17"
+version: "20270101_v1.1"
+date-released: "2027-01-01"
 license: GPL-3.0-only
 doi: "10.5281/zenodo.25333868"
 repository-code: "https://github.com/amandaelineau-stack/IFCB2EcoTaxa"

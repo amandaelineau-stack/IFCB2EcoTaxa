@@ -3,7 +3,7 @@
 Versions are named `<YYYYMMDD>_v<major>.<minor>` (`PIPELINE_VERSION` in `ifcb2ecotaxa/project.py`), written to every
 EcoTaxa table as `process_ifcb_ecotaxa_pipeline_release`.
 
-## Not released yet
+## 20270101_v1.1 (1 January 2027)
 
 - `create_project.py`: a folder of the older name (without the sampling mode) is taken as the project only if it has
   `01_raw/`; a folder made by hand of the same name (e.g. `ifcb_sn138_rb2301_A16N`, the same as `…_a16n` on Windows)
